@@ -201,3 +201,28 @@ describe("a finished run stays finished", () => {
     expect(state().completedWith).toBeNull();
   });
 });
+
+describe("the autosave is restored on launch", () => {
+  test("restore expects the version saves are written with", async () => {
+    const { SAVE_VERSION } = await import("../src/engine/state/store");
+    expect(useGame.persist.getOptions().version).toBe(SAVE_VERSION);
+    const src = (await import("node:fs")).readFileSync(
+      "src/engine/state/store.ts",
+      "utf8",
+    );
+    expect(src).not.toMatch(/version: 1,/);
+  });
+
+  test("restored state gets new-field defaults and never resumes an ending", () => {
+    const merge = useGame.persist.getOptions().merge!;
+    const old = pickData({ ...initialData(), started: true, chapter: 3 });
+    delete (old as Partial<typeof old>).run;
+    const restored = merge({ ...old, ending: "A" }, state()) as ReturnType<
+      typeof state
+    >;
+    expect(restored.chapter).toBe(3);
+    expect(restored.run).toBe("main");
+    expect(restored.ending).toBeNull();
+    expect(typeof restored.tick).toBe("function");
+  });
+});

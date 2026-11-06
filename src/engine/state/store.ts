@@ -110,6 +110,8 @@ export type GameData = {
   completedWith: EndingId | null;
 };
 export type RunKind = "main" | "select";
+/** Version stamped on every save and expected when restoring the autosave. */
+export const SAVE_VERSION = 1;
 /** Save slot names for a run: Chapter Select never writes the player's autosave or checkpoint. */
 export function slotKey(slot: string, run: RunKind) {
   if (run !== "select") return slot;
@@ -221,7 +223,7 @@ export const useGame = create<GameData & Actions>()(
           const checkpoint = chapterStartState(5, base);
           await writeSave(slotKey("chapter5", "select"), {
             state: pickData(checkpoint),
-            version: 1,
+            version: SAVE_VERSION,
             savedAt: new Date().toISOString(),
           });
         }
@@ -600,7 +602,7 @@ export const useGame = create<GameData & Actions>()(
         const state = pickData(get());
         await writeSave(slotKey(slot, state.run), {
           state,
-          version: 1,
+          version: SAVE_VERSION,
           savedAt: new Date().toISOString(),
         });
       },
@@ -631,6 +633,17 @@ export const useGame = create<GameData & Actions>()(
     }),
     {
       name: "autosave",
+      // Saves are written as version 1; restoring must expect the same
+      // version or the autosave is silently ignored on launch.
+      version: SAVE_VERSION,
+      // Restore exactly like a manual load: defaults for fields added
+      // later, and never resume mid-ending.
+      merge: (persisted, current) => ({
+        ...current,
+        ...initialData(),
+        ...(persisted as Partial<GameData>),
+        ending: null,
+      }),
       storage: createJSONStorage(() => ({
         getItem: async () => {
           if (typeof window === "undefined") return null;
