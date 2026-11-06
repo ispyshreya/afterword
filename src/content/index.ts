@@ -1,12 +1,55 @@
-import {evidence} from './evidence';
-import {notes,browserPages,specialFiles,documents} from './library';
-import {photos} from './photos';
-import {ContentItem} from './types';
-import {emails} from './emails';
-import {messages} from './messages';
-import {episodes,voiceMemos,scripts} from './audio';
-import {calendar} from './calendar';
-export const content:ContentItem[]=[...evidence,...notes,...browserPages,...specialFiles,...documents,...photos,...emails,...messages,...episodes,...voiceMemos,...scripts,...calendar];
-export const contentById=Object.fromEntries(content.map(c=>[c.id,c]));
-export function survivesWipe(item:ContentItem,remaining:number|null){if(remaining===null||item.folder==='T:'||item.folder==='Drafts'||item.id==='web_tips')return true;let hash=0;for(const c of item.id)hash=(hash*31+c.charCodeAt(0))>>>0;const batch=Math.floor((300-remaining)/20);return hash%15>=batch;}
-export function visibleContent(app:string,chapter:number,flags:string[],mounted=false,wipeSeconds:number|null=null){return content.filter(item=>item.app===app&&item.chapter<=chapter&&(!item.requires||item.requires==='mounted'&&mounted)&&(!item.hidden||flags.includes('showHidden'))&&(item.id!=='E_AGEPROG'||flags.includes('showHidden'))&&(item.id!=='E_SESSION_NOTES'||flags.includes('sessionDecrypted'))&&(item.id!=='listener'||flags.includes('listenerAppeared'))&&survivesWipe(item,wipeSeconds));}
+import { evidence } from "./evidence";
+import { notes, browserPages, specialFiles, documents } from "./library";
+import { photos } from "./photos";
+import { ContentItem } from "./types";
+import { emails } from "./emails";
+import { messages } from "./messages";
+import { episodes, voiceMemos, scripts } from "./audio";
+import { calendar } from "./calendar";
+export const content: ContentItem[] = [
+  ...evidence,
+  ...notes,
+  ...browserPages,
+  ...specialFiles,
+  ...documents,
+  ...photos,
+  ...emails,
+  ...messages,
+  ...episodes,
+  ...voiceMemos,
+  ...scripts,
+  ...calendar,
+];
+export const contentById = Object.fromEntries(content.map((c) => [c.id, c]));
+export function survivesWipe(item: ContentItem, remaining: number | null) {
+  if (
+    remaining === null ||
+    item.folder === "T:" ||
+    item.folder === "Drafts" ||
+    item.id === "web_tips"
+  )
+    return true;
+  let hash = 0;
+  for (const c of item.id) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
+  const batch = Math.floor((300 - remaining) / 20);
+  return hash % 15 >= batch;
+}
+export function visibleContent(
+  app: string,
+  chapter: number,
+  flags: string[],
+  mounted = false,
+  wipeSeconds: number | null = null,
+) {
+  return content.filter(
+    (item) =>
+      item.app === app &&
+      item.chapter <= chapter &&
+      (!item.requires || (item.requires === "mounted" && mounted)) &&
+      (!item.hidden || flags.includes("showHidden")) &&
+      (item.id !== "E_AGEPROG" || flags.includes("showHidden")) &&
+      (item.id !== "E_SESSION_NOTES" || flags.includes("sessionDecrypted")) &&
+      (item.id !== "listener" || flags.includes("listenerAppeared")) &&
+      survivesWipe(item, wipeSeconds),
+  );
+}

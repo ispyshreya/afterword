@@ -5,3 +5,10 @@ release/
 test-results/
 playwright-report/
 *.log
+build/*.7z
+build/*-failure.png
+build/*report*.json
+build/playthrough*.png
+build/desktop-*.png
+build/eight-*.png
+build/portable-*.png

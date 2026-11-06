@@ -1,1 +1,15 @@
-:root{--cream:#FFF6EC;--blush:#F7C6D0;--lilac:#CDB8F0;--mint:#BDE8D4;--sky:#B9DDF5;--butter:#FFE7A3;--peach:#FFC9A8;--ink:#3B2E4A;--plum:#6B4E7A;--hotpink:#FF6FA3;--blood:#C8243B;--bruise:#2A1B33;--static:#7CFFB2}
+:root {
+  --cream: #fff6ec;
+  --blush: #f7c6d0;
+  --lilac: #cdb8f0;
+  --mint: #bde8d4;
+  --sky: #b9ddf5;
+  --butter: #ffe7a3;
+  --peach: #ffc9a8;
+  --ink: #3b2e4a;
+  --plum: #6b4e7a;
+  --hotpink: #ff6fa3;
+  --blood: #c8243b;
+  --bruise: #2a1b33;
+  --static: #7cffb2;
+}

@@ -14,4 +14,18 @@ The Windows builds GitHub Actions workflow runs on Windows with Node 20; downloa
 
 Saves live at `%APPDATA%/Afterword/saves/`: `autosave.json`, `slot1.json` through `slot3.json`, and `settings.json`. Each write keeps a previous version and atomically replaces the current file.
 
-F11 toggles fullscreen. Ctrl+N opens the Notebook. Esc closes the focused window. Ctrl+Shift+D opens the debug menu in development, or when the executable is launched with `--debug`. Production launches otherwise hide it.
+Double-click desktop icons, or use the bramble menu. Pin clues with their pin button or right-click menu. Ctrl+N opens the Notebook, where evidence and deduction pages live. Ask Professor offers three hint tiers. F11 toggles fullscreen. Esc closes the focused window.
+
+Autosaves run at chapter changes, solved deductions, and every two minutes. Settings includes three manual save slots. Closing the native window opens the Save & Quit dialog. Settings also controls text size, transcript speed, motion, flashing effects, CRT mode, and the audio buses.
+
+Ctrl+Shift+D opens the debug menu in development. For a packaged build, launch `Afterword.exe -- --debug`, then use that shortcut. The first `--` separates Electron's own Node flags from game arguments. The portable build accepts the same arguments. Ordinary production launches hide debugging.
+
+## Verification
+
+`npm test` runs the logic, content, save, and real-signal spectrogram tests. `npm run test:ipc` exercises the Electron save boundary in an isolated temporary profile. `npm run test:ui` plays through the normal UI to Ending C. In PowerShell, set `$env:AFTERWORD_ENDING='D'` (or `E0`, `A`, `B`, `C`) to check another route. These automated runs use known answers and skip epilogue holds; they do not measure a fresh player's completion time.
+
+`scripts/layout-check.ts`, `scripts/portable-check.ts`, and `scripts/debug-check.ts` check the packaged Windows build. Test profiles are separate from normal player saves. Build reports and screenshots are written to `build/`.
+
+Windows build preparation automatically extracts the Windows resource-editor tools without the macOS symlinks that otherwise require elevated privileges. Application code and fonts are bundled into the renderer; duplicate development packages are excluded from the executable.
+
+See [PLAYTEST_NOTES.md](PLAYTEST_NOTES.md) for design decisions, verification results, and remaining human acceptance checks. The story's account closures, cached websites, email handoffs, and deletions are simulated locally.

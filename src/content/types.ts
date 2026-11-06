@@ -1,5 +1,33 @@
-import type {CanonEvent} from './canon';
-export type ContentItem={id:string;title:string;app:string;chapter:number;body:string;folder:string;date:string;meta?:Record<string,string>;evidenceId?:string;event?:CanonEvent;kind?:'text'|'image'|'audio'|'video'|'pdf'|'sheet';scene?:string;hidden?:boolean;deleted?:boolean;path?:string;duration?:number;requires?:string;thread?:string};
-export type Evidence=ContentItem & {evidenceId:string};
-export type DeductionSlot={type:'card';answer:string}|{type:'word';answer:string;options:string[]};
-export type Deduction={id:string;chapter:number;title:string;sentence:string;slots:DeductionSlot[];hints:[string,string,string]};
+import type { CanonEvent } from "./canon";
+export type ContentItem = {
+  id: string;
+  title: string;
+  app: string;
+  chapter: number;
+  body: string;
+  folder: string;
+  date: string;
+  meta?: Record<string, string>;
+  evidenceId?: string;
+  event?: CanonEvent;
+  kind?: "text" | "image" | "audio" | "video" | "pdf" | "sheet";
+  scene?: string;
+  hidden?: boolean;
+  deleted?: boolean;
+  path?: string;
+  duration?: number;
+  requires?: string;
+  thread?: string;
+};
+export type Evidence = ContentItem & { evidenceId: string };
+export type DeductionSlot =
+  | { type: "card"; answer: string }
+  | { type: "word"; answer: string; options: string[] };
+export type Deduction = {
+  id: string;
+  chapter: number;
+  title: string;
+  sentence: string;
+  slots: DeductionSlot[];
+  hints: [string, string, string];
+};

@@ -1,12 +1,16 @@
-import React from 'react';
-import { createRoot } from 'react-dom/client';
-import '@fontsource/pixelify-sans/latin-400.css';
-import '@fontsource/silkscreen/latin-400.css';
-import '@fontsource/vt323/latin-400.css';
-import '@fontsource/m-plus-rounded-1c/latin-400.css';
-import '@fontsource/m-plus-rounded-1c/latin-700.css';
-import '@fontsource/caveat/latin-400.css';
-import App from './App';
-import './styles/tokens.css';
-import './styles/global.css';
-createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);
+import React from "react";
+import { createRoot } from "react-dom/client";
+import "@fontsource/pixelify-sans/latin-400.css";
+import "@fontsource/silkscreen/latin-400.css";
+import "@fontsource/vt323/latin-400.css";
+import "@fontsource/m-plus-rounded-1c/latin-400.css";
+import "@fontsource/m-plus-rounded-1c/latin-700.css";
+import "@fontsource/caveat/latin-400.css";
+import App from "./App";
+import "./styles/tokens.css";
+import "./styles/global.css";
+createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);
