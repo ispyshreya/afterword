@@ -2,20 +2,17 @@ import { app, BrowserWindow, ipcMain, session } from "electron";
 import { join } from "node:path";
 import { mkdir, readFile, writeFile, rename, copyFile } from "node:fs/promises";
 import { decodeSave } from "../src/engine/state/saves";
+import { navigationRules } from "./navigation";
 let win: BrowserWindow;
 let quitting = false;
 const saveQueues = new Map<string, Promise<unknown>>();
-function allowResource(url: string) {
-  if (url.startsWith("file:") || url.startsWith("devtools:")) return true;
-  if (app.isPackaged || !process.env.VITE_DEV_SERVER_URL) return false;
-  try {
-    const target = new URL(url);
-    if (target.protocol === "ws:") target.protocol = "http:";
-    return target.origin === new URL(process.env.VITE_DEV_SERVER_URL).origin;
-  } catch {
-    return false;
-  }
-}
+const rules = navigationRules({
+  appDir: join(__dirname, "../dist"),
+  devServer:
+    !app.isPackaged && process.env.VITE_DEV_SERVER_URL
+      ? process.env.VITE_DEV_SERVER_URL
+      : undefined,
+});
 if (process.env.AFTERWORD_TEST_PROFILE)
   app.setPath("userData", process.env.AFTERWORD_TEST_PROFILE);
 const root = () => join(app.getPath("userData"), "saves");
@@ -72,12 +69,19 @@ app.whenReady().then(() => {
   win.setMenu(null);
   win.once("ready-to-show", () => win.show());
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  win.webContents.on("will-navigate", (event, url) => {
-    if (!allowResource(url)) event.preventDefault();
+  // Only the game's own page may ever be shown. Dropped files, links and
+  // redirects are refused.
+  const guard = (event: { preventDefault: () => void }, url: string) => {
+    if (!rules.canNavigate(url)) event.preventDefault();
+  };
+  win.webContents.on("will-navigate", guard);
+  win.webContents.on("will-redirect", guard);
+  win.webContents.on("will-frame-navigate", (event) => {
+    if (!rules.canNavigate(event.url)) event.preventDefault();
   });
   session.defaultSession.webRequest.onBeforeRequest((details, callback) =>
     callback({
-      cancel: !allowResource(details.url),
+      cancel: !rules.canLoad(details.url),
     }),
   );
   win.on("close", (event) => {

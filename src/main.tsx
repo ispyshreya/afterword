@@ -8,8 +8,10 @@ import "@fontsource/m-plus-rounded-1c/latin-700.css";
 import "@fontsource/caveat/latin-400.css";
 import App from "./App";
 import { AppBoundary } from "./engine/os/ErrorBoundary";
+import { installDropGuard } from "./engine/os/dropGuard";
 import "./styles/tokens.css";
 import "./styles/global.css";
+installDropGuard();
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <AppBoundary>{(attempt) => <App key={attempt} />}</AppBoundary>
