@@ -1,12 +1,13 @@
 import { app, BrowserWindow, ipcMain, session } from 'electron';
 import { join } from 'node:path';
 import { mkdir, readFile, writeFile, rename, copyFile } from 'node:fs/promises';
+import {decodeSave} from '../src/engine/state/saves';
 let win: BrowserWindow; let quitting=false;
 const saveQueues=new Map<string,Promise<unknown>>();
 if(process.env.AFTERWORD_TEST_PROFILE)app.setPath('userData',process.env.AFTERWORD_TEST_PROFILE);
 const root=()=>join(app.getPath('userData'),'saves');
 const allowed=(key: unknown)=>typeof key==='string' && /^(autosave|chapter5|slot[1-3]|settings)$/.test(key);
-function validate(data:unknown,key:string){const value=data as {state?:{chapter?:number;flags?:unknown}};if(key==='settings')return data;if(!value?.state||!Number.isInteger(value.state.chapter)||!Array.isArray(value.state.flags))throw new Error('Unreadable save');return data;}
+function validate(data:unknown,key:string){if(key==='settings'){if(!data||typeof data!=='object')throw new Error('Unreadable settings');return data;}decodeSave(data);return data;}
 async function read(key:string) { try {return validate(JSON.parse(await readFile(join(root(),key+'.json'),'utf8')),key);} catch {try {return {...validate(JSON.parse(await readFile(join(root(),key+'.previous.json'),'utf8')),key) as object, recovered:true};}catch{return null;}} }
 app.whenReady().then(()=>{
   win=new BrowserWindow({width:1600,height:900,minWidth:1280,minHeight:720,show:false,backgroundColor:'#1a1424',autoHideMenuBar:true,webPreferences:{preload:join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
