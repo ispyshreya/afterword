@@ -1,3 +1,4 @@
+import { addSeconds, clockLabel } from "../../content/dates";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { canon } from "../../content/canon";
@@ -268,7 +269,7 @@ export const useGame = create<GameData & Actions>()(
           if (s.lockdownAt === null) {
             set({ lockdownAt: s.playtimeSeconds });
             get().chat(
-              `You opened 0388_notes.txt at ${new Date(canon.dates.present).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. I'd like you to stay inside the Catalog from here on. This is for your protection. Some of what's on that machine is upsetting, and people who spend too long with the dead start to see patterns that aren't there. Priya did.`,
+              `You opened 0388_notes.txt at ${clockLabel(canon.dates.present)}. I'd like you to stay inside the Catalog from here on. This is for your protection. Some of what's on that machine is upsetting, and people who spend too long with the dead start to see patterns that aren't there. Priya did.`,
             );
             get().toast("Permissions updated by Trust & Safety");
           }
@@ -504,9 +505,7 @@ export const useGame = create<GameData & Actions>()(
         set({
           playtimeSeconds: seconds,
           chapterSeconds: s.chapterSeconds + 1,
-          inGameClock: new Date(
-            new Date(canon.dates.present).getTime() + seconds * 1000,
-          ).toISOString(),
+          inGameClock: addSeconds(canon.dates.present, seconds),
           mountSeconds: s.mounted ? s.mountSeconds + 1 : 0,
         });
         if (

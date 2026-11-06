@@ -2,6 +2,7 @@ import { useGame } from "../state/store";
 import { ReactNode, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "../sprites/PixelSprite";
+import { WindowBoundary } from "./ErrorBoundary";
 export type OSWindow = {
   id: string;
   app: string;
@@ -79,7 +80,11 @@ export function Windows({
             onPointerDown={() => wm.focus(w.id)}
           >
             <WindowTitle w={w} wm={wm} />
-            <div className="window-body">{children(w)}</div>
+            <div className="window-body">
+              <WindowBoundary app={w.app} onClose={() => wm.close(w.id)}>
+                {children(w)}
+              </WindowBoundary>
+            </div>
             <div className="window-status">
               <span>Bramble OS 3.1</span>
               <span>WREN-MBP · local device</span>

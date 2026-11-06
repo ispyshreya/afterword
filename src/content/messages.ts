@@ -1,3 +1,4 @@
+import { addDays } from "./dates";
 import { item } from "./library";
 import { ContentItem } from "./types";
 type Exchange = [string, string, string, string];
@@ -468,13 +469,11 @@ export const messages: ContentItem[] = Object.entries(conversations).flatMap(
       const scene = Math.floor(i / 6) % scenes.length,
         part = i % 6,
         exchange = scenes[scene];
-      const date = new Date("2025-06-05T12:00:00");
-      date.setDate(date.getDate() + scene * 17 + Math.floor(part / 2));
-      if (exchange.join(" ").match(/Two years|two years|two-year chip/i))
-        date.setTime(
-          new Date("2026-01-19T12:00:00").getTime() +
-            Math.floor(part / 2) * 86400000,
-        );
+      const day = exchange
+        .join(" ")
+        .match(/Two years|two years|two-year chip/i)
+        ? addDays("2026-01-19", Math.floor(part / 2))
+        : addDays("2025-06-05", scene * 17 + Math.floor(part / 2));
       const core =
         part < 4
           ? exchange[part]
@@ -497,11 +496,11 @@ export const messages: ContentItem[] = Object.entries(conversations).flatMap(
             : "WREN: ";
       return item(
         "message_" + contact.replace(/\W/g, "") + "_" + i,
-        contact + " · " + date.toISOString().slice(0, 10),
+        contact + " · " + day,
         "Relay",
         sender + core,
         contact,
-        date.toISOString().slice(0, 10) +
+        day +
           `T${String(12 + part).padStart(2, "0")}:14:00`,
         0,
         { meta: { "Sent via": "Phone" } },

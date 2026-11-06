@@ -1,3 +1,5 @@
+import { canon } from "./canon";
+import { addSeconds, clockLabel } from "./dates";
 import { contentById } from "./index";
 import { ContentItem } from "./types";
 
@@ -91,9 +93,7 @@ export function chatIndex(id: string): number | null {
 
 /** Chat log timestamps are shown on the in-game clock. */
 export function chatClock(at: number) {
-  return new Date(
-    new Date("2026-03-23T09:00:00").getTime() + at * 1000,
-  ).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return clockLabel(addSeconds(canon.dates.present, at));
 }
 
 export type PinSort = "pinned" | "date" | "source";

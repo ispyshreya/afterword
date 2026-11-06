@@ -1,12 +1,11 @@
+import { addDays } from "./dates";
 import { browserPages } from "./library";
 export const browserHistory = Array.from({ length: 150 }, (_, i) => {
   const page = browserPages[i % browserPages.length];
-  const d = new Date("2025-06-02T12:00:00");
-  d.setDate(d.getDate() + Math.floor(i * 1.6));
   return {
     id: "visit_" + i,
     url: page.title,
-    date: d.toISOString(),
+    date: addDays("2025-06-02", Math.floor(i * 1.6)) + "T12:00:00",
     contentId: page.id,
   };
 });

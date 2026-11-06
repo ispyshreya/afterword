@@ -1,3 +1,4 @@
+import { daysInMonth, weekday } from "../../content/dates";
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { calendarLayers, viewOf } from "../../content/visibility";
@@ -46,19 +47,13 @@ export default function Calendar() {
           <strong key={d}>{d}</strong>
         ))}
         {Array.from(
-          { length: new Date(month + "-01T12:00:00").getDay() },
+          { length: weekday(month + "-01") },
           (_, i) => (
             <div key={"blank" + i} />
           ),
         )}
         {Array.from(
-          {
-            length: new Date(
-              Number(month.slice(0, 4)),
-              Number(month.slice(5)),
-              0,
-            ).getDate(),
-          },
+          { length: daysInMonth(month) },
           (_, i) => {
             const day = String(i + 1).padStart(2, "0"),
               date = month + "-" + day;

@@ -1,13 +1,9 @@
+import { addDays, dateRange, weekday } from "./dates";
 import { item } from "./library";
 import { ContentItem } from "./types";
 const events: ContentItem[] = [];
-for (
-  let d = new Date("2025-06-01T12:00:00");
-  d <= new Date("2026-02-06T12:00:00");
-  d.setDate(d.getDate() + 1)
-) {
-  const date = d.toISOString().slice(0, 10);
-  if (d.getDay() === 2 || d.getDay() === 4)
+for (const date of dateRange("2025-06-01", "2026-02-06")) {
+  if (weekday(date) === 2 || weekday(date) === 4)
     events.push(
       item(
         "meeting_" + date,
@@ -44,8 +40,7 @@ events.push(
   ),
 );
 for (let i = 0; events.length < 120; i++) {
-  const d = new Date("2025-06-03T12:00:00");
-  d.setDate(d.getDate() + i * 5);
+  const date = addDays("2025-06-03", i * 5);
   const [title, body] = errands[i % errands.length];
   events.push(
     item(
@@ -54,7 +49,7 @@ for (let i = 0; events.length < 120; i++) {
       "Calendar",
       body,
       "Wren",
-      d.toISOString().slice(0, 10),
+      date,
     ),
   );
 }

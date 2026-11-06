@@ -15,6 +15,7 @@ import { chatDeliveries } from "../../content/pins";
 import { evidenceById } from "../../content/evidence";
 import { content } from "../../content";
 import { toolsForChapter } from "../systems/tools";
+import { addSeconds } from "../../content/dates";
 
 /**
  * The state a player has on reaching the start of `chapter` after a normal
@@ -133,9 +134,7 @@ export function chapterStartState(chapter: number, base: GameData): GameData {
     chatLog,
     corruption: corruptionLevels[target],
     playtimeSeconds,
-    inGameClock: new Date(
-      new Date(canon.dates.present).getTime() + playtimeSeconds * 1000,
-    ).toISOString(),
+    inGameClock: addSeconds(canon.dates.present, playtimeSeconds),
     priyaNotes: [],
     killedOwnAfterglow: false,
     mounted: false,

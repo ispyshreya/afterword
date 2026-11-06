@@ -1,3 +1,4 @@
+import { addDays } from "../../content/dates";
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { canon } from "../../content/canon";
@@ -33,13 +34,12 @@ export default function Tally() {
         <tbody>
           {Array.from({ length: start === 0 ? 55 : 50 }, (_, i) => {
             const n = start + i,
-              d = new Date(canon.dates.sobriety + "T12:00:00");
-            d.setDate(d.getDate() + n);
+              date = addDays(canon.dates.sobriety, n);
             return (
               <tr key={n} className={n === 749 ? "last-day" : ""}>
                 <td>{n + 1}</td>
                 <td>{n}</td>
-                <td>{d.toISOString().slice(0, 10)}</td>
+                <td>{date}</td>
                 <td>
                   {n === 749
                     ? "rough week. didn't drink. proud of me."

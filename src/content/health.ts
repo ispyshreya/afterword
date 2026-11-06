@@ -1,3 +1,4 @@
+import { addDays } from "./dates";
 import { ContentItem } from "./types";
 import { canon } from "./canon";
 export type HealthDay = {
@@ -10,9 +11,7 @@ export type HealthDay = {
   sleepStages: ("Awake" | "REM" | "Light" | "Deep")[];
 };
 export const health: HealthDay[] = Array.from({ length: 69 }, (_, i) => {
-  const d = new Date("2025-12-01T12:00:00");
-  d.setDate(d.getDate() + i);
-  const date = d.toISOString().slice(0, 10),
+  const date = addDays("2025-12-01", i),
     last = date === canon.dates.heartZero.slice(0, 10);
   return {
     date,

@@ -1,3 +1,4 @@
+import { addDays } from "./dates";
 import { item } from "./library";
 import { ContentItem } from "./types";
 type Thread = [string, string, string, string[]];
@@ -396,8 +397,7 @@ const threads: Thread[] = [
 export const emails: ContentItem[] = threads.flatMap(
   ([subject, from, date, lines], thread) =>
     lines.map((line, i) => {
-      const d = new Date(date + "T12:00:00");
-      d.setDate(d.getDate() + Math.floor(i / 2));
+      const day = addDays(date, Math.floor(i / 2));
       const sent = i % 2 === 1;
       return item(
         `mail_${thread}_${i}`,
@@ -405,7 +405,7 @@ export const emails: ContentItem[] = threads.flatMap(
         "Postbox",
         `From: ${sent ? "Wren Castellano" : from}\nTo: ${sent ? from : "Wren Castellano"}\nSubject: ${subject}\n\n${line}${i > 0 ? "\n\n—— Previous message ——\n" + lines[i - 1] : ""}`,
         sent ? "Sent" : thread % 5 === 0 ? "Archive" : "Inbox",
-        d.toISOString().slice(0, 10),
+        day,
         0,
         { meta: { Device: "Bramble OS Mail", Account: "wren.castellano@" } },
       );

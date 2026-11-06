@@ -9,6 +9,7 @@ import { readSaves } from "./engine/state/saves";
 import { chapterNames } from "./content/chapters";
 import { endings, EndingId } from "./content/endings";
 import { canon } from "./content/canon";
+import { addSeconds, clockLabel, weekdayLabel } from "./content/dates";
 import { triggers } from "./engine/systems/triggers";
 import ExecutorConsole from "./console/ExecutorConsole";
 import AppRouter from "./apps/AppRouter";
@@ -318,14 +319,8 @@ export default function App() {
                 ◌
               </button>
               <span className="tray">
-                MON{" "}
-                {new Date(
-                  new Date(canon.dates.present).getTime() +
-                    g.playtimeSeconds * 1000,
-                ).toLocaleTimeString("en-US", {
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
+                {weekdayLabel(addSeconds(canon.dates.present, g.playtimeSeconds))}{" "}
+                {clockLabel(addSeconds(canon.dates.present, g.playtimeSeconds))}
               </span>
             </footer>
           </>

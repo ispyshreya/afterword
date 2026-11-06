@@ -7,10 +7,11 @@ import "@fontsource/m-plus-rounded-1c/latin-400.css";
 import "@fontsource/m-plus-rounded-1c/latin-700.css";
 import "@fontsource/caveat/latin-400.css";
 import App from "./App";
+import { AppBoundary } from "./engine/os/ErrorBoundary";
 import "./styles/tokens.css";
 import "./styles/global.css";
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    <AppBoundary>{(attempt) => <App key={attempt} />}</AppBoundary>
   </React.StrictMode>,
 );

@@ -1,3 +1,4 @@
+import { addDays } from "./dates";
 import { ContentItem } from "./types";
 import { canon } from "./canon";
 export type LockEvent = {
@@ -8,10 +9,8 @@ export type LockEvent = {
 };
 export const lockEvents: LockEvent[] = [
   ...Array.from({ length: 14 }, (_, i) => {
-    const d = new Date("2026-01-24T18:15:00");
-    d.setDate(d.getDate() + i);
     return {
-      date: d.toISOString().slice(0, 10) + "T18:15:00",
+      date: addDays("2026-01-24", i) + "T18:15:00",
       action: "Locked" as const,
       method: "Keypad (Wren)",
     };

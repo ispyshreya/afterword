@@ -1,0 +1,31 @@
+name: Tests
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  timezones:
+    # Node ignores TZ on Windows runners, so the time-zone matrix runs on Linux.
+    name: Tests (TZ=${{ matrix.tz }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tz:
+          - Pacific/Auckland
+          - Pacific/Kiritimati
+          - America/Los_Angeles
+          - UTC
+    env:
+      TZ: ${{ matrix.tz }}
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Confirm the runner's time zone
+        run: |
+          date
+          node -e "const z=Intl.DateTimeFormat().resolvedOptions().timeZone; console.log(z); if (z !== process.env.TZ) process.exit(1)"
+      - run: npm test
+      - run: npm run build

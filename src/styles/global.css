@@ -3260,3 +3260,41 @@ button.saved-frame:hover,
 button.saved-frame:focus-visible {
   background: #ddd6e2;
 }
+
+/* Error boundaries */
+.crash-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  padding: 32px 28px;
+  height: 100%;
+  color: var(--ink);
+}
+.crash-card h2 {
+  font-size: 22px;
+  margin: 4px 0 0;
+}
+.crash-card p {
+  font-size: 13px;
+  max-width: 360px;
+  margin: 0 0 6px;
+  line-height: 1.5;
+}
+.crash-screen {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #1a1424;
+  z-index: 9999;
+}
+.crash-screen .crash-card {
+  height: auto;
+  width: min(420px, calc(100% - 32px));
+  background: #fff6ec;
+  border-radius: 17px;
+  box-shadow: 0 8px 35px #00000055;
+}
