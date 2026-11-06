@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { canon } from "../../content/canon";
-import { evidenceById } from "../../content/evidence";
+import { tallyItems, viewOf } from "../../content/visibility";
 import { EvidenceReader } from "../AppRouter";
 export default function Tally() {
   const g = useGame(),
@@ -73,7 +73,9 @@ export default function Tally() {
           her count matters. someone should finish this. — P
         </aside>
       )}
-      <EvidenceReader item={evidenceById.E_DAY749} />
+      {tallyItems(viewOf(g)).map((item) => (
+        <EvidenceReader key={item.id} item={item} />
+      ))}
     </div>
   );
 }

@@ -10,10 +10,9 @@ import {
 import {
   corruptionLevels,
   marcusGreetings,
-  toolUnlocks,
-  lockdownOrder,
   marcusOnSolve,
 } from "../../content/chapters";
+import { isToolAvailable, toolsForChapter } from "../systems/tools";
 import { evidenceById } from "../../content/evidence";
 import { contentById } from "../../content";
 import {
@@ -406,11 +405,7 @@ export const useGame = create<GameData & Actions>()(
           chapter,
           chapterSeconds: 0,
           corruption: corruptionLevels[chapter],
-          toolsUnlocked: Object.keys(toolUnlocks).filter(
-            (t) =>
-              toolUnlocks[t] <= chapter &&
-              (t !== "Decryptor" || get().deductionsSolved.includes("D5.1")),
-          ),
+          toolsUnlocked: toolsForChapter(chapter, get().deductionsSolved),
         });
         get().chat(marcusGreetings[chapter]);
         triggers.emit("chapterChanged", String(chapter));
@@ -608,26 +603,7 @@ export const useGame = create<GameData & Actions>()(
           return false;
         }
       },
-      toolAvailable: (tool) => {
-        const s = get();
-        if (!s.toolsUnlocked.includes(tool)) return false;
-        if (
-          tool === "Metadata Inspector" &&
-          !s.flags.includes("threadTagged") &&
-          s.chapter === 2
-        )
-          return false;
-        if (tool === "Recovery" && !s.flags.includes("vaultUnlocked"))
-          return false;
-        if (tool === "Decryptor" && !s.deductionsSolved.includes("D5.1"))
-          return false;
-        return (
-          s.lockdownAt === null ||
-          lockdownOrder.indexOf(tool) < 0 ||
-          s.playtimeSeconds - s.lockdownAt <
-            (lockdownOrder.indexOf(tool) + 1) * 90
-        );
-      },
+      toolAvailable: (tool) => isToolAvailable(tool, get()),
     }),
     {
       name: "autosave",

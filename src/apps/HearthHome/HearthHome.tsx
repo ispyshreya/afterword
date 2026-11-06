@@ -1,37 +1,18 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { evidence } from "../../content/evidence";
-import { doorbellFrames, hearthLog } from "../../content/smarthome";
+import { hearthItems, viewOf } from "../../content/visibility";
 import { ContentItem } from "../../content/types";
 import { audio } from "../../engine/audio/AudioEngine";
 import Scene from "../../engine/procedural/Scene";
 import { EvidenceReader } from "../AppRouter";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
-const frameItems: ContentItem[] = doorbellFrames
-  .filter((f) => !f.id.startsWith("E_"))
-  .map((f) => ({
-    id: "frame_" + f.id,
-    title: "Doorbell Cam · " + f.date.slice(11, 16),
-    app: "Hearth Home",
-    chapter: 0,
-    folder: "Saved Frames",
-    date: f.date,
-    body: f.caption + "\nSaved still frame.",
-    scene: f.scene,
-  }));
 export default function HearthHome() {
   const g = useGame(),
     [tab, setTab] = useState("Front Door"),
     [selected, setSelected] = useState(""),
     [time, setTime] = useState(0);
   // Ordinary records and evidence share one list and one format.
-  const all = [
-      ...hearthLog,
-      ...frameItems,
-      ...evidence.filter(
-        (i) => i.app === "Hearth Home" && i.chapter <= g.chapter,
-      ),
-    ].sort((a, b) => b.date.localeCompare(a.date)),
+  const all = hearthItems(viewOf(g)),
     current = all.find((i) => i.id === selected);
   const folder =
     tab === "Front Door"

@@ -1,18 +1,12 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { visibleContent } from "../../content";
+import { appItems, viewOf } from "../../content/visibility";
 import { EvidenceReader } from "../AppRouter";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 export default function Notes({ open }: { open: (app: string) => void }) {
   const g = useGame(),
     [selected, setSelected] = useState("");
-  const all = visibleContent(
-      "Notes",
-      g.chapter,
-      g.flags,
-      g.mounted,
-      g.wipeSeconds,
-    ),
+  const all = appItems("Notes", viewOf(g)),
     current = all.find((i) => i.id === selected);
   return (
     <div className="split-app notes-app">

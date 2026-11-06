@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { processRows, networkRows } from "../../content/processes";
+import { processItems, viewOf } from "../../content/visibility";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 import { EvidenceReader } from "../AppRouter";
 export default function Processes() {
   const g = useGame(),
     [tab, setTab] = useState("Processes"),
     [selected, setSelected] = useState("");
+  const rows = processItems(viewOf(g));
   if (!g.toolAvailable("Process & Log Viewer"))
     return (
       <div className="padded">
@@ -36,7 +37,7 @@ export default function Processes() {
       {selected ? (
         <EvidenceReader
           item={
-            [...processRows, ...networkRows].find(
+            [...rows.processes, ...rows.network].find(
               (r) => r.item.id === selected,
             )!.item
           }
@@ -53,7 +54,7 @@ export default function Processes() {
             </pre>
           ) : (
             <>
-              {(tab === "Processes" ? processRows : networkRows).map((row) => (
+              {(tab === "Processes" ? rows.processes : rows.network).map((row) => (
                 <button
                   key={row.item.id}
                   className="process-row"

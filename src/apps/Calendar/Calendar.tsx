@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { calendar } from "../../content/calendar";
-import { visibleContent } from "../../content";
+import { calendarLayers, viewOf } from "../../content/visibility";
 import { ContentItem } from "../../content/types";
 import { EvidenceReader } from "../AppRouter";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
@@ -11,12 +10,11 @@ export default function Calendar() {
     [shared, setShared] = useState(false),
     [selected, setSelected] = useState("");
   // Everything on the shared layer renders alike, whatever it holds.
-  const sharedLayer: ContentItem[] = visibleContent(
-    "Calendar",
-    g.chapter,
-    g.flags,
-  ).filter((e) => e.folder === "Tess");
-  const events = [...calendar, ...(shared ? sharedLayer : [])];
+  const layers = calendarLayers(viewOf(g));
+  const events: ContentItem[] = [
+    ...layers.own,
+    ...(shared ? layers.shared : []),
+  ];
   const relevant = events.filter((e) => e.date.startsWith(month));
   const current = events.find((e) => e.id === selected);
   return (

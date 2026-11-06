@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { content, visibleContent } from "../../content";
+import {
+  appItems,
+  myFilesItems,
+  viewOf,
+  canSetFlag,
+} from "../../content/visibility";
 import { ContentItem } from "../../content/types";
 import { Icon } from "../../engine/sprites/PixelSprite";
 import { EvidenceReader } from "../AppRouter";
@@ -17,16 +22,8 @@ export default function MyFiles({
     [query, setQuery] = useState(""),
     [details, setDetails] = useState(false),
     [selected, setSelected] = useState<ContentItem | null>(null);
-  const relevant = content.filter(
-    (i) =>
-      ["My Files", "Notes", "Tally", "Waveline", "Snapshots"].includes(i.app) &&
-      i.chapter <= g.chapter &&
-      (!i.requires || g.mounted) &&
-      (!i.hidden || g.flags.includes("showHidden")) &&
-      (i.id !== "E_AGEPROG" || g.flags.includes("showHidden")) &&
-      (i.id !== "listener" || g.flags.includes("listenerAppeared")) &&
-      (!i.id.startsWith("episode") || g.flags.includes("recovered")),
-  );
+  const view = viewOf(g),
+    relevant = myFilesItems(view);
   // Folders that only exist once something is in them.
   const occupied = (f: string) => relevant.some((i) => i.folder === f);
   const folders = [
@@ -41,13 +38,7 @@ export default function MyFiles({
     ...(g.flags.includes("showHidden") ? ["Hidden"] : []),
     ...(g.mounted ? ["T:"] : []),
   ];
-  const binItems = visibleContent(
-    "Recycle Bin",
-    g.chapter,
-    g.flags,
-    g.mounted,
-    g.wipeSeconds,
-  );
+  const binItems = appItems("Recycle Bin", view);
   const ordinary = relevant.filter(
     (i) =>
       !i.evidenceId &&
@@ -103,7 +94,7 @@ export default function MyFiles({
         </button>
         {bin ? (
           <button
-            disabled={!g.toolAvailable("Recovery")}
+            disabled={!canSetFlag("recovered", view)}
             title="Requires Afterword Recovery"
             onClick={() => {
               g.flag("recovered");
@@ -117,6 +108,7 @@ export default function MyFiles({
             <input
               type="checkbox"
               checked={g.flags.includes("showHidden")}
+              disabled={!canSetFlag("showHidden", view)}
               onChange={(e) => {
                 if (e.target.checked) g.flag("showHidden");
                 else
@@ -163,7 +155,7 @@ export default function MyFiles({
               <div className="file-actions">
                 {bin && (
                   <button
-                    disabled={!g.toolAvailable("Recovery")}
+                    disabled={!canSetFlag("recovered", view)}
                     onClick={() => {
                       g.flag("recovered");
                       if (selected.id === "priya_scratch")

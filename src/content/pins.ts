@@ -70,6 +70,9 @@ export const chatDeliveries: ChatDelivery[] = [
   },
 ];
 
+/** One-time chat questions stay available until the final chapter. */
+export const replyQuestionOpen = (chapter: number) => chapter < 7;
+
 export const chatLineEvidence = new Set(
   chatDeliveries.map((d) => d.evidenceId),
 );

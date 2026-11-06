@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { visibleContent } from "../../content";
+import { appItems, viewOf } from "../../content/visibility";
 import { ContentItem } from "../../content/types";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 
@@ -36,13 +36,7 @@ export default function Relay() {
   const g = useGame(),
     [thread, setThread] = useState("Tess"),
     [query, setQuery] = useState("");
-  const all = visibleContent(
-      "Relay",
-      g.chapter,
-      g.flags,
-      g.mounted,
-      g.wipeSeconds,
-    ),
+  const all = appItems("Relay", viewOf(g)),
     items = all
       .filter(
         (i) =>

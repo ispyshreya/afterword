@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { evidenceById } from "../../content/evidence";
+import { medDropItems, viewOf } from "../../content/visibility";
 import { EvidenceReader } from "../AppRouter";
 export default function MedDrop() {
   const g = useGame(),
@@ -20,10 +20,9 @@ export default function MedDrop() {
       </article>
       {detail && (
         <>
-          <EvidenceReader item={evidenceById.E_MEDDROP_ORDER} />
-          {g.chapter >= 3 && g.toolAvailable("Metadata Inspector") && (
-            <EvidenceReader item={evidenceById.E_MEDDROP_DEVICE} />
-          )}
+          {medDropItems(viewOf(g)).map((item) => (
+            <EvidenceReader key={item.id} item={item} />
+          ))}
         </>
       )}
     </div>

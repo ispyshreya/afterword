@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ChatMessage, useGame } from "../../engine/state/store";
-import { evidenceById } from "../../content/evidence";
+import { chatItems, viewOf } from "../../content/visibility";
 import { canon } from "../../content/canon";
 import { ContentItem } from "../../content/types";
-import { chatClock, chatPinId } from "../../content/pins";
+import { chatClock, chatPinId, replyQuestionOpen } from "../../content/pins";
 import { Portrait } from "../../engine/procedural/Scene";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 
@@ -67,7 +67,7 @@ export default function Chat() {
   const askedHowLong = g.chatLog.some(
     (m) => m.evidenceId === "E_MARCUS_WESTCOAST",
   );
-  const avatar = evidenceById.E_MARCUS_AVATAR;
+  const [avatar] = chatItems(viewOf(g));
   return (
     <div className="chat-app">
       <header className="chat-contact">
@@ -105,7 +105,7 @@ export default function Chat() {
         <div ref={bottom} />
       </div>
       <div className="chat-replies">
-        {!askedHowLong && g.chapter < 7 && (
+        {!askedHowLong && replyQuestionOpen(g.chapter) && (
           <button
             onClick={() => {
               g.chat("How long have you been at Afterword?", "You");

@@ -1,10 +1,7 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
-import {
-  visibleContent,
-  mountedDriveFiles,
-  keyRecordingId,
-} from "../../content";
+import { mountedDriveFiles, keyRecordingId } from "../../content";
+import { postboxItems, viewOf } from "../../content/visibility";
 import { EvidenceReader } from "../AppRouter";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 import AttachPicker from "../../engine/os/AttachPicker";
@@ -20,25 +17,12 @@ export default function Postbox({
     [query, setQuery] = useState(""),
     [selected, setSelected] = useState(initialSelected),
     [attachments, setAttachments] = useState<Record<string, string[]>>({});
-  const all = visibleContent(
-      "Postbox",
-      g.chapter,
-      g.flags,
-      g.mounted,
-      g.wipeSeconds,
-    ),
-    items = all
-      .filter(
-        (i) =>
-          (query || i.folder === folder) &&
-          `${i.title} ${i.body}`.toLowerCase().includes(query.toLowerCase()),
-      )
-      .filter(
-        (i) =>
-          i.id !== "E_PORT_ELLERY_IP" ||
-          g.toolAvailable("Metadata Inspector") ||
-          g.chapter >= 6,
-      );
+  const all = postboxItems(viewOf(g)),
+    items = all.filter(
+      (i) =>
+        (query || i.folder === folder) &&
+        `${i.title} ${i.body}`.toLowerCase().includes(query.toLowerCase()),
+    );
   const current = all.find((i) => i.id === selected);
   return (
     <div className="app-list-layout">

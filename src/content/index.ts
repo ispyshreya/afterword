@@ -48,8 +48,9 @@ export function visibleContent(
   flags: string[],
   mounted = false,
   wipeSeconds: number | null = null,
+  source: readonly ContentItem[] = content,
 ) {
-  return content.filter(
+  return source.filter(
     (item) =>
       item.app === app &&
       item.chapter <= chapter &&

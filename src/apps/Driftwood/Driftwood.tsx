@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { visibleContent } from "../../content";
+import { appItems, viewOf } from "../../content/visibility";
 import { EvidenceReader } from "../AppRouter";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 import { browserHistory } from "../../content/browser";
@@ -18,13 +18,7 @@ export default function Driftwood({
     [mode, setMode] = useState("Bookmarks"),
     [attached, setAttached] = useState<string[]>([]),
     [tip, setTip] = useState("");
-  const pages = visibleContent(
-      "Driftwood",
-      g.chapter,
-      g.flags,
-      g.mounted,
-      g.wipeSeconds,
-    ),
+  const pages = appItems("Driftwood", viewOf(g)),
     filtered = pages.filter((i) =>
       `${i.title} ${i.body}`.toLowerCase().includes(query.toLowerCase()),
     ),

@@ -24,7 +24,8 @@ import Relay from "./Relay/Relay";
 import Notes from "./Notes/Notes";
 import Processes from "./Processes/Processes";
 import MedDrop from "./MedDrop/MedDrop";
-import { visibleContent, contentById } from "../content";
+import { contentById } from "../content";
+import { appItems, viewOf } from "../content/visibility";
 import Scene from "../engine/procedural/Scene";
 import { openContext, startPinDrag } from "../engine/os/ContextMenu";
 import PdfDocument from "./PDF/PdfDocument";
@@ -105,7 +106,7 @@ export function EvidenceList({ app }: { app: string }) {
     [query, setQuery] = useState(""),
     [folder, setFolder] = useState("All"),
     [selected, setSelected] = useState("");
-  const all = visibleContent(app, g.chapter, g.flags, g.mounted, g.wipeSeconds);
+  const all = appItems(app, viewOf(g));
   const items = all.filter(
     (item) =>
       (folder === "All" || item.folder === folder) &&
