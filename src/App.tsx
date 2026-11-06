@@ -4,7 +4,7 @@ import Wallpaper from "./engine/procedural/Wallpaper";
 import { Icon, PixelSprite, appNames } from "./engine/sprites/PixelSprite";
 import { useWindows, Windows } from "./engine/os/WindowManager";
 import { audio, Track } from "./engine/audio/AudioEngine";
-import { useGame } from "./engine/state/store";
+import { useGame, slotKey, GameData } from "./engine/state/store";
 import { readSaves } from "./engine/state/saves";
 import { chapterNames } from "./content/chapters";
 import { endings, EndingId } from "./content/endings";
@@ -18,12 +18,23 @@ import ContextMenu, { pinDropped } from "./engine/os/ContextMenu";
 import { chatLineEvidence } from "./content/pins";
 import { deductions } from "./content/deductions";
 import { toolUnlocks } from "./content/chapters";
+type SavedRun = { state?: Partial<GameData> } | null | undefined;
+/** True when a main assignment is in progress, in memory or on disk. */
+function startedSave(g: GameData, saves: Record<string, unknown>) {
+  const live = (r?: Partial<GameData>) =>
+    !!r && !!r.started && !r.completedWith;
+  if (g.run === "main" && g.started) return live(g);
+  return live((saves.autosave as SavedRun)?.state);
+}
 export default function App() {
   const [scale, setScale] = useState(1),
     [start, setStart] = useState(false),
     [screen, setScreen] = useState("menu"),
     [debug, setDebug] = useState(false),
-    [slots, setSlots] = useState<Record<string, unknown>>({});
+    [slots, setSlots] = useState<Record<string, unknown>>({}),
+    [confirmChapter, setConfirmChapter] = useState<number | null>(null),
+    [confirmNew, setConfirmNew] = useState(false),
+    [replay, setReplay] = useState<EndingId | null>(null);
   const g = useGame(),
     wm = useWindows();
   const open = (app: string, id = app, title = app) => {
@@ -130,36 +141,16 @@ export default function App() {
       voice: g.settings.voice,
     });
   }, [g.settings]);
-  const debugJump = (i: number) => {
-    g.newGame();
-    g.advance(i);
-    useGame.setState({
-      deductionsSolved: deductions
-        .filter((d) => d.chapter < i)
-        .map((d) => d.id),
-      evidence: [
-        ...new Set(
-          deductions
-            .filter((d) => d.chapter < i)
-            .flatMap((d) =>
-              d.slots.filter((s) => s.type === "card").map((s) => s.answer),
-            ),
-        ),
-      ],
-      flags: [
-        "vaultUnlocked",
-        "recovered",
-        "showHidden",
-        "sessionDecrypted",
-        "listenerAppeared",
-      ],
-    });
-    const seeded = useGame.getState();
-    seeded.evidence
-      .filter((id) => chatLineEvidence.has(id))
-      .forEach((id) => seeded.sayEvidence(id));
-    void useGame.getState().save("autosave");
+  const closeAllWindows = () => wm.windows.forEach((w) => wm.close(w.id));
+  // Debug jumps and Chapter Select share one start path and one save slot.
+  const startChapter = async (i: number) => {
+    const current = useGame.getState();
+    if (current.run === "main" && current.started && !current.ending)
+      await current.save("autosave");
+    await g.startAtChapter(i);
+    closeAllWindows();
     setScreen("desktop");
+    open("Chat");
   };
   useEffect(() => {
     if (g.ending !== "C" && g.ending !== "D") return;
@@ -369,7 +360,7 @@ export default function App() {
               <p>Little things. Lasting care.</p>
               <button
                 className="primary"
-                disabled={!g.started}
+                disabled={!g.started || !!g.completedWith}
                 onClick={() => {
                   setScreen("desktop");
                   if (!wm.windows.length) open("Case File");
@@ -377,7 +368,24 @@ export default function App() {
               >
                 Continue assignment →
               </button>
-              <button onClick={() => setScreen("warning")}>
+              {g.started && (
+                <small className="run-status">
+                  {g.completedWith
+                    ? "Assignment closed. Start a new one or revisit a chapter."
+                    : g.run === "select"
+                      ? `Chapter Select run · ${chapterNames[g.chapter]}`
+                      : `In progress · ${chapterNames[g.chapter]}`}
+                </small>
+              )}
+              <button
+                onClick={() => {
+                  void readSaves().then((s) => {
+                    setSlots(s);
+                    if (startedSave(useGame.getState(), s)) setConfirmNew(true);
+                    else setScreen("warning");
+                  });
+                }}
+              >
                 New assignment
               </button>
               <div className="portal-links">
@@ -429,7 +437,7 @@ export default function App() {
               className="primary"
               onClick={() => {
                 g.newGame();
-                wm.windows.forEach((w) => wm.close(w.id));
+                closeAllWindows();
                 setScreen("boot");
               }}
             >
@@ -496,12 +504,7 @@ export default function App() {
                       <small>Without Professor</small>
                     )}
                     {g.endingsSeen.includes(id as EndingId) && (
-                      <button
-                        onClick={() => {
-                          useGame.setState({ ending: id as EndingId });
-                          setScreen("desktop");
-                        }}
-                      >
+                      <button onClick={() => setReplay(id as EndingId)}>
                         Remember
                       </button>
                     )}
@@ -509,40 +512,18 @@ export default function App() {
                 ))}
               </div>
             ) : screen === "chapters" ? (
-              chapterNames.map((name, i) => (
-                <button
-                  key={name}
-                  onClick={() => {
-                    g.newGame();
-                    useGame.setState({
-                      chapter: i,
-                      corruption: [0, 0, 1, 2, 3, 3, 4, 5][i],
-                      toolsUnlocked: [
-                        "Catalog",
-                        "Tag",
-                        "Close Account",
-                        "Vault Hint Reader",
-                        "Recovery",
-                        "Metadata Inspector",
-                        "Process & Log Viewer",
-                        "Show Hidden",
-                        "Incident Report",
-                        "Decryptor",
-                      ],
-                      flags: [
-                        "vaultUnlocked",
-                        "recovered",
-                        "sessionDecrypted",
-                        "showHidden",
-                        ...(i === 7 ? ["listenerAppeared"] : []),
-                      ],
-                    });
-                    setScreen("desktop");
-                  }}
-                >
-                  {i} · {name}
-                </button>
-              ))
+              <div className="chapter-list">
+                <p>
+                  Each chapter starts a separate run with everything a normal
+                  playthrough would have found by then. Your assignment save
+                  is never changed.
+                </p>
+                {chapterNames.map((name, i) => (
+                  <button key={name} onClick={() => setConfirmChapter(i)}>
+                    {i} · {name}
+                  </button>
+                ))}
+              </div>
             ) : (
               [1, 2, 3].map((i) => {
                 const slot = slots["slot" + i] as {
@@ -570,7 +551,12 @@ export default function App() {
                     <button
                       disabled={!slot}
                       onClick={() => {
-                        if (g.load(slot)) setScreen("desktop");
+                        if (g.load(slot)) {
+                          closeAllWindows();
+                          if (useGame.getState().completedWith)
+                            g.toast("That assignment is already closed.");
+                          else setScreen("desktop");
+                        }
                       }}
                     >
                       Load
@@ -586,26 +572,89 @@ export default function App() {
             {(w) => <AppRouter app={w.app} id={w.id} open={open} />}
           </Windows>
         )}
-        {g.ending && (
+        {g.ending && !replay && (
           <EndingSequence
             id={g.ending}
             onDone={() => {
+              // The run is finished: back to the portal, never into the run.
+              const run = useGame.getState().run;
               useGame.setState({ ending: null });
               void useGame.getState().save("autosave");
-              setScreen("menu");
-              wm.windows.forEach((w) => wm.close(w.id));
+              closeAllWindows();
+              setScreen(run === "select" ? "chapters" : "menu");
             }}
             onReturn={() => {
+              const run = useGame.getState().run;
               void readSaves().then((s) => {
-                if (s.chapter5) g.load(s.chapter5);
-                else {
-                  useGame.setState({ ending: null });
+                const checkpoint = s[slotKey("chapter5", run)];
+                if (!checkpoint || !g.load(checkpoint)) {
+                  useGame.setState({ ending: null, completedWith: null });
                   g.advance(5);
                 }
+                useGame.setState({ run });
                 setScreen("desktop");
               });
             }}
           />
+        )}
+        {replay && (
+          <EndingSequence
+            id={replay}
+            replay
+            onDone={() => setReplay(null)}
+            onReturn={() => setReplay(null)}
+          />
+        )}
+        {confirmChapter !== null && (
+          <div className="modal-overlay">
+            <section className="dialog" role="dialog" aria-label="Start chapter">
+              <PixelSprite size={64} />
+              <h2>
+                Start Chapter {confirmChapter} · {chapterNames[confirmChapter]}?
+              </h2>
+              <p>
+                This starts a separate run. Your assignment save stays as it
+                is.
+              </p>
+              <button onClick={() => setConfirmChapter(null)}>Cancel</button>
+              <button
+                className="primary"
+                onClick={() => {
+                  const i = confirmChapter;
+                  setConfirmChapter(null);
+                  void startChapter(i);
+                }}
+              >
+                Start chapter
+              </button>
+            </section>
+          </div>
+        )}
+        {confirmNew && (
+          <div className="modal-overlay">
+            <section
+              className="dialog"
+              role="dialog"
+              aria-label="New assignment"
+            >
+              <PixelSprite size={64} />
+              <h2>Start a new assignment?</h2>
+              <p>
+                Your assignment in progress will be replaced. Endings you have
+                found stay in the gallery.
+              </p>
+              <button onClick={() => setConfirmNew(false)}>Keep it</button>
+              <button
+                className="primary"
+                onClick={() => {
+                  setConfirmNew(false);
+                  setScreen("warning");
+                }}
+              >
+                Start over
+              </button>
+            </section>
+          </div>
         )}
         {screen === "desktop" && !g.ending && (
           <>
@@ -645,7 +694,7 @@ export default function App() {
               <button
                 key={n}
                 onClick={() => {
-                  debugJump(i);
+                  void startChapter(i);
                 }}
               >
                 {i} {n}

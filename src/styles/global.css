@@ -500,6 +500,13 @@ h3 {
   color: var(--plum);
   line-height: 1.6;
 }
+.portal-card > small.run-status {
+  font-family: "M PLUS Rounded 1c";
+  font-size: 11px;
+  color: var(--plum);
+  margin: 2px 0 6px;
+  line-height: 1.4;
+}
 .portal-card > .eyebrow {
   margin-top: 14px;
   font-size: 7px;
@@ -572,6 +579,20 @@ h3 {
 }
 .menu-page > h1 {
   margin: 20px;
+}
+.chapter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(460px, 100%);
+}
+.chapter-list p {
+  font-size: 13px;
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+.chapter-list button {
+  text-align: left;
 }
 .ending-grid {
   display: grid;

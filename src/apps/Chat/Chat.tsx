@@ -3,7 +3,12 @@ import { ChatMessage, useGame } from "../../engine/state/store";
 import { chatItems, viewOf } from "../../content/visibility";
 import { canon } from "../../content/canon";
 import { ContentItem } from "../../content/types";
-import { chatClock, chatPinId, replyQuestionOpen } from "../../content/pins";
+import {
+  chatClock,
+  chatDeliveries,
+  chatPinId,
+  replyQuestionOpen,
+} from "../../content/pins";
 import { Portrait } from "../../engine/procedural/Scene";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 
@@ -105,16 +110,25 @@ export default function Chat() {
         <div ref={bottom} />
       </div>
       <div className="chat-replies">
-        {!askedHowLong && replyQuestionOpen(g.chapter) && (
-          <button
-            onClick={() => {
-              g.chat("How long have you been at Afterword?", "You");
-              g.sayEvidence("E_MARCUS_WESTCOAST");
-            }}
-          >
-            How long have you been at Afterword?
-          </button>
-        )}
+        {chatDeliveries
+          .filter(
+            (d) =>
+              d.reply &&
+              replyQuestionOpen(g.chapter) &&
+              g.chapter >= d.fromChapter &&
+              !g.chatLog.some((m) => m.evidenceId === d.evidenceId),
+          )
+          .map((d) => (
+            <button
+              key={d.evidenceId}
+              onClick={() => {
+                g.chat(d.reply!, "You");
+                g.sayEvidence(d.evidenceId);
+              }}
+            >
+              {d.reply}
+            </button>
+          ))}
         {g.chapter < 5 && !g.flags.includes("askedAbout0388") && (
           <button
             onClick={() => {

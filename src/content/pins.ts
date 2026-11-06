@@ -53,14 +53,19 @@ export function pinnedCard(
 export type ChatDelivery = {
   evidenceId: string;
   fromChapter: number;
-  reply?: boolean;
+  /** The player's one-time question that this line answers. */
+  reply?: string;
   onOpen?: string[];
   delay?: number;
   playback?: { file: string; at: number };
 };
 
 export const chatDeliveries: ChatDelivery[] = [
-  { evidenceId: "E_MARCUS_WESTCOAST", fromChapter: 0, reply: true },
+  {
+    evidenceId: "E_MARCUS_WESTCOAST",
+    fromChapter: 0,
+    reply: "How long have you been at Afterword?",
+  },
   {
     evidenceId: "E_MARCUS_SLIP",
     fromChapter: 2,

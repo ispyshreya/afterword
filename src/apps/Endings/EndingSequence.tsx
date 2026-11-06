@@ -9,12 +9,16 @@ export default function EndingSequence({
   id,
   onDone,
   onReturn,
+  replay = false,
 }: {
   id: EndingId;
   onDone: () => void;
   onReturn: () => void;
+  /** Gallery replay: read nothing from the current run, change nothing. */
+  replay?: boolean;
 }) {
   const g = useGame(),
+    runFlags = replay ? [] : g.flags,
     good = id === "C" || id === "D";
   const [phase, setPhase] = useState(
       good ? "finale" : id === "A" ? "led" : "news",
@@ -23,10 +27,10 @@ export default function EndingSequence({
     [paused, setPaused] = useState(false);
   const cards = [
     ...endings[id].cards,
-    ...(id === "A" && g.flags.includes("flaggedDevan")
+    ...(id === "A" && runFlags.includes("flaggedDevan")
       ? ["Line cook questioned in podcaster’s death; no charges."]
       : []),
-    ...(id === "B" && g.flags.includes("pressTestimony")
+    ...(id === "B" && runFlags.includes("pressTestimony")
       ? ["Anonymous audio’s authenticity disputed"]
       : []),
   ];
@@ -198,8 +202,15 @@ export default function EndingSequence({
           <button onClick={next}>Continue →</button>
         </div>
       ) : (
-        <button className="primary" onClick={id === "E0" ? onReturn : onDone}>
-          {id === "E0" ? "Return to Chapter 5" : "Return to contractor portal"}
+        <button
+          className="primary"
+          onClick={replay ? onDone : id === "E0" ? onReturn : onDone}
+        >
+          {replay
+            ? "Back to the gallery"
+            : id === "E0"
+              ? "Return to Chapter 5"
+              : "Return to contractor portal"}
         </button>
       )}
     </div>

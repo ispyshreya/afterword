@@ -11,6 +11,11 @@ import {
   corruptionLevels,
   marcusGreetings,
   marcusOnSolve,
+  pinReactions,
+  notebookOnSolve,
+  threadTaggedLine,
+  nudgeLine,
+  NUDGE_AFTER_SECONDS,
 } from "../../content/chapters";
 import { isToolAvailable, toolsForChapter } from "../systems/tools";
 import { evidenceById } from "../../content/evidence";
@@ -29,6 +34,7 @@ import { EndingId, chooseEnding } from "../../content/endings";
 import { audio } from "../audio/AudioEngine";
 import { triggers } from "../systems/triggers";
 import { readSaves, writeSave, decodeSave } from "./saves";
+import { chapterStartState } from "./startAtChapter";
 export type Settings = {
   master: number;
   music: number;
@@ -97,7 +103,19 @@ export type GameData = {
   pendingChats: { id: string; due: number }[];
   /** Deduction id -> play second when the solve pause ends. */
   cooldowns: Record<string, number>;
+  /** "main" is the player's assignment; "select" is a Chapter Select run with its own save slots. */
+  run: RunKind;
+  /** Set when this run reached an ending; a finished run never resumes. */
+  completedWith: EndingId | null;
 };
+export type RunKind = "main" | "select";
+/** Save slot names for a run: Chapter Select never writes the player's autosave or checkpoint. */
+export function slotKey(slot: string, run: RunKind) {
+  if (run !== "select") return slot;
+  if (slot === "autosave") return "select";
+  if (slot === "chapter5") return "select5";
+  return slot;
+}
 export const initialData = (): GameData => ({
   chapter: 0,
   chapterSeconds: 0,
@@ -129,9 +147,13 @@ export const initialData = (): GameData => ({
   pinCards: {},
   pendingChats: [],
   cooldowns: {},
+  run: "main",
+  completedWith: null,
 });
 type Actions = {
   newGame: () => void;
+  /** Start a separate Chapter Select run at the start of `chapter`. */
+  startAtChapter: (chapter: number) => Promise<void>;
   flag: (id: string) => void;
   openEvidence: (id: string) => void;
   /** Pin any item. Returns false when nothing was pinned. */
@@ -189,6 +211,20 @@ export const useGame = create<GameData & Actions>()(
       newGame: () => {
         const { settings, endingsSeen } = get();
         set({ ...initialData(), settings, endingsSeen, started: true });
+      },
+      startAtChapter: async (chapter) => {
+        const { settings, endingsSeen } = get();
+        const base = { ...initialData(), settings, endingsSeen };
+        set(chapterStartState(chapter, base));
+        if (chapter >= 5) {
+          const checkpoint = chapterStartState(5, base);
+          await writeSave(slotKey("chapter5", "select"), {
+            state: pickData(checkpoint),
+            version: 1,
+            savedAt: new Date().toISOString(),
+          });
+        }
+        await get().save("autosave");
       },
       flag: (id) => {
         if (!get().flags.includes(id)) {
@@ -283,18 +319,13 @@ export const useGame = create<GameData & Actions>()(
         audio.sfx("pin");
         get().toast("Pinned to your Notebook");
         triggers.emit("evidencePinned", target);
-        if (target === "E_DELETED_147")
-          get().chat(
-            "ha, cloud sync does that. ghost deletions. seen it a hundred times. don't sweat it, just catalog what's left.",
-          );
-        if (target === "E_AFTERGLOW_PROC")
-          get().chat("oh that's ours! Afterword intake agent, totally normal.");
-        if (target === "E_BANGOR_2010" && get().lockdownAt === null) {
-          set({ lockdownAt: s.playtimeSeconds });
-          get().chat(
-            "I can see what you are opening. Stay inside the Catalog.",
-          );
-        }
+        const reaction = pinReactions[target];
+        if (reaction?.lockdown) {
+          if (get().lockdownAt === null) {
+            set({ lockdownAt: s.playtimeSeconds });
+            get().chat(reaction.line);
+          }
+        } else if (reaction) get().chat(reaction.line);
         return true;
       },
       unpin: (id) => {
@@ -383,12 +414,9 @@ export const useGame = create<GameData & Actions>()(
         if (marcusOnSolve[id]) get().chat(marcusOnSolve[id]);
         if (id === "D5.1")
           set((g) => ({ toolsUnlocked: [...g.toolsUnlocked, "Decryptor"] }));
-        if (id === "D3.3")
+        if (notebookOnSolve[id])
           set((g) => ({
-            notebookNotes: [
-              ...g.notebookNotes,
-              "Owen Brandt is a deputy in Port Ellery…",
-            ],
+            notebookNotes: [...g.notebookNotes, notebookOnSolve[id]],
           }));
         if (
           deductions
@@ -440,9 +468,7 @@ export const useGame = create<GameData & Actions>()(
         ) {
           get().flag("threadTagged");
           audio.sfx("unlock");
-          get().chat(
-            "here, so your exports have proper timestamps for the police packet.",
-          );
+          get().chat(threadTaggedLine);
         }
         triggers.emit("fileTagged", id, tag);
       },
@@ -473,7 +499,7 @@ export const useGame = create<GameData & Actions>()(
       },
       tick: () => {
         const s = get();
-        if (!s.started || s.ending) return;
+        if (!s.started || s.ending || s.completedWith) return;
         const seconds = s.playtimeSeconds + 1;
         set({
           playtimeSeconds: seconds,
@@ -505,10 +531,8 @@ export const useGame = create<GameData & Actions>()(
           get().toast("A new file appeared on the Desktop.");
         }
         if (seconds % 120 === 0) void get().save("autosave");
-        if (s.chapterSeconds === 360 && s.chapter < 5)
-          get().chat(
-            "little nudge: the Notebook keeps your open questions. Professor might have an idea :)",
-          );
+        if (s.chapterSeconds === NUDGE_AFTER_SECONDS && s.chapter < 5)
+          get().chat(nudgeLine);
       },
       mount: () => {
         if (get().chapter !== 7) {
@@ -549,6 +573,7 @@ export const useGame = create<GameData & Actions>()(
         if (get().hintsUsed === 0) get().flag("endingNoHints_" + id);
         set((s) => ({
           ending: id,
+          completedWith: id,
           endingsSeen: s.endingsSeen.includes(id)
             ? s.endingsSeen
             : [...s.endingsSeen, id],
@@ -574,7 +599,7 @@ export const useGame = create<GameData & Actions>()(
       },
       save: async (slot) => {
         const state = pickData(get());
-        await writeSave(slot, {
+        await writeSave(slotKey(slot, state.run), {
           state,
           version: 1,
           savedAt: new Date().toISOString(),

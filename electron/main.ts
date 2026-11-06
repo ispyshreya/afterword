@@ -21,7 +21,7 @@ if (process.env.AFTERWORD_TEST_PROFILE)
 const root = () => join(app.getPath("userData"), "saves");
 const allowed = (key: unknown) =>
   typeof key === "string" &&
-  /^(autosave|chapter5|slot[1-3]|settings)$/.test(key);
+  /^(autosave|chapter5|select|select5|slot[1-3]|settings)$/.test(key);
 function validate(data: unknown, key: string) {
   if (key === "settings") {
     if (!data || typeof data !== "object")
@@ -121,6 +121,8 @@ app.whenReady().then(() => {
     for (const key of [
       "autosave",
       "chapter5",
+      "select",
+      "select5",
       "slot1",
       "slot2",
       "slot3",

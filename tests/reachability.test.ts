@@ -212,7 +212,7 @@ describe("reachability", () => {
       const f: Fixture = {
         source: content,
         deliveries: chatDeliveries.map((d) =>
-          d === line ? { ...d, reply: false, fromChapter: 8 } : d,
+          d === line ? { ...d, reply: undefined, fromChapter: 8 } : d,
         ),
       };
       expect(failures(f, null).some((x) => x.includes(line.evidenceId))).toBe(

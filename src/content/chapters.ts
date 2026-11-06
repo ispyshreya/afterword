@@ -68,3 +68,32 @@ export const marcusOnSolve: Record<string, string> = {
   "D4.2":
     "wow. good catch. did Wren record Tess saying any of this? flag every audio file straight to me. don't open them, they might be evidence.",
 };
+
+/** Supervisor reactions the first time a specific card is pinned. */
+export const pinReactions: Record<string, { line: string; lockdown?: boolean }> =
+  {
+    E_DELETED_147: {
+      line: "ha, cloud sync does that. ghost deletions. seen it a hundred times. don't sweat it, just catalog what's left.",
+    },
+    E_AFTERGLOW_PROC: {
+      line: "oh that's ours! Afterword intake agent, totally normal.",
+    },
+    E_BANGOR_2010: {
+      line: "I can see what you are opening. Stay inside the Catalog.",
+      lockdown: true,
+    },
+  };
+
+/** Notebook lines added when a deduction is solved. */
+export const notebookOnSolve: Record<string, string> = {
+  "D3.3": "Owen Brandt is a deputy in Port Ellery…",
+};
+
+/** Sent the first time a Relay thread is tagged from Chapter 2 on. */
+export const threadTaggedLine =
+  "here, so your exports have proper timestamps for the police packet.";
+
+/** Sent once a chapter has run this long without moving on (Chapters 0-4). */
+export const NUDGE_AFTER_SECONDS = 360;
+export const nudgeLine =
+  "little nudge: the Notebook keeps your open questions. Professor might have an idea :)";
