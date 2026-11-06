@@ -6,6 +6,7 @@ import {
   keyRecordingId,
 } from "../../content";
 import { EvidenceReader } from "../AppRouter";
+import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 import AttachPicker from "../../engine/os/AttachPicker";
 export default function Postbox({
   initialFolder = "Inbox",
@@ -99,6 +100,9 @@ export default function Postbox({
             <button
               className={`item ${selected === i.id ? "selected" : ""}`}
               key={i.id}
+              draggable
+              onDragStart={(e) => startPinDrag(e, i)}
+              onContextMenu={(e) => openContext(e, i)}
               onClick={() => {
                 setSelected(i.id);
                 g.openEvidence(i.id);

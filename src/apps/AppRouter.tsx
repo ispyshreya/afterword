@@ -3,6 +3,7 @@ import { useGame } from "../engine/state/store";
 import { evidence, evidenceById } from "../content/evidence";
 import { ContentItem } from "../content/types";
 import { reportablePeople } from "../content/people";
+import { pinnedCard } from "../content/pins";
 import { validatePassword } from "../engine/systems/passwords";
 import { Icon, PixelSprite } from "../engine/sprites/PixelSprite";
 import Notebook from "./Notebook/Notebook";
@@ -25,8 +26,25 @@ import Processes from "./Processes/Processes";
 import MedDrop from "./MedDrop/MedDrop";
 import { visibleContent, contentById } from "../content";
 import Scene from "../engine/procedural/Scene";
-import { openContext } from "../engine/os/ContextMenu";
+import { openContext, startPinDrag } from "../engine/os/ContextMenu";
 import PdfDocument from "./PDF/PdfDocument";
+// Pictures that belong to a document's content (an image file, a printed
+// photograph, a profile picture, a doodled margin). Photos in Snapshots are
+// already shown by the album, so the reader doesn't repeat them.
+const portraitSeeds: Record<string, string> = {
+  E_AGEPROG: "Tess",
+  E_MARCUS_AVATAR: "Marcus",
+  E_BANGOR_2010: "Dunleavy",
+};
+function illustration(item: ContentItem) {
+  if (item.app === "Snapshots") return null;
+  if (portraitSeeds[item.id])
+    return { scene: "portrait", seed: portraitSeeds[item.id] };
+  if (item.id === "E_DOODLE_SCRIPT") return { scene: "doodle", seed: item.id };
+  if (item.kind === "image")
+    return { scene: item.scene || "beach", seed: item.id };
+  return null;
+}
 export function EvidenceReader({ item }: { item: ContentItem }) {
   const g = useGame();
   useEffect(() => {
@@ -37,46 +55,20 @@ export function EvidenceReader({ item }: { item: ContentItem }) {
       <div
         className="reader-top"
         draggable
-        onDragStart={(e) =>
-          e.dataTransfer.setData("text/plain", item.evidenceId || item.id)
-        }
+        title="Drag onto the Notebook to pin"
+        onDragStart={(e) => startPinDrag(e, item)}
       >
         <span className="eyebrow">
           {item.app} / {item.folder}
         </span>
-        {item.evidenceId && (
-          <button
-            className="pin-button"
-            onClick={() => g.pin(item.evidenceId!)}
-          >
-            {g.evidence.includes(item.evidenceId)
-              ? "✓ Pinned"
-              : "+ Pin to Notebook"}
-          </button>
-        )}
       </div>
       <h1>{item.title}</h1>
       <div className="file-date">{item.date.replace("T", " · ")}</div>
-      {[
-        "E_AGEPROG",
-        "E_TESS_PHOTO",
-        "E_MARCUS_AVATAR",
-        "E_BANGOR_2010",
-        "E_DOODLE_2009",
-        "E_DOODLE_SCRIPT",
-      ].includes(item.id) && (
-        <div className="evidence-illustration">
+      {illustration(item) && (
+        <div className="reader-illustration">
           <Scene
-            scene={item.id.includes("DOODLE") ? "doodle" : "portrait"}
-            seed={
-              item.id === "E_AGEPROG" || item.id === "E_TESS_PHOTO"
-                ? "Tess"
-                : item.id === "E_MARCUS_AVATAR"
-                  ? "Marcus"
-                  : item.id === "E_BANGOR_2010"
-                    ? "Dunleavy"
-                    : item.id
-            }
+            scene={illustration(item)!.scene}
+            seed={illustration(item)!.seed}
             width={240}
           />
         </div>
@@ -161,6 +153,9 @@ export function EvidenceList({ app }: { app: string }) {
             <button
               className={selected === item.id ? "item selected" : "item"}
               key={item.id}
+              draggable
+              onDragStart={(e) => startPinDrag(e, item)}
+              onContextMenu={(e) => openContext(e, item)}
               onClick={() => setSelected(item.id)}
             >
               <strong>{item.title}</strong>
@@ -518,7 +513,7 @@ export function IncidentReport() {
                 )
               }
             />
-            {evidenceById[id].title}
+            {pinnedCard(id, g.pinCards)?.title ?? id}
           </label>
         ))}
       </div>

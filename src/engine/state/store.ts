@@ -1,7 +1,12 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { canon } from "../../content/canon";
-import { deductions, checkDeduction } from "../../content/deductions";
+import {
+  deductions,
+  checkDeduction,
+  WRONG_SOLVES_BEFORE_PAUSE,
+  SOLVE_PAUSE_SECONDS,
+} from "../../content/deductions";
 import {
   corruptionLevels,
   marcusGreetings,
@@ -10,6 +15,17 @@ import {
   marcusOnSolve,
 } from "../../content/chapters";
 import { evidenceById } from "../../content/evidence";
+import { contentById } from "../../content";
+import {
+  MAX_PINS,
+  PinCard,
+  chatDeliveries,
+  chatIndex,
+  chatLineEvidence,
+  chatClock,
+  toPinCard,
+} from "../../content/pins";
+import { ContentItem } from "../../content/types";
 import { EndingId, chooseEnding } from "../../content/endings";
 import { audio } from "../audio/AudioEngine";
 import { triggers } from "../systems/triggers";
@@ -45,6 +61,8 @@ export type ChatMessage = {
   text: string;
   chapter: number;
   at: number;
+  /** Set when this bubble is itself a piece of evidence. */
+  evidenceId?: string;
 };
 export type GameData = {
   chapter: number;
@@ -74,6 +92,12 @@ export type GameData = {
   hintsUsed: number;
   lockdownAt: number | null;
   notebookNotes: string[];
+  /** Snapshots of pinned items that are not authored content (chat bubbles, log rows). */
+  pinCards: Record<string, PinCard>;
+  /** Evidence chat lines scheduled for delivery, due in play seconds. */
+  pendingChats: { id: string; due: number }[];
+  /** Deduction id -> play second when the solve pause ends. */
+  cooldowns: Record<string, number>;
 };
 export const initialData = (): GameData => ({
   chapter: 0,
@@ -103,12 +127,21 @@ export const initialData = (): GameData => ({
   hintsUsed: 0,
   lockdownAt: null,
   notebookNotes: [],
+  pinCards: {},
+  pendingChats: [],
+  cooldowns: {},
 });
 type Actions = {
   newGame: () => void;
   flag: (id: string) => void;
   openEvidence: (id: string) => void;
-  pin: (id: string) => void;
+  /** Pin any item. Returns false when nothing was pinned. */
+  pin: (id: string, item?: ContentItem) => boolean;
+  unpin: (id: string) => void;
+  /** Deliver an evidence chat line from Marcus (once). */
+  sayEvidence: (id: string) => void;
+  /** Report audio playback position so timed chat lines can fire. */
+  playback: (fileId: string, seconds: number) => void;
   solve: (id: string, answers: string[]) => boolean;
   advance: (chapter: number) => void;
   chat: (text: string, who?: "Marcus" | "You") => void;
@@ -178,6 +211,22 @@ export const useGame = create<GameData & Actions>()(
           item = evidenceById[id];
         set({ openedFiles: { ...s.openedFiles, [id]: s.playtimeSeconds } });
         triggers.emit("fileOpened", id);
+        for (const rule of chatDeliveries)
+          if (
+            rule.onOpen?.includes(id) &&
+            s.chapter >= rule.fromChapter &&
+            !get().chatLog.some((m) => m.evidenceId === rule.evidenceId) &&
+            !get().pendingChats.some((p) => p.id === rule.evidenceId)
+          )
+            set((g) => ({
+              pendingChats: [
+                ...g.pendingChats,
+                {
+                  id: rule.evidenceId,
+                  due: g.playtimeSeconds + (rule.delay ?? 0),
+                },
+              ],
+            }));
         if (id === "E_OWEN_DRAFT") get().flag("foundOwenDraft");
         if (id === "E_PRIYA_NOTES") {
           get().readPriya("intake");
@@ -191,31 +240,107 @@ export const useGame = create<GameData & Actions>()(
         }
         if (item) triggers.emit("evidenceViewed", id);
       },
-      pin: (id) => {
+      pin: (id, item) => {
         const s = get();
-        if (!evidenceById[id] || s.evidence.includes(id)) return;
-        set({ evidence: [...s.evidence, id] });
+        let target = id,
+          snapshot: PinCard | null = null;
+        const index = chatIndex(id);
+        if (index !== null) {
+          const message = s.chatLog[index];
+          if (!message) return false;
+          if (message.evidenceId) target = message.evidenceId;
+          else
+            snapshot = {
+              id,
+              title: `${message.who} · ${chatClock(message.at)}`,
+              app: "Chat",
+              folder: message.who,
+              body: message.text,
+              date: canon.dates.present.slice(0, 10),
+            };
+        } else if (
+          chatLineEvidence.has(id) &&
+          !s.chatLog.some((m) => m.evidenceId === id)
+        )
+          return false;
+        else if (!contentById[id]) {
+          if (!item) return false;
+          snapshot = toPinCard(item);
+        }
+        if (s.evidence.includes(target)) {
+          get().toast("Already in your Notebook.");
+          return false;
+        }
+        if (s.evidence.length >= MAX_PINS) {
+          get().toast("Your Notebook is full. Unpin something first.");
+          return false;
+        }
+        set({
+          evidence: [...s.evidence, target],
+          ...(snapshot
+            ? { pinCards: { ...s.pinCards, [target]: snapshot } }
+            : {}),
+        });
         audio.sfx("pin");
         get().toast("Pinned to your Notebook");
-        triggers.emit("evidencePinned", id);
-        if (id === "E_DELETED_147")
+        triggers.emit("evidencePinned", target);
+        if (target === "E_DELETED_147")
           get().chat(
             "ha, cloud sync does that. ghost deletions. seen it a hundred times. don't sweat it, just catalog what's left.",
           );
-        if (id === "E_AFTERGLOW_PROC")
+        if (target === "E_AFTERGLOW_PROC")
           get().chat("oh that's ours! Afterword intake agent, totally normal.");
-        if (id === "E_BANGOR_2010" && get().lockdownAt === null) {
+        if (target === "E_BANGOR_2010" && get().lockdownAt === null) {
           set({ lockdownAt: s.playtimeSeconds });
           get().chat(
             "I can see what you are opening. Stay inside the Catalog.",
           );
         }
+        return true;
+      },
+      unpin: (id) => {
+        const s = get();
+        if (!s.evidence.includes(id)) return;
+        const pinCards = { ...s.pinCards };
+        delete pinCards[id];
+        set({ evidence: s.evidence.filter((e) => e !== id), pinCards });
+        triggers.emit("evidenceUnpinned", id);
+      },
+      sayEvidence: (id) => {
+        const s = get(),
+          item = evidenceById[id];
+        if (!item || s.chatLog.some((m) => m.evidenceId === id)) return;
+        set({
+          chatLog: [
+            ...s.chatLog,
+            {
+              who: "Marcus",
+              text: item.body,
+              chapter: s.chapter,
+              at: s.playtimeSeconds,
+              evidenceId: id,
+            },
+          ],
+          pendingChats: s.pendingChats.filter((p) => p.id !== id),
+        });
+        triggers.emit("chat", "Marcus", item.body);
+      },
+      playback: (fileId, seconds) => {
+        const s = get();
+        for (const rule of chatDeliveries)
+          if (
+            rule.playback?.file === fileId &&
+            seconds >= rule.playback.at &&
+            s.chapter >= rule.fromChapter
+          )
+            get().sayEvidence(rule.evidenceId);
       },
       solve: (id, answers) => {
         const s = get(),
           d = deductions.find((i) => i.id === id);
         if (!d || d.chapter !== s.chapter || s.deductionsSolved.includes(id))
           return false;
+        if ((s.cooldowns[id] ?? 0) > s.playtimeSeconds) return false;
         const index = deductions
           .filter((i) => i.chapter === s.chapter)
           .findIndex((i) => i.id === id);
@@ -232,9 +357,25 @@ export const useGame = create<GameData & Actions>()(
             (slot) => slot.type === "card" && !s.evidence.includes(slot.answer),
           )
         ) {
-          set({ attempts: { ...s.attempts, [id]: (s.attempts[id] || 0) + 1 } });
+          const attempts = (s.attempts[id] || 0) + 1,
+            pause = attempts % WRONG_SOLVES_BEFORE_PAUSE === 0;
+          set({
+            attempts: { ...s.attempts, [id]: attempts },
+            ...(pause
+              ? {
+                  cooldowns: {
+                    ...s.cooldowns,
+                    [id]: s.playtimeSeconds + SOLVE_PAUSE_SECONDS,
+                  },
+                }
+              : {}),
+          });
           audio.sfx("wrong");
-          get().toast("The pieces don’t quite fit. Look again.");
+          get().toast(
+            pause
+              ? "Professor thinks you should take a breath and look again."
+              : "The pieces don’t quite fit. Look again.",
+          );
           return false;
         }
         set({ deductionsSolved: [...s.deductionsSolved, id] });
@@ -355,6 +496,8 @@ export const useGame = create<GameData & Actions>()(
           s.photosTagged.length >= 5
         )
           get().advance(1);
+        for (const p of s.pendingChats)
+          if (p.due <= seconds) get().sayEvidence(p.id);
         if (s.mounted && s.mountSeconds >= 180 && s.wipeSeconds === null)
           get().startWipe();
         if (s.wipeSeconds !== null) {

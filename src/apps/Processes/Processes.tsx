@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { evidenceById } from "../../content/evidence";
+import { processRows, networkRows } from "../../content/processes";
+import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 import { EvidenceReader } from "../AppRouter";
 export default function Processes() {
   const g = useGame(),
@@ -33,7 +34,13 @@ export default function Processes() {
         ))}
       </nav>
       {selected ? (
-        <EvidenceReader item={evidenceById[selected]} />
+        <EvidenceReader
+          item={
+            [...processRows, ...networkRows].find(
+              (r) => r.item.id === selected,
+            )!.item
+          }
+        />
       ) : (
         <div className="terminal padded">
           {tab === "System Log" ? (
@@ -46,46 +53,28 @@ export default function Processes() {
             </pre>
           ) : (
             <>
-              {tab === "Processes" && (
-                <>
-                  <div className="process-row">
-                    bramble_shell.exe　201　wren　0.2%
-                  </div>
-                  <div className="process-row">
-                    hearth_desktop.exe　850　wren　0.0%
-                  </div>
-                  <div className="process-row">
-                    relay_sync.exe　　　210　wren　0.0%
-                  </div>
-                </>
-              )}
-              <button
-                className="process-row suspicious-process"
-                onClick={() => {
-                  setSelected(
-                    tab === "Processes"
-                      ? "E_AFTERGLOW_PROC"
-                      : "E_AFTERGLOW_NET",
-                  );
-                  g.openEvidence(
-                    tab === "Processes"
-                      ? "E_AFTERGLOW_PROC"
-                      : "E_AFTERGLOW_NET",
-                  );
-                  if (
-                    tab === "Processes" &&
-                    !g.flags.includes("processLedSeen")
-                  ) {
-                    g.flag("processLedSeen");
-                    window.dispatchEvent(new CustomEvent("afterword-led"));
-                  }
-                }}
-              >
-                afterglow_svc　4112　SYSTEM　
-                {tab === "Processes"
-                  ? "0.3%　camera, microphone, keyboard, files, network"
-                  : "→ sync.afterglow-cdn.net:443"}
-              </button>
+              {(tab === "Processes" ? processRows : networkRows).map((row) => (
+                <button
+                  key={row.item.id}
+                  className="process-row"
+                  draggable
+                  onDragStart={(e) => startPinDrag(e, row.item)}
+                  onContextMenu={(e) => openContext(e, row.item)}
+                  onClick={() => {
+                    setSelected(row.item.id);
+                    g.openEvidence(row.item.id);
+                    if (
+                      row.item.id === "E_AFTERGLOW_PROC" &&
+                      !g.flags.includes("processLedSeen")
+                    ) {
+                      g.flag("processLedSeen");
+                      window.dispatchEvent(new CustomEvent("afterword-led"));
+                    }
+                  }}
+                >
+                  {row.label}
+                </button>
+              ))}
             </>
           )}
         </div>

@@ -1,11 +1,28 @@
-import { useState } from "react";
+import { KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { evidenceById } from "../../content/evidence";
-import { deductions } from "../../content/deductions";
+import { deductions, pageRevealed } from "../../content/deductions";
+import {
+  MAX_PINS,
+  PinCard,
+  PinSort,
+  filterCards,
+  pinnedCard,
+  sortCards,
+} from "../../content/pins";
 import { revealedPeople } from "../../content/people";
 import { Knowledge } from "../../content/reveal";
 import { Deduction } from "../../content/types";
 import Scene from "../../engine/procedural/Scene";
+
+/** Pinned cards in pin order, resolved for display. */
+function usePinnedCards(): PinCard[] {
+  const evidence = useGame((s) => s.evidence),
+    snapshots = useGame((s) => s.pinCards);
+  return evidence
+    .map((id) => pinnedCard(id, snapshots))
+    .filter((c): c is PinCard => c !== null);
+}
+
 export default function Notebook() {
   const g = useGame();
   const [tab, setTab] = useState("Questions");
@@ -15,9 +32,11 @@ export default function Notebook() {
         <span>the things that don’t fit.</span>
         <small>YOUR PRIVATE NOTEBOOK</small>
       </div>
-      <nav className="tabs">
+      <nav className="tabs" role="tablist">
         {["Questions", "Evidence", "People", "Timeline"].map((t) => (
           <button
+            role="tab"
+            aria-selected={tab === t}
             className={tab === t ? "selected" : ""}
             key={t}
             onClick={() => setTab(t)}
@@ -27,82 +46,330 @@ export default function Notebook() {
         ))}
       </nav>
       {tab === "Questions" ? (
-        <div className="notebook-pages">
-          {g.chapter === 0 ? (
-            <>
-              <h2>First day.</h2>
-              <p>
-                Marcus says to catalog the Desktop, close Streamly, and keep
-                five photographs for Wren’s mother. The Console has the work
-                queue.
-              </p>
-              <p className="handwriting">Ordinary things matter too.</p>
-            </>
-          ) : g.chapter === 7 ? (
-            <>
-              <h2>Four pieces. One more person.</h2>
-              <p>
-                Wren left a file on the Desktop. Her own words are the
-                instructions.
-              </p>
-              <p>Music. A photograph. Seven titles. A day count.</p>
-            </>
-          ) : (
-            deductions
-              .filter((d) => d.chapter === g.chapter)
-              .map((d, i, list) => (
-                <DeductionPage
-                  key={d.id}
-                  deduction={d}
-                  locked={i > 0 && !g.deductionsSolved.includes(list[i - 1].id)}
-                />
-              ))
-          )}
-          {g.notebookNotes.map((n) => (
-            <p className="handwriting" key={n}>
-              {n}
-            </p>
-          ))}
-        </div>
+        <QuestionsTab />
       ) : tab === "Evidence" ? (
-        <div className="evidence-grid">
-          {g.evidence.length === 0 ? (
-            <p>Right-click a clue, or use its pin button, to keep it here.</p>
-          ) : (
-            g.evidence.map((id) => (
-              <article
-                draggable
-                onDragStart={(e) => e.dataTransfer.setData("text/plain", id)}
-                className="evidence-card"
-                key={id}
-              >
-                <small>{evidenceById[id].app}</small>
-                <h3>{evidenceById[id].title}</h3>
-                <p>{evidenceById[id].body.slice(0, 180)}</p>
-                <small>{evidenceById[id].date.replace("T", " · ")}</small>
-              </article>
-            ))
-          )}
-        </div>
+        <EvidenceTab />
       ) : tab === "People" ? (
         <PeopleTab knowledge={g} />
       ) : (
-        <div className="timeline">
-          {g.evidence
-            .map((id) => evidenceById[id])
-            .sort((a, b) => a.date.localeCompare(b.date))
-            .map((e) => (
-              <article key={e.id}>
-                <small>{e.date.replace("T", " · ")}</small>
-                <h3>{e.title}</h3>
-                <p>{e.body.slice(0, 200)}</p>
-              </article>
-            ))}
-        </div>
+        <TimelineTab />
       )}
     </div>
   );
 }
+
+export function QuestionsTab() {
+  const g = useGame();
+  const pages = deductions.filter((d) => d.chapter === g.chapter);
+  return (
+    <div className="questions-layout">
+      <div className="notebook-pages">
+        {g.chapter === 0 ? (
+          <>
+            <h2>First day.</h2>
+            <p>
+              Marcus says to catalog the Desktop, close Streamly, and keep five
+              photographs for Wren’s mother. The Console has the work queue.
+            </p>
+            <p className="handwriting">Ordinary things matter too.</p>
+          </>
+        ) : g.chapter === 7 ? (
+          <>
+            <h2>Four pieces. One more person.</h2>
+            <p>
+              Wren left a file on the Desktop. Her own words are the
+              instructions.
+            </p>
+            <p>Music. A photograph. Seven titles. A day count.</p>
+          </>
+        ) : (
+          pages.map((d, i) =>
+            pageRevealed(d, g.evidence, g.deductionsSolved) ? (
+              <DeductionPage
+                key={d.id}
+                deduction={d}
+                locked={i > 0 && !g.deductionsSolved.includes(pages[i - 1].id)}
+              />
+            ) : (
+              <article className="deduction-page open-question" key={d.id}>
+                <small>OPEN QUESTION</small>
+                <p className="handwriting">{d.question}</p>
+              </article>
+            ),
+          )
+        )}
+        {g.notebookNotes.map((n) => (
+          <p className="handwriting" key={n}>
+            {n}
+          </p>
+        ))}
+      </div>
+      {g.chapter > 0 && g.chapter < 7 && <CardTray />}
+    </div>
+  );
+}
+
+/** The player's pinned cards beside the questions, ready to drag into a blank. */
+function CardTray() {
+  const cards = usePinnedCards(),
+    [query, setQuery] = useState("");
+  const shown = filterCards(cards, query, "All");
+  return (
+    <aside className="card-tray" aria-label="Your pinned cards">
+      <h3>Your cards</h3>
+      <input
+        aria-label="Filter your cards"
+        placeholder="Filter…"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      {cards.length === 0 && (
+        <p>Nothing pinned yet. Right-click anything to keep it.</p>
+      )}
+      {shown.map((c) => (
+        <div
+          className="tray-card"
+          key={c.id}
+          data-card={c.id}
+          draggable
+          onDragStart={(e) => {
+            e.dataTransfer.setData("text/plain", c.id);
+            e.dataTransfer.effectAllowed = "copy";
+          }}
+        >
+          <small>{c.app}</small>
+          <strong>{c.title}</strong>
+        </div>
+      ))}
+    </aside>
+  );
+}
+
+export function EvidenceTab() {
+  const g = useGame(),
+    cards = usePinnedCards(),
+    [query, setQuery] = useState(""),
+    [app, setApp] = useState("All"),
+    [sort, setSort] = useState<PinSort>("pinned");
+  const apps = ["All", ...new Set(cards.map((c) => c.app))];
+  const shown = sortCards(filterCards(cards, query, app), sort);
+  return (
+    <div className="evidence-tab">
+      <div className="evidence-controls">
+        <input
+          aria-label="Search pinned cards"
+          placeholder="Search your cards…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <select
+          aria-label="Filter by source"
+          value={apps.includes(app) ? app : "All"}
+          onChange={(e) => setApp(e.target.value)}
+        >
+          {apps.map((a) => (
+            <option key={a} value={a}>
+              {a === "All" ? "All sources" : a}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Sort cards"
+          value={sort}
+          onChange={(e) => setSort(e.target.value as PinSort)}
+        >
+          <option value="pinned">Order pinned</option>
+          <option value="date">Date</option>
+          <option value="source">Source</option>
+        </select>
+        <small className="pin-count">
+          {cards.length} of {MAX_PINS} pinned
+        </small>
+      </div>
+      <div className="evidence-grid">
+        {cards.length === 0 ? (
+          <p>
+            Right-click anything, or drag it onto the Notebook tab, to keep it
+            here.
+          </p>
+        ) : shown.length === 0 ? (
+          <p>No pinned cards match.</p>
+        ) : (
+          shown.map((c) => (
+            <article
+              draggable
+              onDragStart={(e) => e.dataTransfer.setData("text/plain", c.id)}
+              className="evidence-card"
+              key={c.id}
+              data-card={c.id}
+            >
+              <small>{c.app}</small>
+              <h3>{c.title}</h3>
+              <p>{c.body.slice(0, 180)}</p>
+              <footer>
+                <small>{c.date.replace("T", " · ")}</small>
+                <button
+                  className="unpin"
+                  aria-label={`Unpin ${c.title}`}
+                  onClick={() => g.unpin(c.id)}
+                >
+                  Unpin
+                </button>
+              </footer>
+            </article>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TimelineTab() {
+  const cards = usePinnedCards();
+  return (
+    <div className="timeline">
+      {sortCards(cards, "date").map((c) => (
+        <article key={c.id}>
+          <small>{c.date.replace("T", " · ")}</small>
+          <h3>{c.title}</h3>
+          <p>{c.body.slice(0, 200)}</p>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A blank that takes a pinned card. Mouse: drag a card onto it. Keyboard:
+ * focus it, press Enter, and choose from the list of pinned cards.
+ */
+function CardSlot({
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  disabled: boolean;
+  onChange: (id: string) => void;
+}) {
+  const cards = usePinnedCards(),
+    snapshots = useGame((s) => s.pinCards),
+    [picking, setPicking] = useState(false),
+    [over, setOver] = useState(false),
+    [nudge, setNudge] = useState(false),
+    slot = useRef<HTMLSpanElement>(null),
+    list = useRef<HTMLDivElement>(null);
+  const chosen = value ? pinnedCard(value, snapshots) : null;
+  useEffect(() => {
+    if (picking)
+      list.current?.querySelector<HTMLElement>("[role=option]")?.focus();
+  }, [picking]);
+  const close = () => {
+    setPicking(false);
+    slot.current?.focus();
+  };
+  const choose = (id: string) => {
+    onChange(id);
+    close();
+  };
+  const onListKey = (e: KeyboardEvent) => {
+    const options = [
+      ...(list.current?.querySelectorAll<HTMLElement>("[role=option]") || []),
+    ];
+    const at = options.indexOf(document.activeElement as HTMLElement);
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next =
+        (at + (e.key === "ArrowDown" ? 1 : -1) + options.length) %
+        options.length;
+      options[next]?.focus();
+    }
+  };
+  return (
+    <span className="card-slot-wrap">
+      <span
+        ref={slot}
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={picking}
+        aria-disabled={disabled}
+        className={`card-slot ${chosen ? "filled" : ""} ${over ? "over" : ""}`}
+        onDragOver={(e) => {
+          if (disabled) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "copy";
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOver(false);
+          if (disabled) return;
+          const id = e.dataTransfer.getData("text/plain");
+          if (useGame.getState().evidence.includes(id)) onChange(id);
+        }}
+        onClick={() => {
+          if (disabled) return;
+          setNudge(true);
+          setTimeout(() => setNudge(false), 2200);
+        }}
+        onKeyDown={(e) => {
+          if (disabled) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setPicking(true);
+          } else if ((e.key === "Delete" || e.key === "Backspace") && value) {
+            e.preventDefault();
+            onChange("");
+          }
+        }}
+      >
+        {chosen ? chosen.title : "drop a card here"}
+      </span>
+      {nudge && !picking && (
+        <span className="slot-nudge" role="status">
+          Drag one of your cards here.
+        </span>
+      )}
+      {picking && (
+        <div
+          ref={list}
+          className="slot-picker"
+          role="listbox"
+          aria-label={`Choose a card for ${label}`}
+          onKeyDown={onListKey}
+        >
+          {cards.length === 0 && (
+            <p>
+              No pinned cards yet. <button onClick={close}>Close</button>
+            </p>
+          )}
+          {cards.map((c) => (
+            <button
+              key={c.id}
+              data-card={c.id}
+              role="option"
+              aria-selected={c.id === value}
+              onClick={() => choose(c.id)}
+            >
+              <small>{c.app}</small> {c.title}
+            </button>
+          ))}
+        </div>
+      )}
+    </span>
+  );
+}
+
 function DeductionPage({
   deduction: d,
   locked,
@@ -114,10 +381,14 @@ function DeductionPage({
     [answers, setAnswers] = useState<string[]>(Array(d.slots.length).fill("")),
     [hint, setHint] = useState(-1);
   const solved = g.deductionsSolved.includes(d.id);
+  const pause = Math.max(0, (g.cooldowns[d.id] ?? 0) - g.playtimeSeconds);
   const update = (i: number, v: string) =>
     setAnswers((a) => a.map((x, j) => (i === j ? v : x)));
   return (
-    <article className={`deduction-page ${solved ? "solved" : ""}`}>
+    <article
+      className={`deduction-page ${solved ? "solved" : ""}`}
+      data-deduction={d.id}
+    >
       <small>
         {d.id} · {locked ? "KEEP LOOKING" : solved ? "SOLVED" : "OPEN QUESTION"}
       </small>
@@ -131,32 +402,32 @@ function DeductionPage({
               const match = part.match(/\{(\d+)\}/);
               if (!match) return <span key={i}>{part}</span>;
               const index = Number(match[1]),
-                slot = d.slots[index];
+                slot = d.slots[index],
+                label = `${d.id} answer ${index + 1}`;
+              if (slot.type === "card")
+                return (
+                  <CardSlot
+                    key={i}
+                    label={label}
+                    value={solved ? slot.answer : answers[index]}
+                    disabled={solved}
+                    onChange={(v) => update(index, v)}
+                  />
+                );
               return (
                 <select
                   key={i}
-                  aria-label={`${d.id} answer ${index + 1}`}
+                  aria-label={label}
                   value={solved ? slot.answer : answers[index]}
                   disabled={solved}
                   onChange={(e) => update(index, e.target.value)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    update(index, e.dataTransfer.getData("text/plain"));
-                  }}
                 >
-                  <option value="">
-                    {slot.type === "card"
-                      ? "choose pinned evidence…"
-                      : "choose…"}
-                  </option>
-                  {(slot.type === "card" ? g.evidence : slot.options).map(
-                    (v) => (
-                      <option key={v} value={v}>
-                        {slot.type === "card" ? evidenceById[v]?.title : v}
-                      </option>
-                    ),
-                  )}
+                  <option value="">choose…</option>
+                  {slot.options.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
                 </select>
               );
             })}
@@ -165,13 +436,15 @@ function DeductionPage({
             <div className="row">
               <button
                 className="primary"
-                disabled={answers.some((a) => !a)}
+                disabled={answers.some((a) => !a) || pause > 0}
                 onClick={() => g.solve(d.id, answers)}
               >
-                Solve deduction
+                {pause > 0 ? `Take a breath… ${pause}s` : "Solve deduction"}
               </button>
               <button
-                className={(g.attempts[d.id] || 0) >= 3 ? "hint-pulse" : ""}
+                className={
+                  pause > 0 || (g.attempts[d.id] || 0) >= 3 ? "hint-pulse" : ""
+                }
                 onClick={() => {
                   setHint(Math.min(2, hint + 1));
                   useGame.setState((s) => ({ hintsUsed: s.hintsUsed + 1 }));
@@ -188,6 +461,7 @@ function DeductionPage({
     </article>
   );
 }
+
 export function PeopleTab({ knowledge }: { knowledge: Knowledge }) {
   return (
     <div className="people-grid">

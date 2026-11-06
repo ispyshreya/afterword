@@ -14,7 +14,7 @@ The Windows builds GitHub Actions workflow runs on Windows with Node 20; downloa
 
 Saves live at `%APPDATA%/Afterword/saves/`: `autosave.json`, `slot1.json` through `slot3.json`, and `settings.json`. Each write keeps a previous version and atomically replaces the current file.
 
-Double-click desktop icons, or use the bramble menu. Pin clues with their pin button or right-click menu. Ctrl+N opens the Notebook, where evidence and deduction pages live. Ask Professor offers three hint tiers. F11 toggles fullscreen. Esc closes the focused window.
+Double-click desktop icons, or use the bramble menu. Right-click anything and choose Pin to Notebook, or drag it onto the Notebook taskbar tab. Ctrl+N opens the Notebook: your pinned cards, open questions, and the deduction pages that open once you have pinned something relevant. Drag a card into a blank to answer, or focus the blank and press Enter to choose from your cards. Ask Professor offers three hint tiers. F11 toggles fullscreen. Esc closes the focused window.
 
 Autosaves run at chapter changes, solved deductions, and every two minutes. Settings includes three manual save slots. Closing the native window opens the Save & Quit dialog. Settings also controls text size, transcript speed, motion, flashing effects, CRT mode, and the audio buses.
 

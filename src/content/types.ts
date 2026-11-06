@@ -30,4 +30,6 @@ export type Deduction = {
   sentence: string;
   slots: DeductionSlot[];
   hints: [string, string, string];
+  /** Neutral prompt shown before any of the page's cards are pinned. */
+  question: string;
 };

@@ -2,9 +2,9 @@ import { useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { content, visibleContent } from "../../content";
 import { ContentItem } from "../../content/types";
-import { evidenceById } from "../../content/evidence";
 import { Icon } from "../../engine/sprites/PixelSprite";
 import { EvidenceReader } from "../AppRouter";
+import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 export default function MyFiles({
   bin = false,
   open,
@@ -208,13 +208,6 @@ export default function MyFiles({
                 )}
               </div>
               <EvidenceReader item={selected} />
-              {selected.id === "E_AGEPROG" && (
-                <div className="padded">
-                  <button onClick={() => g.pin("E_AGEPROG")}>
-                    Pin comparison portrait
-                  </button>
-                </div>
-              )}
             </>
           ) : (
             <>
@@ -247,10 +240,9 @@ export default function MyFiles({
                     key={i.id}
                     className={details ? "file-row" : "file-icon"}
                     onClick={() => read(i)}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      if (i.evidenceId) g.pin(i.evidenceId);
-                    }}
+                    draggable
+                    onDragStart={(e) => startPinDrag(e, i)}
+                    onContextMenu={(e) => openContext(e, i)}
                   >
                     <Icon
                       name={

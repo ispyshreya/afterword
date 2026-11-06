@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { evidenceById } from "../../content/evidence";
 import { EvidenceReader } from "../AppRouter";
+import { ContentItem } from "../../content/types";
+import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 import Scene from "../../engine/procedural/Scene";
 import { isRevealed, Knowledge } from "../../content/reveal";
 import {
@@ -9,6 +11,7 @@ import {
   CORK_MARGIN,
   CORK_ROW,
   CorkCard,
+  corkCards,
   corkPhoto,
   corkStrings,
   visibleCorkCards,
@@ -30,22 +33,33 @@ export default function Corkboard() {
       {selected ? (
         <>
           <button onClick={() => setSelected("")}>← Board</button>
-          <EvidenceReader item={evidenceById[selected]} />
+          <EvidenceReader item={corkItem(selected)} />
         </>
       ) : (
         <div className="cork-viewport">
           <CorkSurface
             knowledge={g}
             zoom={zoom}
-            onCard={(card) => {
-              if (card.opens) setSelected(card.opens);
-              else g.toast(card.body);
-            }}
+            onCard={(card) => setSelected(card.id)}
           />
         </div>
       )}
     </div>
   );
+}
+/** Every card opens the same reader: the card itself, or the file pinned behind it. */
+export function corkItem(cardId: string): ContentItem {
+  const card = corkCards.find((c) => c.id === cardId)!;
+  if (card.opens) return evidenceById[card.opens];
+  return {
+    id: "cork_" + card.id,
+    title: card.title,
+    app: "Corkboard",
+    chapter: 0,
+    folder: "Research board",
+    date: "2026-02-03",
+    body: card.body,
+  };
 }
 const centre = (c: CorkCard) => [
   CORK_MARGIN + c.col * CORK_COL + 115,
@@ -88,6 +102,9 @@ export function CorkSurface({
             top: CORK_MARGIN + card.row * CORK_ROW,
             rotate: `${i % 2 ? 3 : -3}deg`,
           }}
+          draggable
+          onDragStart={(e) => startPinDrag(e, corkItem(card.id))}
+          onContextMenu={(e) => openContext(e, corkItem(card.id))}
           onClick={() => onCard?.(card)}
         >
           <i className="pin-head" />

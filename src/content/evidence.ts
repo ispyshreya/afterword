@@ -11,6 +11,7 @@ function e(
   meta?: Record<string, string>,
   event?: CanonEvent,
 ): Evidence {
+  const kind = kindOf(title);
   return {
     id,
     evidenceId: id,
@@ -22,7 +23,19 @@ function e(
     date: event ? canon.dates[event] : date,
     meta,
     event,
+    ...(kind ? { kind } : {}),
   };
+}
+/** File type from a filename, the same way ordinary files are typed. */
+function kindOf(title: string): Evidence["kind"] {
+  const ext = /\.([a-z0-9]+)$/i.exec(title)?.[1]?.toLowerCase();
+  if (!ext) return undefined;
+  if (["png", "jpg", "jpeg", "gif"].includes(ext)) return "image";
+  if (["wav", "m4a", "mp3"].includes(ext)) return "audio";
+  if (ext === "mp4") return "video";
+  if (ext === "pdf") return "pdf";
+  if (ext === "xlsx") return "sheet";
+  return undefined;
 }
 export const evidence: Evidence[] = [
   e(

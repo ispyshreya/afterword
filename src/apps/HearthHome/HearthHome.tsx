@@ -1,29 +1,54 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { evidence } from "../../content/evidence";
-import { canon } from "../../content/canon";
-import { doorbellFrames } from "../../content/smarthome";
+import { doorbellFrames, hearthLog } from "../../content/smarthome";
+import { ContentItem } from "../../content/types";
 import { audio } from "../../engine/audio/AudioEngine";
 import Scene from "../../engine/procedural/Scene";
 import { EvidenceReader } from "../AppRouter";
-const ordinary = Array.from({ length: 14 }, (_, i) => ({
-  label: `${new Date(2026, 0, 24 + i).toLocaleDateString("en-US", { month: "short", day: "numeric" })}  ${i % 2 ? "06:42 PM Unlocked — Keypad (Wren)" : "06:15 PM Locked — Keypad (Wren)"}`,
-  note:
-    i % 3 === 0
-      ? "Recovery meeting"
-      : i % 3 === 1
-        ? "Groceries"
-        : "Mail and a walk",
-}));
+import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+const frameItems: ContentItem[] = doorbellFrames
+  .filter((f) => !f.id.startsWith("E_"))
+  .map((f) => ({
+    id: "frame_" + f.id,
+    title: "Doorbell Cam · " + f.date.slice(11, 16),
+    app: "Hearth Home",
+    chapter: 0,
+    folder: "Saved Frames",
+    date: f.date,
+    body: f.caption + "\nSaved still frame.",
+    scene: f.scene,
+  }));
 export default function HearthHome() {
   const g = useGame(),
     [tab, setTab] = useState("Front Door"),
     [selected, setSelected] = useState(""),
     [time, setTime] = useState(0);
-  const all = evidence.filter(
-      (i) => i.app === "Hearth Home" && i.chapter <= g.chapter,
-    ),
+  // Ordinary records and evidence share one list and one format.
+  const all = [
+      ...hearthLog,
+      ...frameItems,
+      ...evidence.filter(
+        (i) => i.app === "Hearth Home" && i.chapter <= g.chapter,
+      ),
+    ].sort((a, b) => b.date.localeCompare(a.date)),
     current = all.find((i) => i.id === selected);
+  const folder =
+    tab === "Front Door"
+      ? "Front Door"
+      : tab === "Doorbell Cam"
+        ? "Saved Frames"
+        : "Lights";
+  const rows = all.filter((i) => i.folder === folder),
+    frames = all.filter((i) => i.folder === "Saved Frames");
+  const openRow = (i: ContentItem) => {
+    setSelected(i.id);
+    g.openEvidence(i.id);
+    if (i.id === "E_HEARTH_UNLOCK_112") {
+      audio.sfx("door");
+      window.dispatchEvent(new CustomEvent("afterword-led"));
+    }
+  };
   return (
     <div className="hearth padded">
       <header className="hearth-brand">
@@ -47,7 +72,16 @@ export default function HearthHome() {
             >
               <span>{["⌂", "▣", "◌", "°"][i]}</span>
               <strong>{t}</strong>
-              <small>{["Locked", "3 saved frames", "Off", "67°F"][i]}</small>
+              <small>
+                {
+                  [
+                    "Locked",
+                    `${frames.length} saved frame${frames.length === 1 ? "" : "s"}`,
+                    "Off",
+                    "67°F",
+                  ][i]
+                }
+              </small>
             </button>
           ),
         )}
@@ -79,13 +113,22 @@ export default function HearthHome() {
       {current ? (
         <>
           <button onClick={() => setSelected("")}>← Activity</button>
-          {current.id === "E_DOORBELL_109" && (
+          {current.folder === "Saved Frames" && (
             <div className="doorbell-frame">
-              <Scene scene="rain" seed="doorbell" width={400} />
-              <div className="hooded-figure">
-                <span className="watch-dial" />
-              </div>
-              <small>02/07/2026 01:09 AM</small>
+              <Scene
+                scene={current.scene || "rain"}
+                seed={current.id === "E_DOORBELL_109" ? "doorbell" : current.id}
+                width={400}
+              />
+              {current.id === "E_DOORBELL_109" && (
+                <div className="hooded-figure">
+                  <span className="watch-dial" />
+                </div>
+              )}
+              <small>
+                {current.date.slice(5, 7)}/{current.date.slice(8, 10)}/
+                {current.date.slice(0, 4)} {current.date.slice(11, 16)}
+              </small>
             </div>
           )}
           <EvidenceReader item={current} />
@@ -93,77 +136,48 @@ export default function HearthHome() {
       ) : (
         <section className="lock-log">
           <h3>{tab} · Activity</h3>
-          {tab === "Doorbell Cam" &&
-            doorbellFrames
-              .filter((frame) => frame.id !== "E_DOORBELL_109")
-              .map((frame) => (
-                <article className="saved-frame" key={frame.id}>
-                  <Scene scene={frame.scene} seed={frame.id} width={160} />
-                  <p>
-                    {frame.date.replace("T", " · ")}
-                    <br />
-                    {frame.caption}
-                  </p>
-                </article>
-              ))}
           {tab === "Thermostat" ? (
             <p>
               Feb 6, 10:00 PM · 67°F → 64°F — Routine
               <br />
               Feb 7, 7:00 AM · 64°F → 67°F — Routine
             </p>
+          ) : tab === "Doorbell Cam" ? (
+            <div className="saved-frames">
+              {rows.map((i) => (
+                <button
+                  className="saved-frame"
+                  key={i.id}
+                  aria-label={i.title}
+                  draggable
+                  onDragStart={(e) => startPinDrag(e, i)}
+                  onContextMenu={(e) => openContext(e, i)}
+                  onClick={() => openRow(i)}
+                >
+                  <Scene
+                    scene={i.scene || "rain"}
+                    seed={i.id === "E_DOORBELL_109" ? "doorbell" : i.id}
+                    width={160}
+                  />
+                  <span>
+                    {i.date.slice(0, 10)} · {i.date.slice(11, 16)}
+                  </span>
+                </button>
+              ))}
+            </div>
           ) : (
-            <>
-              {tab === "Front Door" && (
-                <>
-                  <div className="log-line">
-                    Feb 8 10:05 AM Unlocked — Master Key (Landlord)
-                  </div>
-                  <div className="log-line">Feb 7 02:31 AM Locked — Manual</div>
-                </>
-              )}
-              {all
-                .filter((i) =>
-                  tab === "Front Door"
-                    ? i.folder === "Front Door"
-                    : tab === "Doorbell Cam"
-                      ? i.folder === "Saved Frames"
-                      : i.folder === "Lights",
-                )
-                .map((i) => (
-                  <button
-                    className="log-entry"
-                    key={i.id}
-                    onClick={() => {
-                      setSelected(i.id);
-                      g.openEvidence(i.id);
-                      if (i.id === "E_HEARTH_UNLOCK_112") {
-                        audio.sfx("door");
-                        window.dispatchEvent(new CustomEvent("afterword-led"));
-                      }
-                    }}
-                  >
-                    {i.body.split("\n")[0]} <span>View →</span>
-                  </button>
-                ))}
-              {tab === "Front Door" && (
-                <>
-                  <div className="log-line">Feb 7 01:41 AM Locked — Manual</div>
-                  <div className="log-line">
-                    Feb 6 11:02 PM Locked — Keypad (Wren)
-                  </div>
-                  {ordinary
-                    .slice()
-                    .reverse()
-                    .map((i, n) => (
-                      <div key={n} className="log-line">
-                        {i.label}
-                        <small>{i.note}</small>
-                      </div>
-                    ))}
-                </>
-              )}
-            </>
+            rows.map((i) => (
+              <button
+                className="log-entry"
+                key={i.id}
+                draggable
+                onDragStart={(e) => startPinDrag(e, i)}
+                onContextMenu={(e) => openContext(e, i)}
+                onClick={() => openRow(i)}
+              >
+                {i.body.split("\n")[0]} <span>View →</span>
+              </button>
+            ))
           )}
         </section>
       )}

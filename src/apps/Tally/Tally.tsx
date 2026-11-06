@@ -14,7 +14,6 @@ export default function Tally() {
         <button onClick={() => setStart(start === 0 ? 700 : 0)}>
           {start === 0 ? "Last rows" : "First rows"}
         </button>
-        <button onClick={() => g.pin("E_DAY749")}>Pin Day 749</button>
         <span className="sheet-formula">Σ = DAYS(B750, B1)</span>
       </div>
       <div className="sheet-banner">

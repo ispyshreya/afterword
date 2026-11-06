@@ -3,6 +3,7 @@ import { useGame } from "../../engine/state/store";
 import { visibleContent } from "../../content";
 import Scene from "../../engine/procedural/Scene";
 import { EvidenceReader } from "../AppRouter";
+import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 export default function Snapshots() {
   const g = useGame(),
     [album, setAlbum] = useState("All"),
@@ -70,13 +71,13 @@ export default function Snapshots() {
                     : "Keep for Family"}
                 </button>
                 <button onClick={() => setInfo(!info)}>Info / EXIF</button>
-                {current.evidenceId && (
-                  <button onClick={() => g.pin(current.evidenceId!)}>
-                    Pin to Notebook
-                  </button>
-                )}
               </div>
-              <div className="polaroid large">
+              <div
+                className="polaroid large"
+                draggable
+                onDragStart={(e) => startPinDrag(e, current)}
+                onContextMenu={(e) => openContext(e, current)}
+              >
                 <Scene
                   scene={scene(current.id, current.scene)}
                   seed={current.id === "E_TESS_PHOTO" ? "Tess" : current.id}
@@ -112,6 +113,9 @@ export default function Snapshots() {
                 >
                   <button
                     className="photo-open"
+                    draggable
+                    onDragStart={(e) => startPinDrag(e, photo)}
+                    onContextMenu={(e) => openContext(e, photo)}
                     onClick={() => {
                       setSelected(photo.id);
                       g.openEvidence(photo.id);

@@ -10,6 +10,8 @@ import { deductions } from "../src/content/deductions";
 import { evidenceById } from "../src/content/evidence";
 import { contentById, keyRecordingId } from "../src/content";
 let page: Page, app: ElectronApplication;
+// Route screenshots show story content, so they live only in the spoiler folder.
+const shots = "audit/screenshots/SPOILERS/routes/";
 const errors: string[] = [];
 const target = process.env.AFTERWORD_ENDING || "C";
 async function closeAll() {
@@ -54,36 +56,52 @@ async function openApp(name: string) {
   }
   await page.locator(".os-window.active").waitFor();
 }
+/** Pin by right-clicking the item and choosing the shared context-menu entry. */
+async function pinFromMenu(target: ReturnType<Page["locator"]>) {
+  await target.click({ button: "right" });
+  await page
+    .locator(".context-menu")
+    .getByRole("menuitem", { name: "Pin to Notebook", exact: true })
+    .click();
+}
+/** Pin by dragging the item onto the Notebook taskbar tab. */
+async function pinByDrag(target: ReturnType<Page["locator"]>) {
+  await target.dragTo(page.locator('.taskbar button[title="Ctrl+N"]'));
+}
+let dragged = false;
+const pinnedIds = new Set<string>();
 async function pin(id: string) {
   const item = evidenceById[id];
-  console.log("  evidence", id);
-  await openApp(
-    item.app === "My Files"
-      ? "My Files"
-      : item.app === "Chat"
-        ? "Chat"
-        : item.app,
-  );
+  if (pinnedIds.has(id)) return;
+  console.log("  card", pinnedIds.size + 1);
+  pinnedIds.add(id);
+  await openApp(item.app);
   const window = page.locator(".os-window.active");
-  if (item.app === "Tally") {
-    await window
-      .getByRole("button", { name: "Pin Day 749", exact: true })
-      .click();
-    return;
-  }
   if (item.app === "Chat") {
     if (id === "E_MARCUS_AVATAR") {
-      await window.getByTitle("Pin Marcus’s avatar").click();
+      await pinFromMenu(window.locator(".chat-contact .avatar"));
       return;
     }
+    await pinFromMenu(
+      window
+        .locator(".chat-bubble")
+        .filter({ hasText: item.body.split("\n")[0] }),
+    );
+    return;
+  }
+  if (item.app === "Relay") {
     await window
-      .getByRole("button", { name: "Review pinnable messages" })
-      .click();
+      .getByLabel("Tag thread", { exact: true })
+      .selectOption(target === "A" ? "Sensitive" : "Personal");
     await window
-      .locator(".chat-bubble")
-      .filter({ hasText: item.body })
-      .getByRole("button", { name: "Pin to Notebook", exact: true })
-      .click();
+      .getByRole("textbox", { name: "Search Relay" })
+      .fill(item.title);
+    await pinFromMenu(
+      window
+        .locator(".relay-message")
+        .filter({ hasText: item.body.split("\n")[0] })
+        .first(),
+    );
     return;
   }
   if (item.app === "Waveline") {
@@ -115,13 +133,6 @@ async function pin(id: string) {
       })
       .first()
       .click();
-  } else if (item.app === "Relay") {
-    await window
-      .getByLabel("Tag thread", { exact: true })
-      .selectOption(target === "A" ? "Sensitive" : "Personal");
-    await window
-      .getByRole("textbox", { name: "Search Relay" })
-      .fill(item.title);
   } else if (item.app === "Driftwood") {
     await window
       .getByRole("textbox", { name: "Search browser history" })
@@ -136,14 +147,29 @@ async function pin(id: string) {
       await window
         .getByRole("button", { name: "Network", exact: true })
         .click();
-    await window.locator(".suspicious-process").click();
-  } else if (item.app === "Hearth Home") {
-    if (id === "E_DOORBELL_109")
-      await window.getByRole("button", { name: /Doorbell Cam/ }).click();
     await window
-      .locator(".log-entry")
-      .filter({ hasText: item.body.split("\n")[0] })
+      .locator(".process-row")
+      .filter({ hasText: "afterglow_svc" })
       .click();
+  } else if (item.app === "Hearth Home") {
+    if (item.folder === "Saved Frames") {
+      await window
+        .getByRole("button", { name: /Doorbell Cam/ })
+        .first()
+        .click();
+      await window
+        .getByRole("button", { name: item.title, exact: true })
+        .click();
+    } else {
+      if (item.folder === "Lights")
+        await window
+          .getByRole("button", { name: /Living Room Lights/ })
+          .click();
+      await window
+        .locator(".log-entry")
+        .filter({ hasText: item.body.split("\n")[0] })
+        .click();
+    }
   } else if (item.app === "Snapshots") {
     await window
       .getByRole("textbox", { name: "Search photographs" })
@@ -152,10 +178,8 @@ async function pin(id: string) {
   } else if (item.app === "Calendar") {
     await window.getByRole("checkbox").check();
     await window
-      .getByRole("button", {
-        name: "Feb 7 · Tess’s rideshare receipt →",
-        exact: true,
-      })
+      .locator(".calendar-grid")
+      .getByRole("button", { name: item.title, exact: true })
       .click();
   } else if (item.app === "Pulse") {
     await window
@@ -176,7 +200,31 @@ async function pin(id: string) {
   const reader = window.locator(".reader").filter({
     has: page.getByRole("heading", { name: item.title, exact: true }),
   });
-  await reader.locator(".pin-button").click();
+  // Exercise both pinning gestures: the first document goes by drag.
+  if (!dragged) {
+    dragged = true;
+    await pinByDrag(reader.locator(".reader-top"));
+  } else await pinFromMenu(reader);
+}
+/** Ask a one-time small-talk question in chat. */
+async function askMarcus(question: string) {
+  await openApp("Chat");
+  await page.getByRole("button", { name: question, exact: true }).click();
+}
+/** Play an episode from a point just before its timed chat line. */
+async function playEpisodeFrom(id: string, seconds: number) {
+  await openApp("Waveline");
+  const window = page.locator(".os-window.active");
+  await window
+    .locator(".audio-sidebar")
+    .getByRole("button", { name: contentById[id].title, exact: true })
+    .click();
+  await window
+    .getByLabel("Audio position", { exact: true })
+    .fill(String(seconds));
+  await window.getByRole("button", { name: /Play/ }).click();
+  await page.waitForTimeout(1500);
+  await window.getByRole("button", { name: /Pause/ }).click();
 }
 async function attach(title: string) {
   await page.getByRole("button", { name: "Attach…", exact: true }).click();
@@ -186,16 +234,35 @@ async function attach(title: string) {
     .check();
   await page.getByRole("button", { name: "Done", exact: true }).click();
 }
+let slotDragged = false;
 async function solve(id: string) {
   const d = deductions.find((d) => d.id === id)!;
   await openApp("Notebook");
-  for (let i = 0; i < d.slots.length; i++)
-    await page
-      .getByLabel(`${id} answer ${i + 1}`, { exact: true })
-      .selectOption(d.slots[i].answer);
-  await page
-    .locator(".deduction-page")
-    .filter({ hasText: id })
+  const pageEl = page.locator(`.deduction-page[data-deduction="${id}"]`);
+  await pageEl.waitFor();
+  for (let i = 0; i < d.slots.length; i++) {
+    const slot = d.slots[i],
+      label = `${id} answer ${i + 1}`;
+    if (slot.type === "word") {
+      await page.getByLabel(label, { exact: true }).selectOption(slot.answer);
+      continue;
+    }
+    const blank = page.getByRole("button", { name: label, exact: true });
+    const card = page.locator(`.card-tray [data-card="${slot.answer}"]`);
+    await card.waitFor();
+    if (!slotDragged) {
+      // Mouse path: drag the card from the tray into the blank.
+      slotDragged = true;
+      await card.dragTo(blank);
+    } else {
+      // Keyboard path: focus the blank, press Enter, choose the card.
+      await blank.focus();
+      await page.keyboard.press("Enter");
+      await page.locator(`.slot-picker [data-card="${slot.answer}"]`).click();
+    }
+    await blank.filter({ hasText: evidenceById[slot.answer].title }).waitFor();
+  }
+  await pageEl
     .getByRole("button", { name: "Solve deduction", exact: true })
     .click();
   console.log("SOLVED", id);
@@ -225,7 +292,7 @@ async function finishRoute() {
         .getByRole("button", { name: "Spectrogram", exact: true })
         .click();
       await page.waitForTimeout(600);
-      await page.screenshot({ path: "build/spectrogram-playtest.png" });
+      await page.screenshot({ path: shots + "spectrogram-playtest.png" });
     }
     await openApp("TIDEPOOL");
     await page
@@ -243,7 +310,7 @@ async function finishRoute() {
           exact: true,
         })
         .click();
-      console.log("OWN AFTERGLOW TERMINATED");
+      console.log("SIDE STEP 4");
     }
     await openApp("My Files");
     await page.getByRole("textbox", { name: "Search files" }).fill("hi.mp4");
@@ -338,7 +405,7 @@ async function finishRoute() {
         await page
           .getByRole("heading", { name: "Too late", exact: true })
           .waitFor();
-        console.log("FALSE ENDING CHECKPOINT RESTORED");
+        console.log("CHECKPOINT RESTORED");
       }
       break;
     }
@@ -399,6 +466,7 @@ async function run() {
   await openApp("Snapshots");
   for (let i = 0; i < 5; i++)
     await page.locator(".photo-grid .polaroid footer button").nth(i).click();
+  await askMarcus("How long have you been at Afterword?");
   await page.waitForTimeout(1200);
   console.log("PROLOGUE COMPLETE");
   await openApp("Lockbox");
@@ -416,18 +484,19 @@ async function run() {
       .fill("0388_scratch.txt");
     await page.locator(".file-icon").first().click();
     await page.getByRole("button", { name: "Restore", exact: true }).click();
-    console.log("PRIYA SCRATCH READ");
+    console.log("SIDE STEP 1");
   }
   for (const d of deductions) {
     if (target === "E0" && d.id === "D5.1") break;
+    if (d.id === "D2.1") await playEpisodeFrom("episode2", 74);
     if (target === "D" && d.id === "D3.1") {
       await openApp("Tally");
       await page.getByTitle("Cell comment", { exact: true }).click();
-      console.log("PRIYA CELL READ");
+      console.log("SIDE STEP 2");
     }
     if (target === "D" && d.id === "D6.1") {
       await pin("E_PRIYA_NOTES");
-      console.log("PRIYA INTAKE READ");
+      console.log("SIDE STEP 3");
     }
     if (
       process.env.AFTERWORD_STOP_CHAPTER &&
@@ -446,7 +515,7 @@ async function run() {
     await solve(d.id);
   }
   await finishRoute();
-  await page.screenshot({ path: "build/playthrough-" + target + ".png" });
+  await page.screenshot({ path: shots + "playthrough-" + target + ".png" });
   await mkdir("build", { recursive: true });
   await writeFile(
     "build/playthrough-report-" + target + ".json",
@@ -460,7 +529,7 @@ run().catch(async (error) => {
   console.error(error);
   if (page)
     await page
-      .screenshot({ path: "build/playthrough-failure.png" })
+      .screenshot({ path: shots + "playthrough-failure.png" })
       .catch(() => {});
   if (app) await app.evaluate(({ app }) => app.exit()).catch(() => {});
   process.exitCode = 1;

@@ -69,3 +69,75 @@ Corkboard cards, attach picker empty until mounted (+ positive control),
 Driftwood tips page, every Postbox draft. Names come from `canon.names`,
 filenames from `mountedDriveFiles(true)`. Mutation-checked: re-gating
 `web_team` to Ch0 and injecting a drive filename into the composer both fail.
+
+## Session 2 — stop pointing at the clues (roadmap 1.4, 1.5, 2.8, S-7), 2026-11-06
+
+### Pinning model
+- `src/content/pins.ts`: anything pins. Authored content resolves via
+  `contentById`; anything else (chat bubbles, process rows, Hearth log rows,
+  Pulse day sheets, Corkboard planning cards, synthetic items) is stored as a
+  `pinCards` snapshot in the save. Cap 60 (`MAX_PINS`). Deductions still only
+  accept their exact evidence ids, so non-evidence pins are simply never right.
+- Chat-line evidence (`E_MARCUS_WESTCOAST`, `E_MARCUS_SLIP`) can be pinned only
+  if a chatLog entry carries that `evidenceId`. Bubble ids are `chat:N`; pinning
+  a bubble that carries an evidence id stores the evidence id.
+- `E_MARCUS_AVATAR`: right-click (or click/drag) the avatar → shared context
+  menu. No dedicated pin action.
+
+### Chat delivery (`chatDeliveries` in pins.ts)
+- WESTCOAST: reply to the one-time "How long have you been at Afterword?"
+  question. The question stays available every chapter until asked (was only
+  Ch0–4, which made D6.2 unreachable for a player who never asked). Ch7 hides it.
+- SLIP: from Ch2, opening `episode2` (Waveline) or `script2` (My Files PDF)
+  schedules it 35 s of play later (stored in `pendingChats`, survives saves);
+  playing episode 2 past 75 s sends it at once. Was: only when the 300 s
+  episode played to the very end. Spec: "send it while an episode transcript
+  is playing" — 75 s is mid-transcript.
+- `marcusSlipSent` flag is no longer used.
+
+### Evidence rendered like everything else
+- Reader: no pin button; illustration rule is content-driven (image files,
+  the printed newspaper photo, the profile picture, the doodled script);
+  Snapshots items no longer repeat their photo in the reader (E_TESS_PHOTO and
+  E_DOODLE_2009 used to be the only photos shown twice).
+- Evidence files now get `kind` from their extension like ordinary files
+  (My Files "Type" column showed "text" for evidence images/recordings; evidence
+  audio lacked the "Open in Waveline" button).
+- Relay: every message is one `RelayMessage` bubble (evidence used to render
+  as a full document with a heading). "Sent via" shows for every message once
+  Metadata Inspector is available (was only messages with meta).
+- Calendar: removed the "Feb 7 · Tess's rideshare receipt →" shortcut and the
+  evidence-only `shared-event` highlight. The shared layer now holds 14
+  ordinary Tess events (studio, dentist, edits, mastering…) plus the receipt
+  from Ch5; all shared events share the butter colour. "Ep 9 — The Lantern"
+  (Feb 10) is a normal Wren event now, not a special label.
+- Processes: removed `.suspicious-process` styling; four ordinary processes
+  and three ordinary network connections, all openable.
+- Pulse: every day opens a sleep sheet (synthetic for ordinary days; Dec 14
+  uses the evidence sheet from Ch2, Feb 7 the HR sheet from Ch3).
+- Hearth Home: one chronological, data-driven log (`hearthLog` in
+  smarthome.ts) where ordinary and evidence entries are identical buttons.
+  Ordinary entries: daily keypad in/out Jan 24–Feb 5, Feb 6 23:02 Wren lock,
+  01:41 and 02:31 manual locks, Feb 8 landlord; lights routine Feb 3–5 only
+  (deliberately nothing new on the night of Feb 6–7). Doorbell frames are one
+  clickable gallery; saved-frame count is dynamic.
+- Corkboard: every card opens a reader (planning cards as `cork_*` items).
+- Tally: "Pin Day 749" removed; the days.xlsx reader stays (it is the file and
+  carries the Lockbox hint line).
+
+### Notebook
+- Pages appear only when one of the page's card answers is pinned
+  (`pageRevealed`); before that the Questions tab shows `Deduction.question`
+  (neutral, in deductions.ts). Card slots are drop targets (mouse) or
+  Enter → list of all pinned cards (keyboard); never filtered to the
+  chapter's pool. Word dropdowns unchanged.
+- 3 wrong solves on a page → 20 s pause (`cooldowns`, play seconds), Professor
+  hint button pulses.
+- Hint tier 3 strings still state answers (unchanged, spec "exact step").
+
+### Tests
+- `tests/pinning.test.ts`, `tests/evidence-markup.test.ts`; leaks test now
+  also renders the Questions tab at each chapter's first-minute state.
+- Mutation-checked: re-adding a Tally pin button, an evidence-only class in
+  the reader, an evidence-only Relay element, always-revealed pages, and
+  removing the chat-line rule all fail the suite.

@@ -82,6 +82,22 @@ export function decodeSave(input: unknown): SaveShape {
     ) ||
     !data.endingsSeen.every((id: string) =>
       ["E0", "A", "B", "C", "D"].includes(id),
+    ) ||
+    // Fields added after 1.0 saves were written are optional.
+    !["pinCards", "cooldowns"].every(
+      (key) =>
+        data[key] === undefined ||
+        (data[key] &&
+          typeof data[key] === "object" &&
+          !Array.isArray(data[key])),
+    ) ||
+    !(
+      data.pendingChats === undefined ||
+      (Array.isArray(data.pendingChats) &&
+        data.pendingChats.every(
+          (p: { id?: unknown; due?: unknown }) =>
+            typeof p?.id === "string" && Number.isFinite(p?.due),
+        ))
     )
   )
     return fail();

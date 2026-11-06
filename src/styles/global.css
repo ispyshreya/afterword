@@ -915,12 +915,6 @@ textarea {
   margin: 6px 0;
   line-height: 1.7;
 }
-.pin-button {
-  font-size: 9px;
-  padding: 5px 7px;
-  white-space: nowrap;
-  background: var(--butter);
-}
 .file-date {
   font-family: "VT323";
   font-size: 15px;
@@ -2365,15 +2359,20 @@ textarea {
   border-bottom: 1px solid #cdb8f025;
   line-height: 1.7;
 }
-.process-row.suspicious-process {
-  background: #cdb8f011;
-  color: var(--static);
-  border: 1px solid #cdb8f044;
+button.process-row {
+  width: 100%;
+  background: none;
+  color: inherit;
+  border: 0;
+  border-bottom: 1px solid #cdb8f025;
+  border-radius: 0;
   box-shadow: none;
-  padding: 14px;
   text-align: left;
-  margin-top: 14px;
-  white-space: normal;
+  cursor: pointer;
+}
+button.process-row:hover,
+button.process-row:focus-visible {
+  background: #cdb8f011;
 }
 .meddrop > h1 {
   font-size: 42px;
@@ -2394,7 +2393,7 @@ textarea {
 .meddrop-order h2 {
   margin-top: 15px;
 }
-.evidence-illustration {
+.reader-illustration {
   margin: 20px auto;
   text-align: center;
   padding: 12px;
@@ -2599,7 +2598,7 @@ textarea {
   max-width: 1256px;
   max-height: 652px;
 }
-.evidence-illustration canvas {
+.reader-illustration canvas {
   image-rendering: pixelated;
 }
 @keyframes dawn-in {
@@ -2992,4 +2991,251 @@ input[type="checkbox"]:checked:after {
   font-family: "Silkscreen";
   font-size: 7px;
   color: var(--plum);
+}
+/* Pinning: anything can be dragged onto the Notebook tab. */
+.reader-top[draggable="true"] {
+  cursor: grab;
+}
+.chat-idle {
+  font-size: 10px;
+  color: var(--plum);
+  align-self: center;
+}
+/* Notebook: questions beside the player's own cards. */
+.questions-layout {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.questions-layout .notebook-pages {
+  flex: 1;
+  min-width: 0;
+}
+.card-tray {
+  width: 190px;
+  flex-shrink: 0;
+  margin-right: 18px;
+  margin-top: 12px;
+  padding: 12px;
+  background: #fffdf4;
+  border: 1px solid #d4bed2;
+  border-radius: 4px;
+  max-height: 520px;
+  overflow-y: auto;
+  position: sticky;
+  top: 8px;
+}
+.card-tray h3 {
+  font-family: "Silkscreen";
+  font-size: 8px;
+  color: var(--plum);
+  margin: 0 0 8px;
+}
+.card-tray input {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 5px 7px;
+  font-size: 11px;
+  border: 1px solid #c6b4c3;
+  border-radius: 3px;
+  background: #fff;
+}
+.card-tray p {
+  font-size: 10px;
+  line-height: 1.6;
+}
+.tray-card {
+  display: block;
+  padding: 7px 8px;
+  margin-bottom: 6px;
+  background: #fff9ee;
+  border: 1px solid #c6b4c3;
+  border-radius: 3px;
+  box-shadow: 1px 1px 0 #6b4e7a20;
+  cursor: grab;
+  overflow-wrap: anywhere;
+}
+.tray-card small {
+  display: block;
+  font-size: 7px;
+  font-family: "Silkscreen";
+  color: var(--plum);
+}
+.tray-card strong {
+  font-size: 11px;
+  font-weight: 400;
+}
+.deduction-page.open-question {
+  background: #fffaf1b0;
+  border-style: dashed;
+}
+.deduction-page.open-question .handwriting {
+  margin: 0;
+}
+.card-slot-wrap {
+  position: relative;
+  display: inline-block;
+}
+.card-slot {
+  display: inline-block;
+  min-width: 150px;
+  max-width: 240px;
+  margin: 0 3px;
+  padding: 4px 9px;
+  font-size: 11px;
+  line-height: 1.6;
+  vertical-align: middle;
+  border: 1.5px dashed var(--plum);
+  border-radius: 4px;
+  background: #fbeef3;
+  color: var(--plum);
+  cursor: copy;
+}
+.card-slot.filled {
+  border-style: solid;
+  background: #f4dce7;
+  color: var(--ink);
+}
+.card-slot.over {
+  background: var(--butter);
+  border-color: var(--ink);
+}
+.card-slot:focus-visible {
+  outline: 2px solid var(--hotpink);
+  outline-offset: 2px;
+}
+.card-slot[aria-disabled="true"] {
+  cursor: default;
+}
+.slot-nudge {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 2px);
+  z-index: 5;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 1.5;
+  padding: 3px 8px;
+  background: var(--butter);
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+}
+.slot-picker {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 2px);
+  z-index: 6;
+  width: 260px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 6px;
+  background: #fffdf4;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 #6b4e7a35;
+  line-height: 1.4;
+}
+.slot-picker [role="option"] {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 11px;
+  padding: 5px 7px;
+  margin-bottom: 3px;
+  box-shadow: none;
+  border-width: 1px;
+}
+.slot-picker [role="option"] small {
+  font-family: "Silkscreen";
+  font-size: 7px;
+  color: var(--plum);
+  margin-right: 4px;
+}
+.slot-picker [role="option"]:focus-visible {
+  outline: 2px solid var(--hotpink);
+  background: var(--blush);
+}
+.slot-picker p {
+  font-size: 11px;
+  margin: 4px;
+}
+@keyframes hint-pulse {
+  0%,
+  100% {
+    box-shadow: 2px 2px 0 #6b4e7a35;
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px #ffe7a3,
+      2px 2px 0 #6b4e7a35;
+  }
+}
+.hint-pulse {
+  background: var(--butter);
+  animation: hint-pulse 1.4s ease-in-out infinite;
+}
+[data-reduce-motion="true"] .hint-pulse {
+  animation: none;
+  box-shadow:
+    0 0 0 3px #ffe7a3,
+    2px 2px 0 #6b4e7a35;
+}
+/* Notebook evidence tab */
+.evidence-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 28px 0;
+}
+.evidence-controls input,
+.evidence-controls select {
+  padding: 5px 8px;
+  font-size: 11px;
+  border: 1px solid #c6b4c3;
+  border-radius: 3px;
+  background: #fff;
+}
+.evidence-controls input {
+  flex: 1;
+  min-width: 140px;
+}
+.pin-count {
+  font-family: "Silkscreen";
+  font-size: 7px;
+  color: var(--plum);
+}
+.evidence-card {
+  cursor: grab;
+}
+.evidence-card footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.evidence-card .unpin {
+  font-size: 9px;
+  padding: 3px 8px;
+  box-shadow: none;
+}
+/* Hearth Home saved frames */
+.saved-frames {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+button.saved-frame {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 11px;
+  text-align: left;
+}
+button.saved-frame:hover,
+button.saved-frame:focus-visible {
+  background: #ddd6e2;
 }

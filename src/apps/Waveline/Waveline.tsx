@@ -4,6 +4,7 @@ import { visibleContent, contentById } from "../../content";
 import { generateOutro, stft } from "../../engine/procedural/spectrogram";
 import { audio } from "../../engine/audio/AudioEngine";
 import { EvidenceReader } from "../AppRouter";
+import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 import TypedTranscript from "../../engine/audio/TypedTranscript";
 export default function Waveline({ fileId }: { fileId?: string }) {
   const g = useGame();
@@ -62,13 +63,8 @@ export default function Waveline({ fileId }: { fileId?: string }) {
         );
   }, [time]);
   useEffect(() => {
-    if (time >= duration) {
-      setPlaying(false);
-      if (current?.id === "episode2" && !g.flags.includes("marcusSlipSent")) {
-        g.flag("marcusSlipSent");
-        g.chat(contentById.E_MARCUS_SLIP.body);
-      }
-    }
+    if (playing && current) g.playback(current.id, time);
+    if (time >= duration) setPlaying(false);
   }, [time, duration]);
   useEffect(() => {
     if (!canvas.current || !current) return;
@@ -166,6 +162,9 @@ export default function Waveline({ fileId }: { fileId?: string }) {
             <button
               key={a.id}
               className={current?.id === a.id ? "selected" : ""}
+              draggable
+              onDragStart={(e) => startPinDrag(e, a)}
+              onContextMenu={(e) => openContext(e, a)}
               onClick={() => {
                 source.current?.stop();
                 source.current = null;

@@ -14,7 +14,8 @@ import ExecutorConsole from "./console/ExecutorConsole";
 import AppRouter from "./apps/AppRouter";
 import StoryEffects from "./engine/vfx/StoryEffects";
 import EndingSequence from "./apps/Endings/EndingSequence";
-import ContextMenu from "./engine/os/ContextMenu";
+import ContextMenu, { pinDropped } from "./engine/os/ContextMenu";
+import { chatLineEvidence } from "./content/pins";
 import { deductions } from "./content/deductions";
 import { toolUnlocks } from "./content/chapters";
 export default function App() {
@@ -153,6 +154,10 @@ export default function App() {
         "listenerAppeared",
       ],
     });
+    const seeded = useGame.getState();
+    seeded.evidence
+      .filter((id) => chatLineEvidence.has(id))
+      .forEach((id) => seeded.sayEvidence(id));
     void useGame.getState().save("autosave");
     setScreen("desktop");
   };
@@ -294,7 +299,7 @@ export default function App() {
               <button
                 title="Ctrl+N"
                 onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => g.pin(e.dataTransfer.getData("text/plain"))}
+                onDrop={pinDropped}
                 onClick={() => open("Notebook")}
               >
                 <Icon name="Notebook" size={23} /> Notebook
@@ -656,7 +661,11 @@ export default function App() {
                 if (d) {
                   d.slots
                     .filter((s) => s.type === "card")
-                    .forEach((s) => g.pin(s.answer));
+                    .forEach((s) => {
+                      if (chatLineEvidence.has(s.answer))
+                        g.sayEvidence(s.answer);
+                      g.pin(s.answer);
+                    });
                   g.solve(
                     d.id,
                     d.slots.map((s) => s.answer),

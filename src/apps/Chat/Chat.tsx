@@ -1,11 +1,55 @@
 import { useEffect, useRef, useState } from "react";
-import { useGame } from "../../engine/state/store";
+import { ChatMessage, useGame } from "../../engine/state/store";
 import { evidenceById } from "../../content/evidence";
+import { canon } from "../../content/canon";
+import { ContentItem } from "../../content/types";
+import { chatClock, chatPinId } from "../../content/pins";
 import { Portrait } from "../../engine/procedural/Scene";
+import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+
+/** Every chat bubble is an ordinary item: right-click or drag to pin it. */
+export function chatItem(message: ChatMessage, index: number): ContentItem {
+  return {
+    id: chatPinId(index),
+    evidenceId: message.evidenceId,
+    title: `${message.who} · ${chatClock(message.at)}`,
+    app: "Chat",
+    chapter: message.chapter,
+    body: message.text,
+    folder: message.who,
+    date: canon.dates.present.slice(0, 10),
+  };
+}
+
+export function ChatBubble({
+  message,
+  index,
+  typing = false,
+}: {
+  message: ChatMessage;
+  index: number;
+  typing?: boolean;
+}) {
+  const item = chatItem(message, index);
+  return (
+    <article
+      className={`chat-bubble ${message.who === "You" ? "outgoing" : ""}`}
+      data-chat={index}
+      draggable={!typing}
+      onDragStart={(e) => startPinDrag(e, item)}
+      onContextMenu={(e) => openContext(e, item)}
+    >
+      <small>
+        {message.who} · {chatClock(message.at)}
+      </small>
+      <p>{typing ? "● ● ●" : message.text}</p>
+    </article>
+  );
+}
+
 export default function Chat() {
   const g = useGame(),
     bottom = useRef<HTMLDivElement>(null),
-    [history, setHistory] = useState(false),
     [typing, setTyping] = useState(false);
   useEffect(() => {
     setTyping(true);
@@ -20,17 +64,21 @@ export default function Chat() {
     );
     return () => clearTimeout(timer);
   }, [g.chatLog.length]);
+  const askedHowLong = g.chatLog.some(
+    (m) => m.evidenceId === "E_MARCUS_WESTCOAST",
+  );
+  const avatar = evidenceById.E_MARCUS_AVATAR;
   return (
     <div className="chat-app">
       <header className="chat-contact">
         <button
           className="avatar"
-          title="Pin Marcus’s avatar"
-          onContextMenu={(e) => {
-            e.preventDefault();
-            g.pin("E_MARCUS_AVATAR");
-          }}
-          onClick={() => g.pin("E_MARCUS_AVATAR")}
+          title="Marcus’s profile"
+          aria-label="Marcus’s profile"
+          draggable
+          onDragStart={(e) => startPinDrag(e, avatar)}
+          onContextMenu={(e) => openContext(e, avatar)}
+          onClick={(e) => openContext(e, avatar)}
         >
           <Portrait
             name={g.chapter >= 6 ? "MarcusAfter" : "Marcus"}
@@ -44,89 +92,57 @@ export default function Chat() {
             {g.chapter >= 6 ? "available" : "happy to help"}
           </small>
         </div>
-        <button className="bare" onClick={() => setHistory(!history)}>
-          {history ? "Live" : "History"}
-        </button>
       </header>
       <div className="chat-messages">
-        {history ? (
-          <>
-            {["E_MARCUS_WESTCOAST", "E_MARCUS_SLIP"]
-              .filter((id) => evidenceById[id].chapter <= g.chapter)
-              .map((id) => (
-                <article className="chat-bubble" key={id}>
-                  <small>Marcus · Chapter {evidenceById[id].chapter}</small>
-                  <p>{evidenceById[id].body}</p>
-                  <button
-                    onClick={() => {
-                      g.openEvidence(id);
-                      g.pin(id);
-                    }}
-                  >
-                    Pin to Notebook
-                  </button>
-                </article>
-              ))}
-          </>
-        ) : (
-          g.chatLog.map((m, i) => (
-            <article
-              key={i}
-              className={`chat-bubble ${m.who === "You" ? "outgoing" : ""}`}
-            >
-              <small>
-                {m.who} ·{" "}
-                {new Date(
-                  new Date("2026-03-23T09:00:00").getTime() + m.at * 1000,
-                ).toLocaleTimeString("en-US", {
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
-              </small>
-              <p>{i === g.chatLog.length - 1 && typing ? "● ● ●" : m.text}</p>
-            </article>
-          ))
-        )}
+        {g.chatLog.map((m, i) => (
+          <ChatBubble
+            key={i}
+            message={m}
+            index={i}
+            typing={i === g.chatLog.length - 1 && typing}
+          />
+        ))}
         <div ref={bottom} />
       </div>
       <div className="chat-replies">
-        {g.chapter < 5 ? (
-          <>
-            <button
-              onClick={() => {
-                g.chat("How long have you been at Afterword?", "You");
-                g.chat(evidenceById.E_MARCUS_WESTCOAST.body);
-                g.openEvidence("E_MARCUS_WESTCOAST");
-              }}
-            >
-              How long have you been at Afterword?
-            </button>
-            <button
-              onClick={() => {
-                g.chat("What happened to EXEC-0388?", "You");
-                g.flag("askedAbout0388");
-                g.chat(
-                  "Priya! great kid. got pulled onto a rush job. you're fresh eyes!",
-                );
-              }}
-            >
-              What happened to EXEC-0388?
-            </button>
-            {g.chapter === 3 && (
-              <button
-                onClick={() => {
-                  g.chat(
-                    "It was installed Oct 3. You got this laptop in March.",
-                    "You",
-                  );
-                  setTimeout(() => g.chat("clock drift, probably."), 9000);
-                }}
-              >
-                The install date doesn’t fit.
-              </button>
-            )}
-          </>
-        ) : (
+        {!askedHowLong && g.chapter < 7 && (
+          <button
+            onClick={() => {
+              g.chat("How long have you been at Afterword?", "You");
+              g.sayEvidence("E_MARCUS_WESTCOAST");
+            }}
+          >
+            How long have you been at Afterword?
+          </button>
+        )}
+        {g.chapter < 5 && !g.flags.includes("askedAbout0388") && (
+          <button
+            onClick={() => {
+              g.chat("What happened to EXEC-0388?", "You");
+              g.flag("askedAbout0388");
+              g.chat(
+                "Priya! great kid. got pulled onto a rush job. you're fresh eyes!",
+              );
+            }}
+          >
+            What happened to EXEC-0388?
+          </button>
+        )}
+        {g.chapter === 3 && !g.flags.includes("askedInstallDate") && (
+          <button
+            onClick={() => {
+              g.flag("askedInstallDate");
+              g.chat(
+                "It was installed Oct 3. You got this laptop in March.",
+                "You",
+              );
+              setTimeout(() => g.chat("clock drift, probably."), 9000);
+            }}
+          >
+            The install date doesn’t fit.
+          </button>
+        )}
+        {g.chapter >= 5 && (
           <button
             onClick={() =>
               g.chat(
@@ -140,9 +156,12 @@ export default function Chat() {
             Keep working
           </button>
         )}
-        <button onClick={() => setHistory(true)}>
-          Review pinnable messages
-        </button>
+        {g.chapter < 5 &&
+          askedHowLong &&
+          g.flags.includes("askedAbout0388") &&
+          !(g.chapter === 3 && !g.flags.includes("askedInstallDate")) && (
+            <small className="chat-idle">Marcus is online.</small>
+          )}
       </div>
     </div>
   );

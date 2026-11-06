@@ -30,19 +30,27 @@ export default function ContextMenu() {
           style={{ left: Math.min(1070, menu.x), top: Math.min(400, menu.y) }}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <button
-            role="menuitem"
-            disabled={!menu.item.evidenceId}
-            title={
-              menu.item.evidenceId ? "Keep this clue" : "Doesn’t seem important"
-            }
-            onClick={() => {
-              g.pin(menu.item.evidenceId!);
-              setMenu(null);
-            }}
-          >
-            Pin to Notebook
-          </button>
+          {g.evidence.includes(menu.item.evidenceId || menu.item.id) ? (
+            <button
+              role="menuitem"
+              onClick={() => {
+                g.unpin(menu.item.evidenceId || menu.item.id);
+                setMenu(null);
+              }}
+            >
+              Unpin from Notebook
+            </button>
+          ) : (
+            <button
+              role="menuitem"
+              onClick={() => {
+                g.pin(menu.item.id, menu.item);
+                setMenu(null);
+              }}
+            >
+              Pin to Notebook
+            </button>
+          )}
           <button
             role="menuitem"
             onClick={() => {
@@ -127,4 +135,19 @@ export function openContext(event: React.MouseEvent, item: ContentItem) {
       },
     }),
   );
+}
+/** The item being dragged, so a drop on the Notebook tab can pin it. */
+let dragged: ContentItem | null = null;
+export function startPinDrag(event: React.DragEvent, item: ContentItem) {
+  dragged = item;
+  event.dataTransfer.setData("text/plain", item.id);
+  event.dataTransfer.effectAllowed = "copy";
+}
+/** Pin whatever was dropped (from any app) onto the Notebook. */
+export function pinDropped(event: React.DragEvent) {
+  event.preventDefault();
+  const id = event.dataTransfer.getData("text/plain");
+  if (!id) return;
+  useGame.getState().pin(id, dragged?.id === id ? dragged : undefined);
+  dragged = null;
 }

@@ -5,6 +5,26 @@ const word = (answer: string, options: string[]): DeductionSlot => ({
   answer,
   options,
 });
+// What the Notebook shows before the player has pinned anything that bears on
+// a page: a neutral question with no answer choices.
+const openQuestions: Record<string, string> = {
+  "D1.1": "What were Wren's last ordinary weeks like?",
+  "D1.2": "Why are so many of her files gone?",
+  "D2.1": "Where did the angry messages on her phone come from?",
+  "D2.2": "Is everything in her outbox really hers?",
+  "D2.3": "Why did some of her mail never reach her?",
+  "D3.1": "What else is running on this laptop?",
+  "D3.2": "What happened at her apartment that night?",
+  "D3.3": "Where did the odd deliveries in her last months come from?",
+  "D4.1": "Was everyone honest about that night?",
+  "D4.2": "Why did the old Maine story matter so much to Wren?",
+  "D5.1": "What happened in the last hours of the night?",
+  "D5.2": "Who stood to lose the most from her season?",
+  "D5.3": "Where does the data on this laptop go?",
+  "D6.1": "What else did Wren find in the old newspaper archive?",
+  "D6.2": "Who was at her door?",
+  "D6.3": "Who can you trust with what you have found?",
+};
 function d(
   id: string,
   chapter: number,
@@ -13,7 +33,15 @@ function d(
   slots: DeductionSlot[],
   hints: [string, string, string],
 ): Deduction {
-  return { id, chapter, title, sentence, slots, hints };
+  return {
+    id,
+    chapter,
+    title,
+    sentence,
+    slots,
+    hints,
+    question: openQuestions[id],
+  };
 }
 export const deductions: Deduction[] = [
   d(
@@ -284,3 +312,23 @@ export function checkDeduction(deduction: Deduction, answers: string[]) {
     deduction.slots.every((slot, i) => answers[i] === slot.answer)
   );
 }
+/**
+ * A deduction page opens once the player has pinned at least one card that
+ * belongs on it. Before that, the Notebook shows only the neutral question.
+ */
+export function pageRevealed(
+  deduction: Deduction,
+  pinned: string[],
+  solved: string[],
+) {
+  return (
+    solved.includes(deduction.id) ||
+    deduction.slots.some(
+      (slot) => slot.type === "card" && pinned.includes(slot.answer),
+    )
+  );
+}
+/** Wrong solves allowed on one page before Professor asks for a pause. */
+export const WRONG_SOLVES_BEFORE_PAUSE = 3;
+/** Length of that pause, in seconds of play. */
+export const SOLVE_PAUSE_SECONDS = 20;

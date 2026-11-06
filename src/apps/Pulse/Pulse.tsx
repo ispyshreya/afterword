@@ -3,7 +3,7 @@ import { useGame } from "../../engine/state/store";
 import { evidenceById } from "../../content/evidence";
 import { EvidenceReader } from "../AppRouter";
 import { audio } from "../../engine/audio/AudioEngine";
-import { healthByDate } from "../../content/health";
+import { healthByDate, healthDayItem } from "../../content/health";
 export default function Pulse() {
   const g = useGame(),
     [day, setDay] = useState("2026-02-07"),
@@ -12,6 +12,15 @@ export default function Pulse() {
   const record = healthByDate[day] || healthByDate["2026-02-07"];
   const final = day === "2026-02-07",
     sleep = day === "2025-12-14";
+  // Every day opens the same kind of sheet; the final night has only its
+  // heart-rate record once the investigation reaches it.
+  const sheet = final
+    ? g.chapter >= 3
+      ? evidenceById.E_HR_ZERO_130
+      : null
+    : sleep && g.chapter >= 2
+      ? evidenceById.E_SLEEP_DEC14
+      : healthDayItem(record.date);
   useEffect(() => {
     if (!playing) return;
     audio.duck("music", 1, 12000);
@@ -134,11 +143,7 @@ export default function Pulse() {
         </div>
         <small>Awake / REM / Light / Deep</small>
       </section>
-      {((final && g.chapter >= 3) || (sleep && g.chapter >= 2)) && (
-        <EvidenceReader
-          item={evidenceById[final ? "E_HR_ZERO_130" : "E_SLEEP_DEC14"]}
-        />
-      )}
+      {sheet && <EvidenceReader item={sheet} />}
     </div>
   );
 }

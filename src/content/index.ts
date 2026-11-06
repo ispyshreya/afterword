@@ -11,7 +11,7 @@ import { ContentItem } from "./types";
 import { emails } from "./emails";
 import { messages } from "./messages";
 import { episodes, voiceMemos, scripts } from "./audio";
-import { calendar } from "./calendar";
+import { calendar, sharedCalendar } from "./calendar";
 export const content: ContentItem[] = [
   ...evidence,
   ...notes,
@@ -26,6 +26,7 @@ export const content: ContentItem[] = [
   ...voiceMemos,
   ...scripts,
   ...calendar,
+  ...sharedCalendar,
 ];
 export const contentById = Object.fromEntries(content.map((c) => [c.id, c]));
 export function survivesWipe(item: ContentItem, remaining: number | null) {

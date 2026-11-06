@@ -13,7 +13,7 @@ import { people, revealedPeople } from "../src/content/people";
 import { corkCards, visibleCorkCards } from "../src/content/corkboard";
 import { Knowledge } from "../src/content/reveal";
 import { initialData, useGame } from "../src/engine/state/store";
-import { PeopleTab } from "../src/apps/Notebook/Notebook";
+import { PeopleTab, QuestionsTab } from "../src/apps/Notebook/Notebook";
 import { IncidentReport } from "../src/apps/AppRouter";
 import { CorkSurface } from "../src/apps/Corkboard/Corkboard";
 import Driftwood from "../src/apps/Driftwood/Driftwood";
@@ -247,6 +247,21 @@ describe("reveal schedule at each chapter start", () => {
       );
       expect(tips).toContain("Attach…");
       assertNoEarlyStrings(tips, chapter, "tips");
+    });
+
+    test(`chapter ${chapter}: Questions tab shows open questions without answers`, () => {
+      seed(minStart(chapter));
+      const html = render(createElement(QuestionsTab));
+      assertNoEarlyStrings(html, chapter, "questions");
+      for (const d of deductions.filter((x) => x.chapter === chapter))
+        for (const slot of d.slots)
+          if (slot.type === "card")
+            expect(html, `${d.id} card`).not.toContain(
+              evidenceById[slot.answer].title,
+            );
+          else
+            for (const option of slot.options)
+              expect(html, `${d.id} word`).not.toContain(`>${option}<`);
     });
 
     test(`chapter ${chapter}: Postbox Drafts view reveals nothing early`, () => {
