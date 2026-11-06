@@ -31,6 +31,7 @@ export default function Snapshots() {
       <div className="app-toolbar">
         <button onClick={() => setSelected("")}>← Albums</button>
         <input
+          data-app-search
           aria-label="Search photographs"
           placeholder="Search captions…"
           value={query}

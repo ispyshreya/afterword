@@ -144,9 +144,7 @@ export function tallyItems(_v: PlayerView, source: Source = content) {
 
 /** Chat: the contact card is always on screen. Chat lines come from the log. */
 export function chatItems(_v: PlayerView, source: Source = content) {
-  return [find(source, "E_MARCUS_AVATAR")].filter(
-    (i): i is ContentItem => !!i,
-  );
+  return [find(source, "E_MARCUS_AVATAR")].filter((i): i is ContentItem => !!i);
 }
 
 /** Calendar: Wren's own events, plus the shared layer when it is switched on. */

@@ -42,16 +42,7 @@ events.push(
 for (let i = 0; events.length < 120; i++) {
   const date = addDays("2025-06-03", i * 5);
   const [title, body] = errands[i % errands.length];
-  events.push(
-    item(
-      "event_" + i,
-      title,
-      "Calendar",
-      body,
-      "Wren",
-      date,
-    ),
-  );
+  events.push(item("event_" + i, title, "Calendar", body, "Wren", date));
 }
 export const calendar = events;
 

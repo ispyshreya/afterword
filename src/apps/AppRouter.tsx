@@ -125,6 +125,7 @@ export function EvidenceList({ app }: { app: string }) {
           ← Back
         </button>
         <input
+          data-app-search
           aria-label={`Search ${app}`}
           placeholder={`Search ${app.toLowerCase()}…`}
           value={query}

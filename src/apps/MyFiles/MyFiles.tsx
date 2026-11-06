@@ -121,6 +121,7 @@ export default function MyFiles({
           </label>
         ) : null}
         <input
+          data-app-search
           aria-label="Search files"
           placeholder="Search this device…"
           value={query}

@@ -67,7 +67,10 @@ export function navigationRules(opts: {
       if (/^(devtools|data|blob):/.test(url)) return true;
       if (fromDev(url)) return true;
       const path = filePath(url);
-      return !!path && (insideApp(path) || caseFold(path, win) === caseFold(index, win));
+      return (
+        !!path &&
+        (insideApp(path) || caseFold(path, win) === caseFold(index, win))
+      );
     },
   };
 }

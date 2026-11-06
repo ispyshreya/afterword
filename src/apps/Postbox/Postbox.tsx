@@ -37,6 +37,7 @@ export default function Postbox({
           Drafts
         </button>
         <input
+          data-app-search
           aria-label="Search Postbox"
           placeholder="Search sender, subject, or words…"
           value={query}

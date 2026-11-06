@@ -72,6 +72,7 @@ export default function Driftwood({
         <aside className="browser-sidebar">
           <h3>{mode}</h3>
           <input
+            data-app-search
             aria-label="Search browser history"
             placeholder="Search cached pages…"
             value={query}

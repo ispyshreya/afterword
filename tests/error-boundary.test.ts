@@ -46,7 +46,10 @@ describe("top-level boundary", () => {
     useGame.setState({ save });
     const b = new AppBoundary({ children: () => "game" });
     expect(html(b.render() as ReactElement)).toContain("game");
-    b.state = { ...b.state, ...AppBoundary.getDerivedStateFromError(new Error("x")) };
+    b.state = {
+      ...b.state,
+      ...AppBoundary.getDerivedStateFromError(new Error("x")),
+    };
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     b.componentDidCatch(new Error("x"), { componentStack: "" });
     spy.mockRestore();

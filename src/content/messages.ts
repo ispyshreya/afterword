@@ -469,9 +469,7 @@ export const messages: ContentItem[] = Object.entries(conversations).flatMap(
       const scene = Math.floor(i / 6) % scenes.length,
         part = i % 6,
         exchange = scenes[scene];
-      const day = exchange
-        .join(" ")
-        .match(/Two years|two years|two-year chip/i)
+      const day = exchange.join(" ").match(/Two years|two years|two-year chip/i)
         ? addDays("2026-01-19", Math.floor(part / 2))
         : addDays("2025-06-05", scene * 17 + Math.floor(part / 2));
       const core =
@@ -500,8 +498,7 @@ export const messages: ContentItem[] = Object.entries(conversations).flatMap(
         "Relay",
         sender + core,
         contact,
-        day +
-          `T${String(12 + part).padStart(2, "0")}:14:00`,
+        day + `T${String(12 + part).padStart(2, "0")}:14:00`,
         0,
         { meta: { "Sent via": "Phone" } },
       );

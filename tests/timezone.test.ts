@@ -98,9 +98,9 @@ describe(`dates are zone-independent (running in ${zone})`, () => {
 
   test("daily device logs start on their first day", () => {
     expect(lockEvents[0].date).toBe("2026-01-24T18:15:00");
-    expect(hearthLog.every((i) => /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(i.date))).toBe(
-      true,
-    );
+    expect(
+      hearthLog.every((i) => /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(i.date)),
+    ).toBe(true);
     expect(browserHistory[0].date).toBe("2025-06-02T12:00:00");
   });
 
@@ -114,7 +114,10 @@ describe(`dates are zone-independent (running in ${zone})`, () => {
     for (const tz of ["UTC", "Pacific/Kiritimati", "Pacific/Pago_Pago"]) {
       const child = spawnSync(
         process.execPath,
-        [join("node_modules", "tsx", "dist", "cli.mjs"), "scripts/date-fingerprint.ts"],
+        [
+          join("node_modules", "tsx", "dist", "cli.mjs"),
+          "scripts/date-fingerprint.ts",
+        ],
         { env: { ...process.env, TZ: tz }, encoding: "utf8" },
       );
       expect(child.status, child.stderr).toBe(0);

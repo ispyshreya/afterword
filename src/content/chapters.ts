@@ -70,19 +70,21 @@ export const marcusOnSolve: Record<string, string> = {
 };
 
 /** Supervisor reactions the first time a specific card is pinned. */
-export const pinReactions: Record<string, { line: string; lockdown?: boolean }> =
-  {
-    E_DELETED_147: {
-      line: "ha, cloud sync does that. ghost deletions. seen it a hundred times. don't sweat it, just catalog what's left.",
-    },
-    E_AFTERGLOW_PROC: {
-      line: "oh that's ours! Afterword intake agent, totally normal.",
-    },
-    E_BANGOR_2010: {
-      line: "I can see what you are opening. Stay inside the Catalog.",
-      lockdown: true,
-    },
-  };
+export const pinReactions: Record<
+  string,
+  { line: string; lockdown?: boolean }
+> = {
+  E_DELETED_147: {
+    line: "ha, cloud sync does that. ghost deletions. seen it a hundred times. don't sweat it, just catalog what's left.",
+  },
+  E_AFTERGLOW_PROC: {
+    line: "oh that's ours! Afterword intake agent, totally normal.",
+  },
+  E_BANGOR_2010: {
+    line: "I can see what you are opening. Stay inside the Catalog.",
+    lockdown: true,
+  },
+};
 
 /** Notebook lines added when a deduction is solved. */
 export const notebookOnSolve: Record<string, string> = {

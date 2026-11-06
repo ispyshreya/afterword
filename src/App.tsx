@@ -13,6 +13,12 @@ import { addSeconds, clockLabel, weekdayLabel } from "./content/dates";
 import { triggers } from "./engine/systems/triggers";
 import ExecutorConsole from "./console/ExecutorConsole";
 import AppRouter from "./apps/AppRouter";
+import Settings from "./apps/Settings/Settings";
+import {
+  activeSearchSelector,
+  isEditable,
+  shortcutFor,
+} from "./engine/os/shortcuts";
 import StoryEffects from "./engine/vfx/StoryEffects";
 import EndingSequence from "./apps/Endings/EndingSequence";
 import ContextMenu, { pinDropped } from "./engine/os/ContextMenu";
@@ -80,36 +86,48 @@ export default function App() {
   }, [screen]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (e.ctrlKey && e.key.toLowerCase() === "n") {
-        e.preventDefault();
-        open("Notebook");
-      }
-      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "d" && g.debug) {
-        e.preventDefault();
-        setDebug((v) => !v);
-      }
-      if (e.key === "Escape") {
-        if (start) setStart(false);
-        else if (g.quitRequested) g.requestQuit(false);
-        else {
-          const last = [...wm.windows]
-            .filter((w) => !w.minimized)
-            .sort((a, b) => b.z - a.z)[0];
-          if (last) wm.close(last.id);
-        }
-      }
-      if (e.ctrlKey && e.key.toLowerCase() === "f") {
-        e.preventDefault();
-        (
-          document.querySelector(
-            ".os-window.active input:not([type=password])",
-          ) as HTMLInputElement
-        )?.focus();
+      const action = shortcutFor(e, {
+        screen,
+        ending: !!useGame.getState().ending,
+        editing: isEditable(document.activeElement),
+        dialog: confirmChapter !== null || confirmNew,
+        startMenu: start,
+        quitPrompt: g.quitRequested,
+        debugAllowed: g.debug,
+      });
+      if (!action) return;
+      e.preventDefault();
+      if (action === "openNotebook") open("Notebook");
+      else if (action === "toggleDebug") setDebug((v) => !v);
+      else if (action === "focusSearch") {
+        const box = document.querySelector(
+          activeSearchSelector,
+        ) as HTMLInputElement | null;
+        box?.focus();
+        box?.select();
+      } else if (action === "closeDialog") {
+        setConfirmChapter(null);
+        setConfirmNew(false);
+      } else if (action === "cancelQuit") g.requestQuit(false);
+      else if (action === "closeStartMenu") setStart(false);
+      else {
+        const last = [...wm.windows]
+          .filter((w) => !w.minimized)
+          .sort((a, b) => b.z - a.z)[0];
+        if (last) wm.close(last.id);
       }
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [wm.windows, start, g.debug, g.quitRequested]);
+  }, [
+    wm.windows,
+    start,
+    g.debug,
+    g.quitRequested,
+    screen,
+    confirmChapter,
+    confirmNew,
+  ]);
   useEffect(() => {
     const track: Track =
       g.ending === "C" || g.ending === "D"
@@ -319,7 +337,9 @@ export default function App() {
                 ◌
               </button>
               <span className="tray">
-                {weekdayLabel(addSeconds(canon.dates.present, g.playtimeSeconds))}{" "}
+                {weekdayLabel(
+                  addSeconds(canon.dates.present, g.playtimeSeconds),
+                )}{" "}
                 {clockLabel(addSeconds(canon.dates.present, g.playtimeSeconds))}
               </span>
             </footer>
@@ -394,7 +414,7 @@ export default function App() {
                 >
                   Load
                 </button>
-                <button onClick={() => open("Settings")}>Settings</button>
+                <button onClick={() => setScreen("settings")}>Settings</button>
                 <button onClick={() => setScreen("gallery")}>
                   Endings · {g.endingsSeen.length}/5
                 </button>
@@ -462,6 +482,14 @@ export default function App() {
             </button>
           </div>
         )}
+        {screen === "settings" && (
+          <div className="full-card menu-page settings-page">
+            <button onClick={() => setScreen("menu")}>
+              ← Contractor portal
+            </button>
+            <Settings />
+          </div>
+        )}
         {["gallery", "chapters", "load"].includes(screen) && (
           <div className="full-card menu-page">
             <button onClick={() => setScreen("menu")}>
@@ -510,8 +538,8 @@ export default function App() {
               <div className="chapter-list">
                 <p>
                   Each chapter starts a separate run with everything a normal
-                  playthrough would have found by then. Your assignment save
-                  is never changed.
+                  playthrough would have found by then. Your assignment save is
+                  never changed.
                 </p>
                 {chapterNames.map((name, i) => (
                   <button key={name} onClick={() => setConfirmChapter(i)}>
@@ -562,11 +590,12 @@ export default function App() {
             )}
           </div>
         )}
-        {(!g.ending || g.ending === "C" || g.ending === "D") && (
-          <Windows wm={wm}>
-            {(w) => <AppRouter app={w.app} id={w.id} open={open} />}
-          </Windows>
-        )}
+        {screen === "desktop" &&
+          (!g.ending || g.ending === "C" || g.ending === "D") && (
+            <Windows wm={wm}>
+              {(w) => <AppRouter app={w.app} id={w.id} open={open} />}
+            </Windows>
+          )}
         {g.ending && !replay && (
           <EndingSequence
             id={g.ending}
@@ -602,14 +631,17 @@ export default function App() {
         )}
         {confirmChapter !== null && (
           <div className="modal-overlay">
-            <section className="dialog" role="dialog" aria-label="Start chapter">
+            <section
+              className="dialog"
+              role="dialog"
+              aria-label="Start chapter"
+            >
               <PixelSprite size={64} />
               <h2>
                 Start Chapter {confirmChapter} · {chapterNames[confirmChapter]}?
               </h2>
               <p>
-                This starts a separate run. Your assignment save stays as it
-                is.
+                This starts a separate run. Your assignment save stays as it is.
               </p>
               <button onClick={() => setConfirmChapter(null)}>Cancel</button>
               <button

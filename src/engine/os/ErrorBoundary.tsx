@@ -17,7 +17,11 @@ export class WindowBoundary extends Component<
     return { error };
   }
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error(`[${this.props.app}] window error`, error, info.componentStack);
+    console.error(
+      `[${this.props.app}] window error`,
+      error,
+      info.componentStack,
+    );
   }
   render() {
     if (!this.state.error) return this.props.children;
@@ -30,9 +34,7 @@ export class WindowBoundary extends Component<
           on the laptop was lost.
         </p>
         <div className="row">
-          <button onClick={() => this.setState({ error: null })}>
-            Reopen
-          </button>
+          <button onClick={() => this.setState({ error: null })}>Reopen</button>
           <button className="primary" onClick={this.props.onClose}>
             Close window
           </button>

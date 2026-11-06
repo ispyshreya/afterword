@@ -141,3 +141,35 @@ filenames from `mountedDriveFiles(true)`. Mutation-checked: re-gating
 - Mutation-checked: re-adding a Tally pin button, an evidence-only class in
   the reader, an evidence-only Relay element, always-revealed pages, and
   removing the chat-line rule all fail the suite.
+
+## Session 3 — safety nets (roadmap 1.9, 1.6, 1.7, 1.8), 2026-11-06
+
+### Reachability (`tests/reachability.test.ts`, `src/content/visibility.ts`)
+- Progression model: per chapter, tools = `toolsForChapter(c, solved)`;
+  flags = fixpoint of `flagSources` (vaultUnlocked ch>=1, recovered needs
+  Recovery, threadTagged ch>=2, showHidden ch>=4 + Show Hidden tool,
+  sessionDecrypted needs Decryptor i.e. D5.1, listenerAppeared ch7). Flags
+  earned before lockdown persist into the lockdown run.
+- A card counts if visible in its own `app` at any chapter <= its deduction.
+  Chat-line cards (WESTCOAST, SLIP) count if their delivery can fire:
+  reply question open (ch<7) or a trigger file visible.
+- Lockdown rerun covers D6.x. The Processes cards (D5.3) are the negative
+  control: reachable at ch6 normally, unreachable under lockdown.
+- Final chapter inputs checked by id: outro, photo_jetty, episode1-7,
+  E_DAY749, listener (spec section 9 fragment list).
+- Observation (not changed): Tally renders E_DAY749 regardless of chapter,
+  so days.xlsx (ch1 item, Lockbox hint line) is readable from Ch0. Not a
+  story leak, but it lets a Ch0 player open Lockbox early. Candidate for
+  Session 4 when chapter gating moves into rule tables.
+
+### chapterStartState (`src/engine/state/startAtChapter.ts`)
+- Order per earlier chapter: greeting; threadTagged line (ch2); WESTCOAST
+  question+answer (ch0); SLIP (ch2, its fromChapter); nudge (ch0-4); then
+  each deduction's cards pinned (pin reactions: DELETED_147, AFTERGLOW_PROC,
+  BANGOR lockdown line) and solved (D4.2 Marcus line, D3.3 notebook line).
+- Ch7 start therefore has lockdownAt set (Bangor pin in ch6) and all
+  lockdown tools locked; Ch6 start does not. listenerAppeared is left to the
+  19 s chapter timer, as in play. Priya notes and own-afterglow kill are not
+  seeded (secret-ending collectibles stay the player's choice).
+- Select runs: slots `select` / `select5`; E0 "Return to Chapter 5" loads
+  the checkpoint of the run it came from.

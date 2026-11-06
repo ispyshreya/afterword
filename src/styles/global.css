@@ -3298,3 +3298,18 @@ button.saved-frame:focus-visible {
   border-radius: 17px;
   box-shadow: 0 8px 35px #00000055;
 }
+
+/* Settings opened from the contractor portal */
+.settings-page {
+  align-items: center;
+}
+.settings-page > button {
+  align-self: flex-start;
+}
+.settings-page .settings {
+  width: min(640px, 100%);
+  text-align: left;
+  background: #fffaf5f2;
+  border-radius: 17px;
+  box-shadow: 0 8px 35px #6b4e7a25;
+}

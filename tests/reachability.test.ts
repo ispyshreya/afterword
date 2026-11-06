@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { content } from "../src/content";
 import { ContentItem } from "../src/content/types";
 import { deductions } from "../src/content/deductions";
-import { ChatDelivery, chatDeliveries, replyQuestionOpen } from "../src/content/pins";
+import {
+  ChatDelivery,
+  chatDeliveries,
+  replyQuestionOpen,
+} from "../src/content/pins";
 import {
   appItems,
   browsableApps,
@@ -106,11 +110,8 @@ function unreachable(
       (v) =>
         v.chapter >= delivery.fromChapter &&
         ((delivery.reply && replyQuestionOpen(v.chapter)) ||
-          (delivery.onOpen ?? []).some((file) =>
-            visibleAnywhere(file, v, f),
-          ) ||
-          (delivery.playback &&
-            visibleAnywhere(delivery.playback.file, v, f))),
+          (delivery.onOpen ?? []).some((file) => visibleAnywhere(file, v, f)) ||
+          (delivery.playback && visibleAnywhere(delivery.playback.file, v, f))),
     );
     return delivered ? null : `${cardId}: chat line is never delivered`;
   }

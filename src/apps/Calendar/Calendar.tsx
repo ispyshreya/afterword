@@ -46,38 +46,32 @@ export default function Calendar() {
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
           <strong key={d}>{d}</strong>
         ))}
-        {Array.from(
-          { length: weekday(month + "-01") },
-          (_, i) => (
-            <div key={"blank" + i} />
-          ),
-        )}
-        {Array.from(
-          { length: daysInMonth(month) },
-          (_, i) => {
-            const day = String(i + 1).padStart(2, "0"),
-              date = month + "-" + day;
-            return (
-              <div key={day}>
-                <span>{i + 1}</span>
-                {relevant
-                  .filter((e) => e.date.slice(0, 10) === date)
-                  .map((e) => (
-                    <button
-                      key={e.id}
-                      className={e.folder === "Tess" ? "shared-event" : ""}
-                      draggable
-                      onDragStart={(ev) => startPinDrag(ev, e)}
-                      onContextMenu={(ev) => openContext(ev, e)}
-                      onClick={() => setSelected(e.id)}
-                    >
-                      {e.title}
-                    </button>
-                  ))}
-              </div>
-            );
-          },
-        )}
+        {Array.from({ length: weekday(month + "-01") }, (_, i) => (
+          <div key={"blank" + i} />
+        ))}
+        {Array.from({ length: daysInMonth(month) }, (_, i) => {
+          const day = String(i + 1).padStart(2, "0"),
+            date = month + "-" + day;
+          return (
+            <div key={day}>
+              <span>{i + 1}</span>
+              {relevant
+                .filter((e) => e.date.slice(0, 10) === date)
+                .map((e) => (
+                  <button
+                    key={e.id}
+                    className={e.folder === "Tess" ? "shared-event" : ""}
+                    draggable
+                    onDragStart={(ev) => startPinDrag(ev, e)}
+                    onContextMenu={(ev) => openContext(ev, e)}
+                    onClick={() => setSelected(e.id)}
+                  >
+                    {e.title}
+                  </button>
+                ))}
+            </div>
+          );
+        })}
       </div>
       {current && <EvidenceReader item={current} />}
     </div>

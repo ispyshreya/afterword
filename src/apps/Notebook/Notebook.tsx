@@ -157,6 +157,7 @@ export function EvidenceTab() {
     <div className="evidence-tab">
       <div className="evidence-controls">
         <input
+          data-app-search
           aria-label="Search pinned cards"
           placeholder="Search your cards…"
           value={query}

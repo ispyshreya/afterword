@@ -14,6 +14,7 @@
     "dist:win": "npm run build && electron-builder --win nsis portable --x64",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"electron/**/*.ts\" \"tests/**/*.ts\" \"scripts/*.{ts,cjs}\" vite.config.ts",
     "test:ui": "tsx scripts/playthrough.ts",
+    "test:shell": "tsx scripts/verify-shell.ts",
     "test:ipc": "tsx scripts/verify-ipc.ts"
   },
   "dependencies": {

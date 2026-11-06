@@ -54,28 +54,30 @@ export default function Processes() {
             </pre>
           ) : (
             <>
-              {(tab === "Processes" ? rows.processes : rows.network).map((row) => (
-                <button
-                  key={row.item.id}
-                  className="process-row"
-                  draggable
-                  onDragStart={(e) => startPinDrag(e, row.item)}
-                  onContextMenu={(e) => openContext(e, row.item)}
-                  onClick={() => {
-                    setSelected(row.item.id);
-                    g.openEvidence(row.item.id);
-                    if (
-                      row.item.id === "E_AFTERGLOW_PROC" &&
-                      !g.flags.includes("processLedSeen")
-                    ) {
-                      g.flag("processLedSeen");
-                      window.dispatchEvent(new CustomEvent("afterword-led"));
-                    }
-                  }}
-                >
-                  {row.label}
-                </button>
-              ))}
+              {(tab === "Processes" ? rows.processes : rows.network).map(
+                (row) => (
+                  <button
+                    key={row.item.id}
+                    className="process-row"
+                    draggable
+                    onDragStart={(e) => startPinDrag(e, row.item)}
+                    onContextMenu={(e) => openContext(e, row.item)}
+                    onClick={() => {
+                      setSelected(row.item.id);
+                      g.openEvidence(row.item.id);
+                      if (
+                        row.item.id === "E_AFTERGLOW_PROC" &&
+                        !g.flags.includes("processLedSeen")
+                      ) {
+                        g.flag("processLedSeen");
+                        window.dispatchEvent(new CustomEvent("afterword-led"));
+                      }
+                    }}
+                  >
+                    {row.label}
+                  </button>
+                ),
+              )}
             </>
           )}
         </div>

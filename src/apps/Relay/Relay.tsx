@@ -49,6 +49,7 @@ export default function Relay() {
       <div className="app-toolbar">
         <h3>Relay</h3>
         <input
+          data-app-search
           aria-label="Search Relay"
           placeholder="Search all messages…"
           value={query}
