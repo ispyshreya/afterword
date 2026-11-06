@@ -1,0 +1,57 @@
+PROLOGUE COMPLETE
+  evidence E_DAY749
+  evidence E_NO_PILLS
+SOLVED D1.1
+  evidence E_DELETED_147
+  evidence E_POLICE_REPORT
+SOLVED D1.2
+  evidence E_DEVAN_THREAT
+  evidence E_DEVAN_LIVESTREAM
+SOLVED D2.1
+  evidence E_WREN_0304
+  evidence E_SLEEP_DEC14
+SOLVED D2.2
+  evidence E_DEVAN_JUNK
+  evidence E_MAILRULE_0311
+SOLVED D2.3
+  evidence E_AFTERGLOW_PROC
+  evidence E_LANTERN_EMAIL
+SOLVED D3.1
+  evidence E_HEARTH_UNLOCK_112
+  evidence E_HR_ZERO_130
+SOLVED D3.2
+  evidence E_MEDDROP_DEVICE
+  evidence E_PORT_ELLERY_IP
+SOLVED D3.3
+  evidence E_TESS_CODE_214
+  evidence E_TESS_STATEMENT
+SOLVED D4.1
+  evidence E_AGEPROG
+  evidence E_TESS_PHOTO
+  evidence E_DOODLE_2009
+  evidence E_DOODLE_SCRIPT
+SOLVED D4.2
+  evidence E_HR_ZERO_130
+  evidence E_TESS_RIDESHARE
+  evidence E_TESS_VOICEMAIL
+SOLVED D5.1
+  evidence E_SESSION_NOTES
+  evidence E_KESSLER_SEAFOOD
+  evidence E_ABOUT_AFTERWORD
+SOLVED D5.2
+  evidence E_AFTERGLOW_NET
+  evidence E_NETWORK_ENDPOINT
+SOLVED D5.3
+  evidence E_BANGOR_2010
+  evidence E_MARCUS_AVATAR
+SOLVED D6.1
+  evidence E_DOORBELL_109
+  evidence E_KEYNOTE_WATCH
+  evidence E_MARCUS_WESTCOAST
+SOLVED D6.2
+  evidence E_MARCUS_SLIP
+SOLVED D6.3
+ENDING REACHED C
+EPILOGUE VERIFIED C
+Renderer errors: []
+exit=0

@@ -1,0 +1,15 @@
+Content repetition measurement (audit, 2026-11-06, commit a4a25cd)
+Method: throwaway tsx script importing src/content/* modules; counts unique bodies/captions/titles.
+
+Relay threads:
+  Tess            n=78  unique bodies=62
+  Devan           n=65  unique bodies=54
+  Mom             n=70  unique bodies=58
+  Dr. Lena Okafor n=48  unique bodies=34
+  Sam             n=65  unique bodies=54
+  low tide crew   n=72  unique bodies=50
+  unknown number  n=2   unique bodies=2
+Emails: 180 total, 180 unique bodies (30 threads x 6 messages each, uniform structure)
+Photos: 140 total, 13 unique captions
+Calendar: 120 events, 7 unique titles, 7 unique bodies
+Total content records: 977

@@ -1,0 +1,165 @@
+{
+  "windowSize": [
+    1479,
+    848
+  ],
+  "cpu_idleDesktopNoWindows": [
+    {
+      "type": "Browser",
+      "cpu": 0.0019638473154870496,
+      "memKB": 100016
+    },
+    {
+      "type": "GPU",
+      "cpu": 0.6225027600644562,
+      "memKB": 240272
+    },
+    {
+      "type": "Utility",
+      "cpu": 0.0011269988093186402,
+      "memKB": 48760
+    },
+    {
+      "type": "Tab",
+      "cpu": 0.47698707705107085,
+      "memKB": 135564
+    },
+    {
+      "type": "Utility",
+      "cpu": 0.023302338036484186,
+      "memKB": 80368
+    }
+  ],
+  "windowDrag": {
+    "before": {
+      "x": 179.2643280029297,
+      "y": 92.38047790527344,
+      "width": 878.1562042236328,
+      "height": 637.8187408447266
+    },
+    "dragged": {
+      "x": 479.2528991699219,
+      "y": 242.374755859375,
+      "width": 878.1562805175781,
+      "height": 637.8187255859375
+    },
+    "afterOtherWindowClosed": {
+      "x": 161.93228149414062,
+      "y": 75.0484390258789,
+      "width": 878.1562194824219,
+      "height": 637.8187484741211
+    }
+  },
+  "windowResizeHandles": {
+    "cssResize": "both",
+    "handles": 0
+  },
+  "peopleTabCh0": "Wren Castellano\n\nHost of Low Tide. Sober since January 19, 2024. WREN-MBP.\n\nMarcus Hale\n\nYour supervisor. Trust & Safety.\n\nTess Albright\n\nProducer. Wren’s best friend.\n\nDevan Roche\n\nLine cook at Ember & Salt. Wren’s ex.\n\nOwen Brandt\n\nDeputy sheriff, Port Ellery. Callie’s brother.\n\nDaniel Kessler\n\nFounder of Afterword. Kessler Seafood family.\n\nDiane Castellano\n\nPart of the life Wren left behind.\n\nDr. Lena Okafor\n\nPart of the life Wren left behind.\n\nTomás Reyes\n\nPart of the life Wren left behind.\n\nEli Voss\n\nPart of the life Wren left behind.",
+  "tipsPageCh0": "Submit a tip\nAttach recovered files\ncallie_testimony.wav\ndossier.pdf\nhi.mp4\nSubmit to the newsroom →",
+  "driftwoodAddressThe": "lowtidepod.com",
+  "owenDraftCh1": "Postbox / Drafts\n+ Pin to Notebook\nEpisode 9 — for Owen\n2026-02-07 · 01:47:00\nTo: owen.brandt@hancockso.me.gov\nOriginally scheduled Feb 10, 9:00 AM.\nSchedule cancelled 02/07 01:47 AM\n\nOwen,\nYour sister has something to tell you. Listen before you do anything else. Please.\n— Wren\n\n(attachment removed)\nAttachments\n\nNo attachment. The original file was removed.\n\nAttach → T: / callie_testimony.wavSend to Owen →",
+  "recycleBinSample": [
+    "312 deleted items",
+    "2026-02-07 01:47:00",
+    "text",
+    "0388_scratch.txt",
+    "2026-03-15",
+    "text",
+    "Grocery list · copy 1",
+    "2026-02-07 01:47:00",
+    "text",
+    "Things Professor did · copy 1",
+    "2026-02-07 01:47:00",
+    "text",
+    "Gratitude, no prizes · copy 1",
+    "2026-02-07 01:47:00",
+    "text",
+    "For the opening of Season 2 · copy 1",
+    "2026-02-07 01:47:00",
+    "text",
+    "Karaoke constitution · copy 1",
+    "2026-02-07 01:47:00",
+    "text",
+    "Recipe I will definitely make · copy 1",
+    "2026-02-07 01:47:00",
+    "text",
+    "Sponsor call · copy 1",
+    "2026-02-07 01:47:00",
+    "text",
+    "Interview etiquette · copy 1",
+    "2026-02-07 01:47:00",
+    "text",
+    "Harrow Street follow-up · copy 1",
+    "2026-02-07 01:47:00",
+    "text",
+    "Budget, horrifying · copy 1",
+    "2026-02-07 01:47:00",
+    "text",
+    "Sound notes · copy 1",
+    "2026-02-07 01:47:00",
+    "text",
+    "Meeting chair checklist · copy 1"
+  ],
+  "recycleBinSummary": "312 objects · Recovered items available",
+  "snapshotsCaptionCounts": {
+    "2 yrs!!! 1.19.24 forever. Two years of showing up. Coffee,": 1,
+    "my producer hates this photo. Tess at the mic, telling me": 1,
+    "a coffee I finished while it was still warm. personal grow": 14,
+    "Professor, from the old camera roll. not a thought behind": 14,
+    "the studio. “studio” is doing a lot of work here.": 14,
+    "dinner from the person who owns three cookbooks and no mat": 14,
+    "low tide. everything looks different when the water goes o": 14,
+    "Portland doing its one trick.": 14,
+    "we all look like we’re in a band that only plays songs abo": 14,
+    "a little circle that weighs more than you’d think.": 13,
+    "put the phone away after this. promise.": 13,
+    "Tess’s notes are much prettier than mine. deeply unfair.": 13,
+    "Professor. the best boy.": 1
+  },
+  "snapshotsAlbums": "Snapshots\nAll\nFavorites\nLow Tide\nProfessor\nPort Ellery Research\n0 kept for family",
+  "incidentReportPeopleCh5": [
+    "Select person…",
+    "Wren Castellano",
+    "Marcus Hale",
+    "Marcus Dunleavy",
+    "Tess Albright",
+    "Callie Brandt",
+    "Devan Roche",
+    "Owen Brandt",
+    "Daniel Kessler",
+    "Diane Castellano",
+    "Dr. Lena Okafor",
+    "Priya Nand",
+    "Tomás Reyes",
+    "Eli Voss"
+  ],
+  "cpu_idleDesktopCh5": [
+    {
+      "type": "Browser",
+      "cpu": 0.0026868882033132878,
+      "memKB": 99172
+    },
+    {
+      "type": "GPU",
+      "cpu": 0.6536321205167895,
+      "memKB": 496500
+    },
+    {
+      "type": "Utility",
+      "cpu": 0.00003356893371920187,
+      "memKB": 48724
+    },
+    {
+      "type": "Tab",
+      "cpu": 0.559134547021568,
+      "memKB": 158128
+    },
+    {
+      "type": "Utility",
+      "cpu": 0.023990130718336958,
+      "memKB": 80376
+    }
+  ],
+  "errors": []
+}
+exit=0

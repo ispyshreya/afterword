@@ -1,0 +1,20 @@
+
+> afterword@1.0.0 test
+> vitest run
+
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/shrey/OneDrive/Desktop/Afterward[39m
+
+ [32m✓[39m tests/scaffold.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 4[2mms[22m[39m
+ [32m✓[39m tests/investigation.test.ts [2m([22m[2m31 tests[22m[2m)[22m[90m 22[2mms[22m[39m
+ [32m✓[39m tests/content.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 70[2mms[22m[39m
+ [32m✓[39m tests/audio.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 390[2mms[22m[39m
+   [33m[2m✓[22m[39m real STFT resolves the seven high frequency rows of REYES above background [33m389[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m39 passed[39m[22m[90m (39)[39m
+[2m   Start at [22m 16:30:08
+[2m   Duration [22m 978ms[2m (transform 326ms, setup 0ms, collect 561ms, tests 485ms, environment 1ms, prepare 810ms)[22m
+
+exit=0
