@@ -104,6 +104,7 @@ export default function Chat() {
             <button
               onClick={() => {
                 g.chat("What happened to EXEC-0388?", "You");
+                g.flag("askedAbout0388");
                 g.chat(
                   "Priya! great kid. got pulled onto a rush job. you're fresh eyes!",
                 );

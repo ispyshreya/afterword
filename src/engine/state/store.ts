@@ -7,6 +7,7 @@ import {
   marcusGreetings,
   toolUnlocks,
   lockdownOrder,
+  marcusOnSolve,
 } from "../../content/chapters";
 import { evidenceById } from "../../content/evidence";
 import { EndingId, chooseEnding } from "../../content/endings";
@@ -122,6 +123,7 @@ type Actions = {
   ) => boolean;
   setEnding: (id: EndingId) => void;
   readPriya: (id: string) => void;
+  submitReport: (personId: string) => void;
   setting: <K extends keyof Settings>(key: K, value: Settings[K]) => void;
   save: (slot: string) => Promise<void>;
   load: (value: unknown) => boolean;
@@ -238,6 +240,7 @@ export const useGame = create<GameData & Actions>()(
         set({ deductionsSolved: [...s.deductionsSolved, id] });
         audio.sfx("solved");
         triggers.emit("deductionSolved", id);
+        if (marcusOnSolve[id]) get().chat(marcusOnSolve[id]);
         if (id === "D5.1")
           set((g) => ({ toolsUnlocked: [...g.toolsUnlocked, "Decryptor"] }));
         if (id === "D3.3")
@@ -311,6 +314,22 @@ export const useGame = create<GameData & Actions>()(
         if (!get().closedAccounts.includes(name))
           set((s) => ({ closedAccounts: [...s.closedAccounts, name] }));
         audio.sfx("solved");
+      },
+      submitReport: (personId) => {
+        const s = get();
+        if (s.chapter === 5 && (personId === "tess" || personId === "callie")) {
+          get().flag("accusedTess");
+          get().setEnding("E0");
+        } else if (personId === "marcus" || personId === "kessler")
+          get().toast(
+            "Report bounced: Afterword staff can't be reported through Afterword systems.",
+          );
+        else {
+          get().chat("got it, forwarded :)");
+          const line = "…did that feel right?";
+          if (!s.notebookNotes.includes(line))
+            set((g) => ({ notebookNotes: [...g.notebookNotes, line] }));
+        }
       },
       readPriya: (id) => {
         if (!get().priyaNotes.includes(id))

@@ -2163,8 +2163,8 @@ textarea {
   background: #b58b6c;
 }
 .cork-surface {
-  width: 900px;
-  height: 640px;
+  width: 1130px;
+  height: 660px;
   position: relative;
   background: radial-gradient(#8a655849 1px, transparent 1px), #cda682;
   background-size: 5px 5px;
@@ -2172,8 +2172,8 @@ textarea {
 .strings {
   position: absolute;
   inset: 0;
-  width: 900px;
-  height: 640px;
+  width: 1130px;
+  height: 660px;
 }
 .cork-card {
   position: absolute;
@@ -2214,8 +2214,8 @@ textarea {
 }
 .board-photo {
   position: absolute;
-  left: 590px;
-  top: 455px;
+  left: 600px;
+  top: 445px;
   padding: 8px 8px 22px;
   background: #fff6ec;
   transform: rotate(5deg);
@@ -2920,4 +2920,76 @@ input[type="checkbox"]:checked:after {
 }
 [data-corruption="5"] .desktop-brand {
   opacity: 0;
+}
+.attach-picker {
+  position: relative;
+  margin: 8px 0 14px;
+}
+.attach-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.attach-picker .attachment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px dashed #9db3a3;
+  padding: 5px 8px;
+  background: var(--cream);
+  font-size: 11px;
+}
+.attach-picker .attachment button {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 12px;
+}
+.attach-empty {
+  font-size: 11px;
+  color: var(--plum);
+  margin: 4px 0;
+}
+.attach-panel {
+  position: relative;
+  max-width: 320px;
+  margin-top: 8px;
+  padding: 10px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  box-shadow: 3px 3px 0 #6b4e7a55;
+  animation: toast-in 0.18s ease-out;
+}
+.attach-panel .eyebrow {
+  display: block;
+  margin-bottom: 8px;
+}
+.attach-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 180px;
+  overflow: auto;
+  margin-bottom: 8px;
+}
+.attach-row,
+.tips-form .attach-row {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.attach-row:hover {
+  background: var(--lilac);
+}
+.attach-row small {
+  font-family: "Silkscreen";
+  font-size: 7px;
+  color: var(--plum);
 }

@@ -3,11 +3,17 @@ import { useGame } from "../../engine/state/store";
 import { visibleContent } from "../../content";
 import { EvidenceReader } from "../AppRouter";
 import { browserHistory } from "../../content/browser";
-export default function Driftwood() {
+import AttachPicker from "../../engine/os/AttachPicker";
+import { keyRecordingId } from "../../content";
+export default function Driftwood({
+  initialPage = "web_lowtide",
+}: {
+  initialPage?: string;
+}) {
   const g = useGame(),
     [query, setQuery] = useState(""),
     [url, setUrl] = useState("lowtidepod.com"),
-    [selected, setSelected] = useState("web_lowtide"),
+    [selected, setSelected] = useState(initialPage),
     [mode, setMode] = useState("Bookmarks"),
     [attached, setAttached] = useState<string[]>([]),
     [tip, setTip] = useState("");
@@ -102,8 +108,10 @@ export default function Driftwood() {
             <details className="history-visits">
               <summary>150 cached visits · Jun 2025–Feb 2026</summary>
               {browserHistory
-                .filter((v) =>
-                  v.url.toLowerCase().includes(query.toLowerCase()),
+                .filter(
+                  (v) =>
+                    pages.some((p) => p.id === v.contentId) &&
+                    v.url.toLowerCase().includes(query.toLowerCase()),
                 )
                 .map((v) => (
                   <button
@@ -132,12 +140,13 @@ export default function Driftwood() {
                   onSubmit={(e) => {
                     e.preventDefault();
                     if (g.mounted && attached.length)
-                      g.finish(
-                        "press",
-                        attached.includes("callie_testimony.wav"),
-                      );
+                      g.finish("press", attached.includes(keyRecordingId));
+                    else if (!tip.trim())
+                      g.toast("Tell the newsroom what you found first.");
                     else
-                      g.toast("Attach recovered materials before submitting.");
+                      g.toast(
+                        "Thanks. Tips without supporting files are queued for review.",
+                      );
                   }}
                 >
                   <h2>Submit a tip</h2>
@@ -147,26 +156,8 @@ export default function Driftwood() {
                     value={tip}
                     onChange={(e) => setTip(e.target.value)}
                   />
-                  <h3>Attach recovered files</h3>
-                  {["callie_testimony.wav", "dossier.pdf", "hi.mp4"].map(
-                    (name) => (
-                      <label key={name}>
-                        <input
-                          type="checkbox"
-                          disabled={!g.mounted}
-                          checked={attached.includes(name)}
-                          onChange={() =>
-                            setAttached((a) =>
-                              a.includes(name)
-                                ? a.filter((x) => x !== name)
-                                : [...a, name],
-                            )
-                          }
-                        />
-                        {name}
-                      </label>
-                    ),
-                  )}
+                  <h3>Attachments</h3>
+                  <AttachPicker value={attached} onChange={setAttached} />
                   <button className="primary" type="submit">
                     Submit to the newsroom →
                   </button>

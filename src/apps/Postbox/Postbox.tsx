@@ -1,13 +1,24 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { visibleContent } from "../../content";
+import {
+  visibleContent,
+  mountedDriveFiles,
+  keyRecordingId,
+} from "../../content";
 import { EvidenceReader } from "../AppRouter";
-export default function Postbox() {
+import AttachPicker from "../../engine/os/AttachPicker";
+export default function Postbox({
+  initialFolder = "Inbox",
+  initialSelected = "",
+}: {
+  initialFolder?: string;
+  initialSelected?: string;
+}) {
   const g = useGame(),
-    [folder, setFolder] = useState("Inbox"),
+    [folder, setFolder] = useState(initialFolder),
     [query, setQuery] = useState(""),
-    [selected, setSelected] = useState(""),
-    [attachment, setAttachment] = useState(false);
+    [selected, setSelected] = useState(initialSelected),
+    [attachments, setAttachments] = useState<Record<string, string[]>>({});
   const all = visibleContent(
       "Postbox",
       g.chapter,
@@ -34,7 +45,8 @@ export default function Postbox() {
         <button
           onClick={() => {
             setFolder("Drafts");
-            setSelected("E_OWEN_DRAFT");
+            setSelected("");
+            setQuery("");
           }}
         >
           Drafts
@@ -102,42 +114,14 @@ export default function Postbox() {
           {current ? (
             <>
               <EvidenceReader item={current} />
-              {current.id === "E_OWEN_DRAFT" && (
-                <div
-                  className="draft-composer"
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    if (e.dataTransfer.getData("text/plain") === "testimony")
-                      setAttachment(true);
-                  }}
-                >
-                  <h3>Attachments</h3>
-                  {attachment ? (
-                    <p className="attachment">
-                      callie_testimony.wav{" "}
-                      <button onClick={() => setAttachment(false)}>×</button>
-                    </p>
-                  ) : (
-                    <p>No attachment. The original file was removed.</p>
-                  )}
-                  <button
-                    disabled={!g.mounted}
-                    onClick={() => setAttachment(true)}
-                  >
-                    Attach → T: / callie_testimony.wav
-                  </button>
-                  <button
-                    className="primary"
-                    onClick={() => {
-                      if (!g.mounted)
-                        g.toast("The recording is still missing.");
-                      else g.finish("owen", attachment);
-                    }}
-                  >
-                    Send to Owen →
-                  </button>
-                </div>
+              {current.folder === "Drafts" && (
+                <DraftComposer
+                  draftId={current.id}
+                  value={attachments[current.id] || []}
+                  onChange={(ids) =>
+                    setAttachments((a) => ({ ...a, [current.id]: ids }))
+                  }
+                />
               )}
             </>
           ) : (
@@ -152,6 +136,45 @@ export default function Postbox() {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+function DraftComposer({
+  draftId,
+  value,
+  onChange,
+}: {
+  draftId: string;
+  value: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const g = useGame();
+  return (
+    <div
+      className="draft-composer"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        const id = e.dataTransfer.getData("text/plain");
+        if (mountedDriveFiles(g.mounted).some((f) => f.id === id))
+          onChange(value.includes(id) ? value : [...value, id]);
+      }}
+    >
+      <h3>Attachments</h3>
+      <AttachPicker value={value} onChange={onChange} />
+      <button
+        className="primary"
+        onClick={() => {
+          if (g.mounted && draftId === "E_OWEN_DRAFT")
+            g.finish("owen", value.includes(keyRecordingId));
+          else
+            g.toast(
+              "Sending is paused while this device is under executor review.",
+            );
+        }}
+      >
+        Send
+      </button>
     </div>
   );
 }

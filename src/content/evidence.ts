@@ -429,7 +429,7 @@ export const evidence: Evidence[] = [
     "Episode 9 — for Owen",
     "Postbox",
     1,
-    `To: ${canon.owenEmail}\nOriginally scheduled Feb 10, 9:00 AM.\nSchedule cancelled 02/07 01:47 AM\n\nOwen,\nYour sister has something to tell you. Listen before you do anything else. Please.\n— Wren\n\n(attachment removed)`,
+    `To: ${canon.owenEmail}\nOriginally scheduled Feb 10, 9:00 AM.\nSchedule cancelled 02/07 01:47 AM\n\nOwen,\nI know you asked me to stop. This is the last thing I'll send you, and it isn't for the show. Please listen to the attachment before you decide anything. All the way through. Before the station, before anyone else.\n— Wren\n\n(attachment removed)`,
     "Drafts",
     "",
     undefined,

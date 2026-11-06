@@ -114,6 +114,12 @@ const notesData = [
     "The Lantern. Not “the missing girl.” Not “the cold case.” The Lantern.\n\nSomeone should get to tell her own story at least once.\n\nI told her she could stop any time. I meant it. I need to keep meaning it if she changes her mind.\n\nAsk Owen to listen first. Before the station. Before the town. Before anyone gets to say what it means.",
   ],
 ];
+// Notes whose date or availability must follow the story's reveal schedule
+// rather than the default spread.
+const noteSchedule: Record<number, { date: string; chapter: number }> = {
+  16: { date: "2026-01-31", chapter: 3 },
+  24: { date: "2025-11-10", chapter: 5 },
+};
 export const notes: ContentItem[] = notesData.map(([title, body], i) =>
   item(
     "note_" + i,
@@ -121,8 +127,9 @@ export const notes: ContentItem[] = notesData.map(([title, body], i) =>
     "Notes",
     body,
     "Wren’s notes",
-    `2025-${String(6 + (i % 7)).padStart(2, "0")}-${String(2 + (i % 25)).padStart(2, "0")}`,
-    i >= 16 ? 3 : 0,
+    noteSchedule[i]?.date ??
+      `2025-${String(6 + (i % 7)).padStart(2, "0")}-${String(2 + (i % 25)).padStart(2, "0")}`,
+    noteSchedule[i]?.chapter ?? (i >= 16 ? 3 : 0),
   ),
 );
 export const browserPages: ContentItem[] = [
@@ -178,6 +185,8 @@ export const browserPages: ContentItem[] = [
     "Driftwood",
     "A team that cares.\n\nDaniel Kessler — Founder and CEO. Building better endings since 2019.\nMarcus Hale — Head of Trust & Safety. An experienced hand when it matters most.\n\nExecutor contractors are independently vetted and work through our secure console.\n\nBehind every device is a person. Behind every person is a story.",
     "Bookmarks",
+    "2025-09-01",
+    5,
   ),
   item(
     "web_tips",
@@ -430,5 +439,41 @@ export const documents: ContentItem[] = [
     "Downloads",
     canon.dates.lanternEmail,
     3,
+  ),
+];
+// Unsent mail Wren left in Drafts. Ordinary life, so the folder reads like
+// anyone's half-finished outbox.
+export const drafts: ContentItem[] = [
+  item(
+    "draft_landlord",
+    "Radiator",
+    "Postbox",
+    "To: Building Manager\nSubject: Radiator\n\nHi,\n\nThe bedroom radiator has started knocking around 6 AM, three times, like it wants to be let in. Not an emergency. Mostly a personality.\n\nIs bleeding it something I'm allowed to do myself, or does the lease consider me a danger to valves? I'm home most weekdays if someone needs to look. I will move the recording gear so nobody trips over",
+    "Drafts",
+    "2025-11-21T08:14:00",
+  ),
+  item(
+    "draft_jules",
+    "ep 4 stems + invoice",
+    "Postbox",
+    'To: Jules Chen\nSubject: ep 4 stems + invoice\n\nJules!! the ep 4 stems are perfect, you fixed the fridge hum with what I can only describe as witchcraft. one tiny thing: can you label them like a person and not like a cryptic crossword? I spent ten minutes on "AMB_final_FINAL_b2".\n\ninvoice whenever. please put "witchcraft" as a line item, I want to see what the accountant does\n\n(also do you still have my XLR adapter or did it',
+    "Drafts",
+    "2025-12-03T16:40:00",
+  ),
+  item(
+    "draft_mom_trip",
+    "the sea, in spring",
+    "Postbox",
+    "To: Mom\nSubject: the sea, in spring\n\nMom,\n\nOkay. Hear me out. When this season is finished I want to take you to the coast. Not a work trip. No microphone, no notes app, no me pretending I'm \"just checking one thing.\" A bench out of the wind, chowder in a paper cup, and you telling me the gulls are rude.\n\nI'm looking at April. You can say no, but you have to say no to my face, and you've never once managed that.",
+    "Drafts",
+    "2026-01-24T21:05:00",
+  ),
+  item(
+    "draft_meeting",
+    "coffee rota",
+    "Postbox",
+    "To: Thursday group\nSubject: coffee rota\n\nHi all, quick one. I'm happy to take coffee duty for February since I keep \"forgetting\" and drinking everyone else's. I'll bring the good decaf and the bad biscuits, as is tradition.\n\nIf anyone wants to swap a week, reply here and not in the group chat, which has become 90% photos of Marjorie's dog. (No complaints about the dog.)",
+    "Drafts",
+    "2026-01-29T19:52:00",
   ),
 ];

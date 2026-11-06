@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { evidenceById } from "../../content/evidence";
 import { deductions } from "../../content/deductions";
-import { canon } from "../../content/canon";
+import { revealedPeople } from "../../content/people";
+import { Knowledge } from "../../content/reveal";
 import { Deduction } from "../../content/types";
 import Scene from "../../engine/procedural/Scene";
 export default function Notebook() {
@@ -12,10 +13,7 @@ export default function Notebook() {
     <div className="notebook">
       <div className="notebook-head">
         <span>the things that don’t fit.</span>
-        <small>
-          YOUR PRIVATE NOTEBOOK{" "}
-          {g.priyaNotes.length > 0 && `· Priya: ${g.priyaNotes.length}/3`}
-        </small>
+        <small>YOUR PRIVATE NOTEBOOK</small>
       </div>
       <nav className="tabs">
         {["Questions", "Evidence", "People", "Timeline"].map((t) => (
@@ -87,39 +85,7 @@ export default function Notebook() {
           )}
         </div>
       ) : tab === "People" ? (
-        <div className="people-grid">
-          {Object.entries(canon.names)
-            .filter(
-              ([id]) =>
-                !["dunleavy", "callie", "priya"].includes(id) ||
-                g.chapter >= ({ dunleavy: 6, callie: 5, priya: 6 }[id] || 0),
-            )
-            .map(([id, name]) => (
-              <article key={id}>
-                <Scene scene="portrait" seed={name} width={80} />
-                <h3>{name}</h3>
-                <p>
-                  {id === "wren"
-                    ? "Host of Low Tide. Sober since January 19, 2024. WREN-MBP."
-                    : id === "marcus"
-                      ? g.chapter >= 7
-                        ? "Marcus Dunleavy. The man at her door."
-                        : "Your supervisor. Trust & Safety."
-                      : id === "tess"
-                        ? g.chapter >= 5
-                          ? "Callie Brandt. She survived."
-                          : "Producer. Wren’s best friend."
-                        : id === "owen"
-                          ? "Deputy sheriff, Port Ellery. Callie’s brother."
-                          : id === "kessler"
-                            ? "Founder of Afterword. Kessler Seafood family."
-                            : id === "devan"
-                              ? "Line cook at Ember & Salt. Wren’s ex."
-                              : "Part of the life Wren left behind."}
-                </p>
-              </article>
-            ))}
-        </div>
+        <PeopleTab knowledge={g} />
       ) : (
         <div className="timeline">
           {g.evidence
@@ -220,5 +186,26 @@ function DeductionPage({
       )}
       {solved && <strong className="stamp">SOLVED</strong>}
     </article>
+  );
+}
+export function PeopleTab({ knowledge }: { knowledge: Knowledge }) {
+  return (
+    <div className="people-grid">
+      {revealedPeople(knowledge).map((p) => (
+        <article key={p.id} data-person={p.id}>
+          <Scene scene="portrait" seed={p.portrait} width={80} />
+          <h3>{p.name}</h3>
+          {p.lines.map((l) => (
+            <p
+              key={l.id}
+              data-line={l.id}
+              className={l.hand ? "handwriting" : undefined}
+            >
+              {l.text}
+            </p>
+          ))}
+        </article>
+      ))}
+    </div>
   );
 }

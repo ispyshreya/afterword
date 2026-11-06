@@ -13,7 +13,7 @@ export default function Reel({ fileId }: { fileId?: string }) {
   const duration = hi ? 160 : 65,
     body = hi
       ? canon.texts.hi
-      : "KESSLER: Everyone deserves a gentle goodbye. Even their data.\n\nKESSLER: At Afterword we believe the things a person leaves behind deserve the same care as the person. Our executors don’t just remove data. They preserve what matters.\n\nKESSLER: To Marcus, who’s been with me from the very beginning.\n[Daniel Kessler hands Marcus Hale a steel watch with a mint dial.]\n\nMARCUS: Here’s to many more gentle goodbyes.";
+      : "FOUNDER: Everyone deserves a gentle goodbye. Even their data.\n\nFOUNDER: At Afterword we believe the things a person leaves behind deserve the same care as the person. Our executors don’t just remove data. They preserve what matters.\n\nFOUNDER: Take your time with each device. Be gentle with what you find. And whenever you aren’t sure, ask your supervisor. That’s what we’re here for.";
   useEffect(() => {
     if (!playing) return;
     const stopBed = audio.recordingBed("room");
@@ -36,7 +36,9 @@ export default function Reel({ fileId }: { fileId?: string }) {
       <div className="reel-screen">
         <Scene scene="portrait" seed={hi ? "Wren" : "Kessler"} width={480} />
         <span className="record-mark">
-          {hi ? "FEB 3, 2026 · WREN’S COUCH" : "AFTERWORD · FIVE YEARS"}
+          {hi
+            ? "FEB 3, 2026 · WREN’S COUCH"
+            : "AFTERWORD · EXECUTOR ONBOARDING"}
         </span>
         <span className="video-caption">
           <TypedTranscript

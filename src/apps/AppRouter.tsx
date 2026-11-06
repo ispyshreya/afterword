@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useGame } from "../engine/state/store";
 import { evidence, evidenceById } from "../content/evidence";
 import { ContentItem } from "../content/types";
-import { canon } from "../content/canon";
+import { reportablePeople } from "../content/people";
 import { validatePassword } from "../engine/systems/passwords";
 import { Icon, PixelSprite } from "../engine/sprites/PixelSprite";
 import Notebook from "./Notebook/Notebook";
@@ -481,10 +481,11 @@ function PasswordApp({ app }: { app: string }) {
     </div>
   );
 }
-function IncidentReport() {
+export function IncidentReport() {
   const g = useGame(),
     [person, setPerson] = useState(""),
     [cards, setCards] = useState<string[]>([]);
+  const known = reportablePeople(g);
   return (
     <div className="padded">
       <h1>Incident report</h1>
@@ -497,8 +498,10 @@ function IncidentReport() {
           onChange={(e) => setPerson(e.target.value)}
         >
           <option value="">Select person…</option>
-          {Object.values(canon.names).map((n) => (
-            <option key={n}>{n}</option>
+          {known.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
           ))}
         </select>
       </label>
@@ -522,23 +525,7 @@ function IncidentReport() {
       <button
         className="primary"
         disabled={!person || !cards.length}
-        onClick={() => {
-          if (person === canon.names.tess && g.chapter === 5) {
-            g.flag("accusedTess");
-            g.setEnding("E0");
-          } else if (
-            [canon.names.marcus, canon.names.kessler].includes(
-              person as typeof canon.names.marcus,
-            )
-          )
-            g.toast(
-              "Report bounced: Afterword staff can't be reported through Afterword systems.",
-            );
-          else {
-            g.chat("got it, forwarded :)");
-            g.toast("…did that feel right?");
-          }
-        }}
+        onClick={() => g.submitReport(person)}
       >
         Submit report
       </button>

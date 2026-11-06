@@ -3,26 +3,20 @@ import { useGame } from "../../engine/state/store";
 import { evidenceById } from "../../content/evidence";
 import { EvidenceReader } from "../AppRouter";
 import Scene from "../../engine/procedural/Scene";
+import { isRevealed, Knowledge } from "../../content/reveal";
+import {
+  CORK_COL,
+  CORK_MARGIN,
+  CORK_ROW,
+  CorkCard,
+  corkPhoto,
+  corkStrings,
+  visibleCorkCards,
+} from "../../content/corkboard";
 export default function Corkboard() {
   const g = useGame(),
     [zoom, setZoom] = useState(1),
     [selected, setSelected] = useState("");
-  const cards = [
-    [
-      "Lantern Night",
-      "Oct 17, 2009. Wharf Row. A girl. A bike. A man in the water.",
-    ],
-    ["bike found", "Wharf Row jetty. 10/18/09. Nobody saw her leave."],
-    ["Eli Voss", "The town’s answer. Where is the original witness statement?"],
-    ["Voss_jail_log.pdf", "Officer name redacted. Why?"],
-    ["Mrs. Brandt", "who pays for Mrs. Brandt’s care home??"],
-    ["session notes key", "where the bike was + the year"],
-    ["Tomás Reyes", "Union organizer. Not “the other body.” A person."],
-    [
-      "Talk to Tess",
-      "Ask again. Ask gently. Don’t make her a witness before she’s ready.",
-    ],
-  ];
   return (
     <div className="corkboard-app">
       <div className="app-toolbar">
@@ -40,41 +34,70 @@ export default function Corkboard() {
         </>
       ) : (
         <div className="cork-viewport">
-          <div
-            className="cork-surface"
-            style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}
-          >
-            <svg className="strings" viewBox="0 0 900 640">
-              <path
-                d="M110 80L380 100L640 80L420 340L150 310L120 80M420 340L720 350L660 80M150 310L280 550L720 350"
-                stroke="#aa495f"
-                fill="none"
-                strokeWidth="2"
-              />
-            </svg>
-            {cards.map(([title, body], i) => (
-              <button
-                className="cork-card"
-                key={title}
-                style={{
-                  left: 35 + (i % 3) * 275,
-                  top: 35 + Math.floor(i / 3) * 200,
-                  rotate: `${i % 2 ? 3 : -3}deg`,
-                }}
-                onClick={() => {
-                  if (i === 3 && g.chapter >= 4) setSelected("E_JAIL_REDACTED");
-                  else g.toast(body);
-                }}
-              >
-                <i className="pin-head" />
-                <h3>{title}</h3>
-                <p>{body}</p>
-              </button>
-            ))}
-            <div className="board-photo">
-              <Scene scene="jetty" seed="research" width={160} />
-            </div>
-          </div>
+          <CorkSurface
+            knowledge={g}
+            zoom={zoom}
+            onCard={(card) => {
+              if (card.opens) setSelected(card.opens);
+              else g.toast(card.body);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+const centre = (c: CorkCard) => [
+  CORK_MARGIN + c.col * CORK_COL + 115,
+  CORK_MARGIN + c.row * CORK_ROW + 72,
+];
+export function CorkSurface({
+  knowledge,
+  zoom = 1,
+  onCard,
+}: {
+  knowledge: Knowledge;
+  zoom?: number;
+  onCard?: (card: CorkCard) => void;
+}) {
+  const cards = visibleCorkCards(knowledge),
+    byId = Object.fromEntries(cards.map((c) => [c.id, c]));
+  const path = corkStrings
+    .filter(([a, b]) => byId[a] && byId[b])
+    .map(([a, b]) => {
+      const [x1, y1] = centre(byId[a]),
+        [x2, y2] = centre(byId[b]);
+      return `M${x1} ${y1}L${x2} ${y2}`;
+    })
+    .join("");
+  return (
+    <div
+      className="cork-surface"
+      style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}
+    >
+      <svg className="strings" viewBox="0 0 1130 660">
+        <path d={path} stroke="#aa495f" fill="none" strokeWidth="2" />
+      </svg>
+      {cards.map((card, i) => (
+        <button
+          className="cork-card"
+          key={card.id}
+          data-card={card.id}
+          style={{
+            left: CORK_MARGIN + card.col * CORK_COL,
+            top: CORK_MARGIN + card.row * CORK_ROW,
+            rotate: `${i % 2 ? 3 : -3}deg`,
+          }}
+          onClick={() => onCard?.(card)}
+        >
+          <i className="pin-head" />
+          <h3>{card.title}</h3>
+          <p>{card.body}</p>
+        </button>
+      ))}
+      {isRevealed(corkPhoto.when, knowledge) && (
+        <div className="board-photo">
+          <Scene scene="jetty" seed="research" width={160} />
         </div>
       )}
     </div>

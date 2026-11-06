@@ -441,7 +441,7 @@ export default function App() {
             <div className="boot-progress" />
             <div className="onboarding-quote">
               “Everyone deserves a gentle goodbye. Even their data.”
-              <small>Daniel Kessler · Founder, Afterword</small>
+              <small>Afterword · Executor onboarding</small>
             </div>
             <div className="login-tile">
               <span>WC</span>

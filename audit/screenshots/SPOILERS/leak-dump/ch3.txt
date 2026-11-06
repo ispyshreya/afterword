@@ -1,0 +1,175 @@
+### E_TAPE_411 | Waveline | Downloads | callie_lanternnight.wav | 2009-10-17
+00:00 [Wind. A band plays near the water. Lanterns knock against the pier.]
+02:17 [Footsteps. Someone says the boats are late.]
+04:11 [a girl laughs, close to the mic]
+04:15 [A bicycle bell. The band continues.]
+06:30 [Tape ends.]
+
+
+### E_MEDDROP_DEVICE | MedDrop | Orders | Order #MD-55120 · metadata | 2025-12-27T02:40:00
+Placed from: Bramble OS Desktop (WREN-MBP), Dec 27, 2025, 2:40 AM.
+Authentication: saved browser session.
+Patient consultation: no live call.
+Delivered Dec 29.
+{"Placed from":"Bramble OS Desktop (WREN-MBP)"}
+
+### E_LANTERN_EMAIL | Postbox | Archive | a tape from 2009 | 2025-10-03T22:22:00
+From: lantern_keeper
+Oct 3, 2025 · 10:22 PM
+
+I was there in 2009. I've had this for years and never knew who to give it to. Listen to this. You'll need the lossless player, the file's too big for normal ones. Please don't say my name on the show. — a friend of Port Ellery
+
+Attachment: callie_lanternnight.wav
+Installer: LosslessPlayer_setup.exe
+
+
+### E_PORT_ELLERY_IP | Postbox | Archive | lantern_keeper · Received headers | 2025-10-03T22:22:00
+Received from 66.212.14.87 (Port Ellery, ME, US).
+Subject: a tape from 2009
+Oct 3, 2025 · 10:22 PM
+Authentication: failed
+Client: Afterglow Dispatch
+{"Received from":"66.212.14.87 (Port Ellery, ME, US)"}
+
+### E_OWEN_EMAILS | Postbox | Inbox | Leave my sister alone | 2025-10-11
+From: Owen Brandt
+You keep calling the station. I asked you once already. Leave my sister in the ground where she belongs.
+
+I have to live here. You get to go home.
+
+
+### E_TEXT_TESS_1251 | Relay | Tess | Wren → Tess · Feb 7 | 2026-02-07T00:51:00
+WREN: can you come over. i think someone's been in my laptop. not paranoid this time.
+
+12:51 AM · Delivered. Never read-receipted.
+
+
+### E_HR_ZERO_130 | Pulse | Heart rate | Pulse · Feb 7 | 2026-02-07T01:30:00
+01:20 AM 72 bpm
+01:24 AM 64 bpm
+01:27 AM 43 bpm
+01:29 AM 21 bpm
+01:30 AM 0 bpm
+01:31 AM 0 bpm
+
+No further heart-rate samples. Device remained connected.
+
+
+### E_AFTERGLOW_PROC | Processes | Processes | afterglow_svc | 2025-10-03T22:31:00
+afterglow_svc
+PID: 4112
+User: SYSTEM
+CPU: 0.3%
+Started Oct 3, 2025 · 10:31 PM
+Permissions: camera, microphone, keyboard, files, network
+Administrator: Trust & Safety
+Description: Afterword intake agent
+
+
+### E_AFTERGLOW_NET | Processes | Network | afterglow_svc · Network | 2026-02-07
+Process: afterglow_svc
+Remote host: sync.afterglow-cdn.net:443
+Protocol: TLS
+Connection: ESTABLISHED
+Last command: intake_batch_delete
+Excluded paths: Mail/Drafts
+
+
+### E_HEARTH_UNLOCK_112 | Hearth Home | Front Door | Front Door · 01:12 AM | 2026-02-07T01:12:00
+Feb 7 01:12 AM Unlocked — Desktop App (WREN-MBP).
+
+
+### E_LIGHTS_113 | Hearth Home | Lights | Living Room Lights | 2026-02-07T01:13:00
+Feb 7 01:13 AM On — Switch.
+Brightness: 80%
+No scheduled routine.
+
+
+### E_TESS_CODE_214 | Hearth Home | Front Door | Front Door · 02:14 AM | 2026-02-07T02:14:00
+Feb 7 02:14 AM Unlocked — Keypad (Tess).
+Feb 7 02:31 AM Locked — Manual.
+
+
+### lossless | My Files | Downloads | LosslessPlayer_setup.exe | 2025-10-03T22:22:00
+LOSSLESS PLAYER INSTALLER
+Publisher: Unknown
+Downloaded Oct 3, 2025, 10:22 PM
+Install log: elevated service requested at 10:31 PM. Service name: afterglow_svc.
+
+Afterword prevents execution of programs recovered from source devices. The installation record can be read safely.
+
+
+### note_16 | Notes | Wren’s notes | The rules of being scared | 2025-08-18
+First: eat something. Second: call somebody. Third: write down what happened without deciding what it means.
+
+A webcam light is a light. A process is a process. If there is a pattern, it will still be a pattern tomorrow.
+
+I wish I was better at following my own advice.
+
+
+### note_17 | Notes | Wren’s notes | Things to do when this season is over | 2025-09-19
+Take Mom to the coast. Make the chickpeas. Sleep somewhere without a blinking charger.
+
+Help Tess move the green chair she insists is vintage and I insist is mold.
+
+Go on a date and do not interview the person.
+
+Adopt another cat, maybe. Not a replacement. Just another cat.
+
+
+### note_18 | Notes | Wren’s notes | Lanterns | 2025-10-20
+Lantern Night isn’t just a spooky name. Every Oct 17 since 1902, people float lanterns off Wharf Row.
+
+Listen to the old union tape before the memorial material. Tomás was a person while he was alive. Don’t let his death be the first thing the listener knows.
+
+He gave the kids little flashlights at the strike. Need to find someone who remembers that.
+
+
+### note_19 | Notes | Wren’s notes | A very normal date | 2025-11-21
+He said “I don’t really listen to women’s podcasts” and then asked for the Wi-Fi password.
+
+Tess says at least I got a story out of it. I would prefer to get a second date out of a date, but fine.
+
+Sam wants a rating system. Refused on ethical grounds. Privately: two out of five wet socks.
+
+
+### note_20 | Notes | Wren’s notes | Gratitude: winter | 2025-12-22
+The little sound the radiator makes after it finally works. A text from Mom with no question mark. Tess laughing hard enough that she can’t finish the sentence.
+
+Nobody is required to turn surviving into an inspirational story. But I get to be proud. I do.
+
+Still here. Still making the coffee.
+
+
+### note_21 | Notes | Wren’s notes | Archive naming rules | 2025-06-23
+Use dates first. Use the name someone gave you, not the name an old newspaper gave them. Keep original filenames on source recordings.
+
+If there’s an edited version, keep the original somewhere offline. It is embarrassing that I need to tell myself this.
+
+Jules: please stop naming things FINAL_final_actuallyfinal.wav.
+
+
+### note_22 | Notes | Wren’s notes | For Jules | 2025-07-24
+Your mix is good. Stop apologizing before you play it.
+
+You can cut forty seconds from the opening without losing any meaning. The silence after the question stays. The silence is the point.
+
+Invoice all the hours, not just the ones you think were efficient. We pay for work, not for looking effortless.
+
+
+### note_23 | Notes | Wren’s notes | Day count | 2025-08-25
+People keep asking if it gets easier. Some bits do. Some days are just days.
+
+I put a heart beside each row because a number looked too much like a grade. It’s not a grade. You don’t fail a life.
+
+If I have a bad day I can still write down that I made it through the day.
+
+
+### note_24 | Notes | Wren’s notes | Ep 9 — promise | 2025-09-26
+The Lantern. Not “the missing girl.” Not “the cold case.” The Lantern.
+
+Someone should get to tell her own story at least once.
+
+I told her she could stop any time. I meant it. I need to keep meaning it if she changes her mind.
+
+Ask Owen to listen first. Before the station. Before the town. Before anyone gets to say what it means.

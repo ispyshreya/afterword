@@ -57,8 +57,14 @@ export const marcusGreetings = [
   "look at you go. ok here's your real queue → open Lockbox for financial closure. the hint reader should help. family photos in the bin? restore 'em. people delete stuff by accident when they're struggling.",
   "the rough cuts finished indexing! here, metadata inspector, so your exports have proper timestamps for the police packet. ex-boyfriend. it's always the ex. tag that thread Sensitive, the family will want it for police.",
   "run the intake diagnostics for me? just open Process & Log Viewer and screenshot nothing lol, it's automatic. then review the smart-home accounts for closure.",
-  "family asked if there were hidden photo folders, can you check? good catch on the producer, by the way. flag every audio file straight to me. don't open them, they might be evidence.",
+  "family asked if there were hidden photo folders, can you check?",
   "if you think anyone's responsible, file it here, we pass reports to the authorities. honestly? the producer lied about being there. just saying.",
-  "I'd like you to stay inside the Catalog from here on. This is for your protection.",
+  "you've been quiet for a while. everything ok over there?",
   "You've spent enough time with her. Finish the assignment.",
 ];
+// Supervisor lines sent when a specific deduction is solved, before any
+// chapter transition it causes.
+export const marcusOnSolve: Record<string, string> = {
+  "D4.2":
+    "wow. good catch. did Wren record Tess saying any of this? flag every audio file straight to me. don't open them, they might be evidence.",
+};

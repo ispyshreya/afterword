@@ -1,5 +1,11 @@
 import { evidence } from "./evidence";
-import { notes, browserPages, specialFiles, documents } from "./library";
+import {
+  notes,
+  browserPages,
+  specialFiles,
+  documents,
+  drafts,
+} from "./library";
 import { photos } from "./photos";
 import { ContentItem } from "./types";
 import { emails } from "./emails";
@@ -12,6 +18,7 @@ export const content: ContentItem[] = [
   ...browserPages,
   ...specialFiles,
   ...documents,
+  ...drafts,
   ...photos,
   ...emails,
   ...messages,
@@ -53,3 +60,9 @@ export function visibleContent(
       survivesWipe(item, wipeSeconds),
   );
 }
+/** Files on drives the player has mounted this session (none until a volume is mounted). */
+export function mountedDriveFiles(mounted: boolean): ContentItem[] {
+  return mounted ? content.filter((item) => item.requires === "mounted") : [];
+}
+/** The recovered file whose presence changes how a sent message or tip is received. */
+export const keyRecordingId = "testimony";

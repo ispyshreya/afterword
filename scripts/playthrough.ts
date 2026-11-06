@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deductions } from "../src/content/deductions";
 import { evidenceById } from "../src/content/evidence";
+import { contentById, keyRecordingId } from "../src/content";
 let page: Page, app: ElectronApplication;
 const errors: string[] = [];
 const target = process.env.AFTERWORD_ENDING || "C";
@@ -177,6 +178,14 @@ async function pin(id: string) {
   });
   await reader.locator(".pin-button").click();
 }
+async function attach(title: string) {
+  await page.getByRole("button", { name: "Attach…", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Attach files" })
+    .getByLabel(title, { exact: true })
+    .check();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+}
 async function solve(id: string) {
   const d = deductions.find((d) => d.id === id)!;
   await openApp("Notebook");
@@ -262,7 +271,7 @@ async function finishRoute() {
       await page
         .getByRole("textbox", { name: "Cached website address" })
         .press("Enter");
-      await page.getByLabel("dossier.pdf", { exact: true }).check();
+      await attach(contentById.dossier.title);
       await page
         .getByRole("button", { name: "Submit to the newsroom →", exact: true })
         .click();
@@ -273,22 +282,21 @@ async function finishRoute() {
         .getByRole("button", { name: "Drafts", exact: true })
         .click();
       await page
-        .getByRole("button", { name: "Send to Owen →", exact: true })
+        .locator(".item")
+        .filter({
+          has: page
+            .locator("strong")
+            .getByText(evidenceById.E_OWEN_DRAFT.title, { exact: true }),
+        })
         .click();
+      await page.getByRole("button", { name: "Send", exact: true }).click();
       await page
         .getByText("he needs to hear her. attach the recording.", {
           exact: true,
         })
         .waitFor();
-      await page
-        .getByRole("button", {
-          name: "Attach → T: / callie_testimony.wav",
-          exact: true,
-        })
-        .click();
-      await page
-        .getByRole("button", { name: "Send to Owen →", exact: true })
-        .click();
+      await attach(contentById[keyRecordingId].title);
+      await page.getByRole("button", { name: "Send", exact: true }).click();
     }
   }
   await page.waitForFunction(async (id) => {

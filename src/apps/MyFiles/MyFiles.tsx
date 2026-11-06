@@ -17,18 +17,6 @@ export default function MyFiles({
     [query, setQuery] = useState(""),
     [details, setDetails] = useState(false),
     [selected, setSelected] = useState<ContentItem | null>(null);
-  const folders = [
-    "Home",
-    "Desktop",
-    "Documents",
-    "LOW TIDE",
-    "recovery",
-    "Pictures",
-    "Downloads",
-    "Afterword_Intake",
-    ...(g.flags.includes("showHidden") ? ["Hidden"] : []),
-    ...(g.mounted ? ["T:"] : []),
-  ];
   const relevant = content.filter(
     (i) =>
       ["My Files", "Notes", "Tally", "Waveline", "Snapshots"].includes(i.app) &&
@@ -39,6 +27,20 @@ export default function MyFiles({
       (i.id !== "listener" || g.flags.includes("listenerAppeared")) &&
       (!i.id.startsWith("episode") || g.flags.includes("recovered")),
   );
+  // Folders that only exist once something is in them.
+  const occupied = (f: string) => relevant.some((i) => i.folder === f);
+  const folders = [
+    "Home",
+    "Desktop",
+    "Documents",
+    "LOW TIDE",
+    "recovery",
+    "Pictures",
+    "Downloads",
+    ...(occupied("Afterword_Intake") ? ["Afterword_Intake"] : []),
+    ...(g.flags.includes("showHidden") ? ["Hidden"] : []),
+    ...(g.mounted ? ["T:"] : []),
+  ];
   const binItems = visibleContent(
     "Recycle Bin",
     g.chapter,
