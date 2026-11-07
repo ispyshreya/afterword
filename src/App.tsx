@@ -20,6 +20,7 @@ import { endings, EndingId } from "./content/endings";
 import ExecutorConsole from "./console/ExecutorConsole";
 import AppRouter, { preloadApps } from "./apps/AppRouter";
 import Settings from "./apps/Settings/Settings";
+import About, { useAppVersion } from "./apps/About/About";
 import {
   activeSearchSelector,
   isEditable,
@@ -57,6 +58,7 @@ export default function App() {
     // What to do once the boot sequence hands over to the desktop.
     [afterBoot, setAfterBoot] = useState<{ run: () => void } | null>(null),
     [entering, setEntering] = useState(false);
+  const version = useAppVersion();
   const g = useGame(),
     wm = useWindows();
   const open: OpenApp = (app, id = app, title = app, origin) => {
@@ -353,8 +355,11 @@ export default function App() {
                 >
                   Chapter Select
                 </button>
+                <button className="wide" onClick={() => setScreen("about")}>
+                  About &amp; credits
+                </button>
               </div>
-              <small>EXEC-0419 · OFFLINE WORKSPACE · v1.0.0</small>
+              <small>EXEC-0419 · OFFLINE WORKSPACE · v{version}</small>
               <button className="bare" onClick={() => g.requestQuit(true)}>
                 Quit
               </button>
@@ -403,6 +408,14 @@ export default function App() {
               ← Contractor portal
             </button>
             <Settings />
+          </div>
+        )}
+        {screen === "about" && (
+          <div className="full-card menu-page about-page">
+            <button onClick={() => setScreen("menu")}>
+              ← Contractor portal
+            </button>
+            <About version={version} />
           </div>
         )}
         {["gallery", "chapters", "load"].includes(screen) && (

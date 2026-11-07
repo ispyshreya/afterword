@@ -4388,3 +4388,62 @@ button.bin-group-header.selected {
 .sound-test-stop {
   margin-top: 8px;
 }
+
+/* --- Session 11: About & credits, error log --- */
+.portal-links button.wide {
+  grid-column: 1 / -1;
+}
+.about-page {
+  align-items: center;
+}
+.about-page > button {
+  align-self: flex-start;
+}
+.about {
+  width: min(560px, 100%);
+  background: #fffaf5f2;
+  border-radius: 17px;
+  box-shadow: 0 8px 35px #6b4e7a25;
+  padding: 28px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.about h1 {
+  font-size: 40px;
+  margin: 0;
+}
+.about h1 span {
+  color: var(--plum);
+}
+.about h2 {
+  font-size: 14px;
+  margin: 14px 0 2px;
+}
+.about p {
+  margin: 0;
+  line-height: 1.5;
+}
+.about small {
+  color: var(--plum);
+  font-size: 11px;
+}
+.about-version {
+  font-family: "Silkscreen";
+  font-size: 9px;
+  color: var(--plum);
+}
+.about-thanks {
+  margin-top: 16px !important;
+  font-family: "Caveat";
+  font-size: 22px;
+}
+.setting-note {
+  font-size: 12px;
+  margin: 2px 0 6px;
+}
+.setting-status {
+  font-size: 12px;
+  color: var(--plum);
+}

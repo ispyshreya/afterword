@@ -1,6 +1,46 @@
 import { useGame, defaultSettings } from "../../engine/state/store";
 import { readSaves } from "../../engine/state/saves";
+import { useState } from "react";
 import SoundTest from "./SoundTest";
+
+/** Copies the local error log; says what happened in words, not a toast. */
+function CrashLog() {
+  const [status, setStatus] = useState("");
+  const bridge = window.afterword;
+  return (
+    <>
+      <h3>Error log</h3>
+      <p className="setting-note">
+        If something goes wrong, the game writes a short error log on this
+        computer. It is never sent anywhere. Copy it if you want to share it
+        with whoever is helping you.
+      </p>
+      <div className="row">
+        <button
+          disabled={!bridge?.copyLog}
+          onClick={() => {
+            void bridge
+              ?.copyLog()
+              .then(({ length }) =>
+                setStatus(
+                  length
+                    ? "Copied the error log to the clipboard."
+                    : "No errors have been logged, so there was nothing to copy.",
+                ),
+              )
+              .catch(() => setStatus("The error log could not be read."));
+          }}
+        >
+          Copy log
+        </button>
+        <small className="setting-status" role="status" aria-live="polite">
+          {status}
+        </small>
+      </div>
+    </>
+  );
+}
+
 export default function Settings() {
   const g = useGame();
   return (
@@ -92,6 +132,8 @@ export default function Settings() {
           </button>
         </div>
       ))}
+      <CrashLog />
+      <h3>Defaults</h3>
       <button
         onClick={() => {
           // Resetting preferences does not make the boot unskippable again.

@@ -1,6 +1,7 @@
 import { Component, ErrorInfo, ReactNode } from "react";
 import { PixelSprite } from "../sprites/PixelSprite";
 import { useGame } from "../state/store";
+import { reportError } from "./crashReport";
 
 type State = { error: Error | null };
 
@@ -22,6 +23,7 @@ export class WindowBoundary extends Component<
       error,
       info.componentStack,
     );
+    reportError(`window: ${this.props.app}`, error, info.componentStack ?? "");
   }
   render() {
     if (!this.state.error) return this.props.children;
@@ -58,6 +60,7 @@ export class AppBoundary extends Component<
   }
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("[game] interface error", error, info.componentStack);
+    reportError("interface", error, info.componentStack ?? "");
     const g = useGame.getState();
     if (g.started && !g.completedWith) void g.save("autosave").catch(() => {});
   }

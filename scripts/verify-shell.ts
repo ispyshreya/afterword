@@ -1,7 +1,7 @@
 // Live check of the game shell in the built Electron app: navigation lock,
 // external file drops, shortcuts outside the desktop, Esc while typing,
 // Ctrl+F, Chapter Select confirmation and save isolation, gallery replay,
-// and the New assignment confirmation. Run after `npm run build`:
+// the New assignment confirmation, the error log and About & credits. Run after `npm run build`:
 //   npm run test:shell
 // Prints only component names and pass/fail lines.
 import {
@@ -102,6 +102,41 @@ async function run() {
     "portal Settings is a page, not a window",
     (await page.locator(".settings-page").count()) === 1 &&
       (await page.locator(".os-window").count()) === 0,
+  );
+  // Local-only error log: an entry lands in userData/logs and Copy log
+  // puts it on the clipboard.
+  await page.evaluate(() =>
+    window.afterword!.logError({
+      source: "shell check",
+      message: "deliberate test entry",
+    }),
+  );
+  await page.getByRole("button", { name: "Copy log", exact: true }).click();
+  await page.getByText("Copied the error log to the clipboard.").waitFor();
+  const clip = await app.evaluate(({ clipboard }) => clipboard.readText());
+  const logged = await readFile(join(profile, "logs", "afterword.log"), "utf8")
+    .catch(() => "");
+  check(
+    "error log is written under userData/logs and copied by Copy log",
+    logged.includes("deliberate test entry") &&
+      clip.includes("deliberate test entry"),
+  );
+  await app.evaluate(({ clipboard }) => clipboard.clear());
+  await page
+    .getByRole("button", { name: "← Contractor portal", exact: true })
+    .click();
+
+  // About & credits shows the release version.
+  const pkg = JSON.parse(await readFile("package.json", "utf8"));
+  check(
+    "portal footer shows the release version",
+    (await page.getByText(`v${pkg.version}`, { exact: false }).count()) > 0,
+  );
+  await page.getByRole("button", { name: "About & credits", exact: true }).click();
+  check(
+    "About & credits shows the release version",
+    (await page.getByText(`Version ${pkg.version}`, { exact: false }).count()) ===
+      1,
   );
   await page
     .getByRole("button", { name: "← Contractor portal", exact: true })

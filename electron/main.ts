@@ -1,8 +1,10 @@
-import { app, BrowserWindow, ipcMain, session } from "electron";
+import { app, BrowserWindow, clipboard, ipcMain, session } from "electron";
 import { join } from "node:path";
+import { homedir } from "node:os";
 import { mkdir, readFile, writeFile, rename, copyFile } from "node:fs/promises";
 import { decodeSave } from "../src/engine/state/saves";
 import { navigationRules } from "./navigation";
+import { createCrashLog } from "./crashLog";
 let win: BrowserWindow;
 let quitting = false;
 const saveQueues = new Map<string, Promise<unknown>>();
@@ -16,6 +18,30 @@ const rules = navigationRules({
 if (process.env.AFTERWORD_TEST_PROFILE)
   app.setPath("userData", process.env.AFTERWORD_TEST_PROFILE);
 const root = () => join(app.getPath("userData"), "saves");
+// Local-only error log in userData/logs (see crashLog.ts). Never sent anywhere.
+const crashLog = createCrashLog({
+  dir: () => join(app.getPath("userData"), "logs"),
+  version: app.getVersion(),
+  home: homedir(),
+});
+const logError = (source: string, error: unknown) =>
+  crashLog.write({
+    level: "error",
+    source,
+    message: error instanceof Error ? error.message : String(error),
+    stack: error instanceof Error ? error.stack : undefined,
+  });
+process.on("uncaughtException", (error) => void logError("main", error));
+process.on("unhandledRejection", (reason) =>
+  void logError("main (promise)", reason),
+);
+app.on("child-process-gone", (_, details) => {
+  if (details.reason !== "clean-exit")
+    void logError(
+      `process: ${details.type}`,
+      `${details.reason} (exit code ${details.exitCode})`,
+    );
+});
 const allowed = (key: unknown) =>
   typeof key === "string" &&
   /^(autosave|chapter5|select|select5|slot[1-3]|settings)$/.test(key);
@@ -69,6 +95,19 @@ app.whenReady().then(() => {
   win.setMenu(null);
   win.once("ready-to-show", () => win.show());
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.webContents.on("render-process-gone", (_, details) =>
+    void logError(
+      "renderer process",
+      `${details.reason} (exit code ${details.exitCode})`,
+    ),
+  );
+  win.on("unresponsive", () =>
+    void crashLog.write({
+      level: "warning",
+      source: "window",
+      message: "The game window stopped responding.",
+    }),
+  );
   // Only the game's own page may ever be shown. Dropped files, links and
   // redirects are refused.
   const guard = (event: { preventDefault: () => void }, url: string) => {
@@ -142,6 +181,16 @@ app.whenReady().then(() => {
   ipcMain.handle("fullscreen", (_, value: boolean) =>
     win.setFullScreen(!!value),
   );
+  ipcMain.handle("log-error", (_, entry: unknown) =>
+    crashLog.fromRenderer(entry),
+  );
+  // Copies every kept log to the clipboard (left alone when nothing was
+  // logged). Returns the number of characters copied.
+  ipcMain.handle("copy-log", async () => {
+    const text = await crashLog.read();
+    if (text) clipboard.writeText(text);
+    return { length: text.length };
+  });
   ipcMain.handle("version", () => ({
     version: app.getVersion(),
     debug: !app.isPackaged || process.argv.includes("--debug"),

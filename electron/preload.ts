@@ -5,4 +5,11 @@ contextBridge.exposeInMainWorld("afterword", {
   quit: () => ipcRenderer.invoke("quit"),
   setFullscreen: (value: boolean) => ipcRenderer.invoke("fullscreen", value),
   getVersion: () => ipcRenderer.invoke("version"),
+  logError: (entry: {
+    level?: "error" | "warning";
+    source: string;
+    message: string;
+    stack?: string;
+  }) => ipcRenderer.invoke("log-error", entry),
+  copyLog: () => ipcRenderer.invoke("copy-log"),
 });
