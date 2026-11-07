@@ -50,6 +50,7 @@ import {
 } from "../src/content/visibility";
 import { toolsForChapter } from "../src/engine/systems/tools";
 import { initialData, useGame } from "../src/engine/state/store";
+import { decodeSave } from "../src/engine/state/saves";
 
 describe("window geometry (AW-009, AW-010, AW-035)", () => {
   test("twelve windows of one app never open on the same corner", () => {
@@ -308,6 +309,23 @@ describe("restore in the store", () => {
     useGame.getState().restore([one.id]);
     expect(useGame.getState().restoredFiles).toEqual([one.id]);
     expect(useGame.getState().flags).not.toContain("recovered");
+  });
+  test("older saves load with an empty restore list and current saves preserve it", () => {
+    const { restoredFiles: _, ...older } = initialData();
+    expect(() => decodeSave(older)).not.toThrow();
+    expect(useGame.getState().load(older)).toBe(true);
+    expect(useGame.getState().restoredFiles).toEqual([]);
+    const current = { ...initialData(), restoredFiles: [deletedBatch[0].id] };
+    expect(useGame.getState().load(current)).toBe(true);
+    expect(useGame.getState().restoredFiles).toEqual(current.restoredFiles);
+  });
+  test("malformed restore lists are rejected without replacing current progress", () => {
+    const restoredFiles = [deletedBatch[0].id];
+    useGame.setState({ restoredFiles });
+    for (const invalid of [null, "invalid", {}, [1], ["valid", null]]) {
+      expect(useGame.getState().load({ ...initialData(), restoredFiles: invalid })).toBe(false);
+      expect(useGame.getState().restoredFiles).toEqual(restoredFiles);
+    }
   });
   test("Restore All restores the season", () => {
     useGame.getState().restore(deletedBatch.map((f) => f.id), true);

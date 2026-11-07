@@ -91,7 +91,7 @@ export function decodeSave(input: unknown): SaveShape {
           typeof data[key] === "object" &&
           !Array.isArray(data[key])),
     ) ||
-    !["chatChoices", "openBeats", "firedRules", "objectivesDone"].every(
+    !["chatChoices", "openBeats", "firedRules", "objectivesDone", "restoredFiles"].every(
       (key) =>
         data[key] === undefined ||
         (Array.isArray(data[key]) &&
