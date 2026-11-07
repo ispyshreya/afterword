@@ -1,0 +1,37 @@
+import type { Beat } from "./types";
+
+// Chapter 5 — Undertow. Marcus: still lowercase, fewer jokes, pushing.
+
+export const ch5: Beat[] = [
+  {
+    id: "ch5.greeting",
+    lines: [
+      "if you think anyone's responsible, file it here, we pass reports to the authorities. honestly? the producer lied about being there. just saying.",
+    ],
+    choices: [
+      {
+        id: "think",
+        label: "I'll think about it.",
+        flags: ["reportConsidered"],
+        reply: ["no pressure. trust your gut"],
+      },
+      {
+        id: "how",
+        label: "How do you know she lied?",
+        flags: ["askedHowHeKnew"],
+        reply: ["the door log. it's right there in Hearth Home."],
+      },
+      {
+        id: "notMyJob",
+        label: "Isn't that a job for the police?",
+        flags: ["deferredToPolice"],
+        reply: ["that's literally who we send it to. we're on the same side"],
+      },
+    ],
+    closes: { chapter: 6 },
+  },
+  {
+    id: "ch5.forwarded",
+    lines: ["got it, forwarded :)"],
+  },
+];

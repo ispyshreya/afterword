@@ -53,7 +53,7 @@ export function visibleContent(
   return source.filter(
     (item) =>
       item.app === app &&
-      item.chapter <= chapter &&
+      (item.chapter <= chapter || flags.includes(revealedFlag(item.id))) &&
       (!item.requires || (item.requires === "mounted" && mounted)) &&
       (!item.hidden || flags.includes("showHidden")) &&
       (item.id !== "E_AGEPROG" || flags.includes("showHidden")) &&
@@ -68,3 +68,16 @@ export function mountedDriveFiles(mounted: boolean): ContentItem[] {
 }
 /** The recovered file whose presence changes how a sent message or tip is received. */
 export const keyRecordingId = "testimony";
+
+/** Flag a `revealFile` rule action sets: the file shows before its chapter. */
+export const revealedFlag = (id: string) => "revealed:" + id;
+
+/** The app a tagged id belongs to: a file, or a message thread. */
+export function tagTargetApp(id: string): string | undefined {
+  return (
+    contentById[id]?.app ??
+    (content.some((i) => i.app === "Relay" && i.folder === id)
+      ? "Relay"
+      : undefined)
+  );
+}

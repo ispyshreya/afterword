@@ -59,6 +59,8 @@ export const endings: Record<
     ],
   },
 };
+/** Wren's voice when the message goes without the recording. */
+export const sendRefusal = "he needs to hear her. attach the recording.";
 export function chooseEnding(
   action: "timer" | "handover" | "press" | "owen",
   attached: boolean,

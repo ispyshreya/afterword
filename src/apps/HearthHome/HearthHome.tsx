@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { hearthItems, viewOf } from "../../content/visibility";
 import { ContentItem } from "../../content/types";
-import { audio } from "../../engine/audio/AudioEngine";
+import { frameArt } from "../../content/media";
+import { SCRUB_MINUTES, scrubMinute } from "../../content/smarthome";
 import Scene from "../../engine/procedural/Scene";
 import { EvidenceReader } from "../AppRouter";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
@@ -25,10 +26,26 @@ export default function HearthHome() {
   const openRow = (i: ContentItem) => {
     setSelected(i.id);
     g.openEvidence(i.id);
-    if (i.id === "E_HEARTH_UNLOCK_112") {
-      audio.sfx("door");
-      window.dispatchEvent(new CustomEvent("afterword-led"));
-    }
+  };
+  // Scrubbing across a logged moment on the night opens that entry.
+  const night = all.filter(
+    (i) => i.folder !== "Saved Frames" && scrubMinute(i.date) !== null,
+  );
+  const scrub = (to: number) => {
+    const lo = Math.min(time, to),
+      hi = Math.max(time, to);
+    const crossed = night
+      .filter((i) => {
+        const m = scrubMinute(i.date)!;
+        return m > lo && m <= hi;
+      })
+      .sort(
+        (a, b) =>
+          Math.abs(scrubMinute(a.date)! - to) -
+          Math.abs(scrubMinute(b.date)! - to),
+      );
+    setTime(to);
+    if (crossed[0]) openRow(crossed[0]);
   };
   return (
     <div className="hearth padded">
@@ -77,18 +94,9 @@ export default function HearthHome() {
           aria-label="Smart home timeline"
           type="range"
           min="0"
-          max="180"
+          max={SCRUB_MINUTES}
           value={time}
-          onChange={(e) => {
-            const t = Number(e.target.value);
-            setTime(t);
-            if (t === 72) {
-              audio.sfx("door");
-              g.flag("saw_unlock");
-              window.dispatchEvent(new CustomEvent("afterword-led"));
-              setSelected("E_HEARTH_UNLOCK_112");
-            }
-          }}
+          onChange={(e) => scrub(Number(e.target.value))}
         />
       </label>
       {current ? (
@@ -97,11 +105,11 @@ export default function HearthHome() {
           {current.folder === "Saved Frames" && (
             <div className="doorbell-frame">
               <Scene
-                scene={current.scene || "rain"}
-                seed={current.id === "E_DOORBELL_109" ? "doorbell" : current.id}
+                scene={frameArt(current).scene}
+                seed={frameArt(current).seed}
                 width={400}
               />
-              {current.id === "E_DOORBELL_109" && (
+              {frameArt(current).figure && (
                 <div className="hooded-figure">
                   <span className="watch-dial" />
                 </div>
@@ -136,8 +144,8 @@ export default function HearthHome() {
                   onClick={() => openRow(i)}
                 >
                   <Scene
-                    scene={i.scene || "rain"}
-                    seed={i.id === "E_DOORBELL_109" ? "doorbell" : i.id}
+                    scene={frameArt(i).scene}
+                    seed={frameArt(i).seed}
                     width={160}
                   />
                   <span>

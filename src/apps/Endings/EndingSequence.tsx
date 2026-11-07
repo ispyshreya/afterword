@@ -5,6 +5,8 @@ import { useGame } from "../../engine/state/store";
 import { PixelSprite } from "../../engine/sprites/PixelSprite";
 import Wallpaper from "../../engine/procedural/Wallpaper";
 import { audio } from "../../engine/audio/AudioEngine";
+import { endingChat } from "../../content/chat";
+import { TypingIndicator } from "../Chat/Chat";
 export default function EndingSequence({
   id,
   onDone,
@@ -24,7 +26,17 @@ export default function EndingSequence({
       good ? "finale" : id === "A" ? "led" : "news",
     ),
     [step, setStep] = useState(0),
-    [paused, setPaused] = useState(false);
+    [paused, setPaused] = useState(false),
+    // Good endings: his chat window is typing, then closes on its own.
+    [chatOpen, setChatOpen] = useState(good);
+  useEffect(() => {
+    if (phase !== "finale" || !chatOpen) return;
+    const timer = setTimeout(
+      () => setChatOpen(false),
+      g.settings.reduceMotion ? 0 : endingChat.finaleTypingMs,
+    );
+    return () => clearTimeout(timer);
+  }, [phase]);
   const cards = [
     ...endings[id].cards,
     ...(id === "A" && runFlags.includes("flaggedDevan")
@@ -91,6 +103,15 @@ export default function EndingSequence({
           </div>
           <p>Message delivered. Remote wipe stopped.</p>
         </div>
+        {good && (
+          <section
+            className={`finale-chat ${chatOpen ? "" : "closed"}`}
+            aria-hidden={!chatOpen}
+          >
+            <header>{endingChat.speaker.title}</header>
+            {chatOpen && <TypingIndicator name={endingChat.speaker.name} />}
+          </section>
+        )}
         <span className="finale-whisper">
           For one moment, nobody is typing.
         </span>
@@ -173,7 +194,12 @@ export default function EndingSequence({
           <p>Professor was the best boy.</p>
         </div>
       ) : phase === "marcus" ? (
-        <div className="last-chat">Marcus: “Smart. She’d have liked you.”</div>
+        <div className="last-chat">
+          <article className="chat-bubble">
+            <small>{endingChat.speaker.name}</small>
+            <p>{endingChat.lastWord}</p>
+          </article>
+        </div>
       ) : phase === "priya" ? (
         <div className="ending-text">
           From: unknown sender

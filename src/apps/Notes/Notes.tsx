@@ -25,7 +25,7 @@ export default function Notes({ open }: { open: (app: string) => void }) {
             {n.title}
           </button>
         ))}
-        {g.chapter >= 5 && !g.flags.includes("sessionDecrypted") && (
+        {g.gate("lockedSessionNote") && (
           <button onClick={() => setSelected("locked")}>
             ▣ Session notes — T (Nov 9)
           </button>

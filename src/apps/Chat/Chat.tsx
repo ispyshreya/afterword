@@ -1,16 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { ChatMessage, useGame } from "../../engine/state/store";
 import { chatItems, viewOf } from "../../content/visibility";
 import { canon } from "../../content/canon";
 import { ContentItem } from "../../content/types";
-import {
-  chatClock,
-  chatDeliveries,
-  chatPinId,
-  replyQuestionOpen,
-} from "../../content/pins";
+import { chatClock, chatPinId } from "../../content/pins";
+import { availableChoices, persona } from "../../content/chat";
 import { Portrait } from "../../engine/procedural/Scene";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+import { chatIdle, useChatPace } from "../../engine/systems/chatPacer";
 
 /** Every chat bubble is an ordinary item: right-click or drag to pin it. */
 export function chatItem(message: ChatMessage, index: number): ContentItem {
@@ -29,49 +26,51 @@ export function chatItem(message: ChatMessage, index: number): ContentItem {
 export function ChatBubble({
   message,
   index,
-  typing = false,
 }: {
   message: ChatMessage;
   index: number;
-  typing?: boolean;
 }) {
   const item = chatItem(message, index);
   return (
     <article
       className={`chat-bubble ${message.who === "You" ? "outgoing" : ""}`}
       data-chat={index}
-      draggable={!typing}
+      draggable
       onDragStart={(e) => startPinDrag(e, item)}
       onContextMenu={(e) => openContext(e, item)}
     >
       <small>
         {message.who} · {chatClock(message.at)}
       </small>
-      <p>{typing ? "● ● ●" : message.text}</p>
+      <p>{message.text}</p>
     </article>
+  );
+}
+
+/** Marcus is typing. */
+export function TypingIndicator({ name }: { name: string }) {
+  return (
+    <div className="chat-typing" role="status" aria-label={`${name} is typing`}>
+      <span />
+      <span />
+      <span />
+    </div>
   );
 }
 
 export default function Chat() {
   const g = useGame(),
-    bottom = useRef<HTMLDivElement>(null),
-    [typing, setTyping] = useState(false);
+    pace = useChatPace(),
+    bottom = useRef<HTMLDivElement>(null);
+  const who = persona(g.chapter);
+  const shown = Math.min(pace.shown, g.chatLog.length);
   useEffect(() => {
-    setTyping(true);
-    const timer = setTimeout(
-      () => {
-        setTyping(false);
-        bottom.current?.scrollIntoView({
-          behavior: g.settings.reduceMotion ? "auto" : "smooth",
-        });
-      },
-      Math.min(3500, Math.max(600, (g.chatLog.at(-1)?.text.length || 1) * 10)),
-    );
-    return () => clearTimeout(timer);
-  }, [g.chatLog.length]);
-  const askedHowLong = g.chatLog.some(
-    (m) => m.evidenceId === "E_MARCUS_WESTCOAST",
-  );
+    bottom.current?.scrollIntoView({
+      behavior: g.settings.reduceMotion ? "auto" : "smooth",
+    });
+  }, [shown, pace.typing]);
+  const idle = chatIdle(pace, g.chatLog.length);
+  const choices = idle ? availableChoices(g) : [];
   const [avatar] = chatItems(viewOf(g));
   return (
     <div className="chat-app">
@@ -85,97 +84,36 @@ export default function Chat() {
           onContextMenu={(e) => openContext(e, avatar)}
           onClick={(e) => openContext(e, avatar)}
         >
-          <Portrait
-            name={g.chapter >= 6 ? "MarcusAfter" : "Marcus"}
-            size={42}
-          />
+          <Portrait name={who.portrait} size={42} />
         </button>
         <div>
-          <h3>Marcus {g.chapter >= 7 ? "Dunleavy" : "Hale"}</h3>
-          <small>
-            Head of Trust & Safety ·{" "}
-            {g.chapter >= 6 ? "available" : "happy to help"}
-          </small>
+          <h3>{who.name}</h3>
+          <small>Head of Trust & Safety · {who.status}</small>
         </div>
       </header>
-      <div className="chat-messages">
-        {g.chatLog.map((m, i) => (
-          <ChatBubble
-            key={i}
-            message={m}
-            index={i}
-            typing={i === g.chatLog.length - 1 && typing}
-          />
-        ))}
+      <div className="chat-messages" aria-live="polite">
+        {g.chatLog
+          .slice(0, shown)
+          .map((m, i) =>
+            m.ghost ? null : <ChatBubble key={i} message={m} index={i} />,
+          )}
+        {pace.typing && <TypingIndicator name={who.name} />}
         <div ref={bottom} />
       </div>
       <div className="chat-replies">
-        {chatDeliveries
-          .filter(
-            (d) =>
-              d.reply &&
-              replyQuestionOpen(g.chapter) &&
-              g.chapter >= d.fromChapter &&
-              !g.chatLog.some((m) => m.evidenceId === d.evidenceId),
-          )
-          .map((d) => (
-            <button
-              key={d.evidenceId}
-              onClick={() => {
-                g.chat(d.reply!, "You");
-                g.sayEvidence(d.evidenceId);
-              }}
-            >
-              {d.reply}
-            </button>
-          ))}
-        {g.chapter < 5 && !g.flags.includes("askedAbout0388") && (
+        {choices.map(({ beat, choice }) => (
           <button
-            onClick={() => {
-              g.chat("What happened to EXEC-0388?", "You");
-              g.flag("askedAbout0388");
-              g.chat(
-                "Priya! great kid. got pulled onto a rush job. you're fresh eyes!",
-              );
-            }}
+            key={`${beat.id}.${choice.id}`}
+            onClick={() => g.choose(beat.id, choice.id)}
           >
-            What happened to EXEC-0388?
+            {choice.label}
           </button>
+        ))}
+        {idle && !choices.length && (
+          <small className="chat-idle">
+            {who.name.split(" ")[0]} is online.
+          </small>
         )}
-        {g.chapter === 3 && !g.flags.includes("askedInstallDate") && (
-          <button
-            onClick={() => {
-              g.flag("askedInstallDate");
-              g.chat(
-                "It was installed Oct 3. You got this laptop in March.",
-                "You",
-              );
-              setTimeout(() => g.chat("clock drift, probably."), 9000);
-            }}
-          >
-            The install date doesn’t fit.
-          </button>
-        )}
-        {g.chapter >= 5 && (
-          <button
-            onClick={() =>
-              g.chat(
-                g.chapter >= 6
-                  ? "I am still working."
-                  : "I’ll keep reviewing them myself.",
-                "You",
-              )
-            }
-          >
-            Keep working
-          </button>
-        )}
-        {g.chapter < 5 &&
-          askedHowLong &&
-          g.flags.includes("askedAbout0388") &&
-          !(g.chapter === 3 && !g.flags.includes("askedInstallDate")) && (
-            <small className="chat-idle">Marcus is online.</small>
-          )}
       </div>
     </div>
   );

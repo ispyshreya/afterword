@@ -4,6 +4,8 @@ import { visibleContent } from "../../content";
 import Scene from "../../engine/procedural/Scene";
 import { EvidenceReader } from "../AppRouter";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+import { photoArt } from "../../content/media";
+import { useSearchReport } from "../../engine/os/useSearchReport";
 export default function Snapshots() {
   const g = useGame(),
     [album, setAlbum] = useState("All"),
@@ -17,15 +19,7 @@ export default function Snapshots() {
         `${i.title} ${i.body}`.toLowerCase().includes(query.toLowerCase()),
     ),
     current = all.find((i) => i.id === selected);
-  const scene = (id: string, kind?: string) =>
-    kind ||
-    (/CHIP/.test(id)
-      ? "chip"
-      : /PHOTO/.test(id)
-        ? "portrait"
-        : /DOODLE/.test(id)
-          ? "doodle"
-          : "coffee");
+  useSearchReport("Snapshots", query);
   return (
     <div className="app-list-layout">
       <div className="app-toolbar">
@@ -79,11 +73,7 @@ export default function Snapshots() {
                 onDragStart={(e) => startPinDrag(e, current)}
                 onContextMenu={(e) => openContext(e, current)}
               >
-                <Scene
-                  scene={scene(current.id, current.scene)}
-                  seed={current.id === "E_TESS_PHOTO" ? "Tess" : current.id}
-                  width={400}
-                />
+                <Scene {...photoArt(current)} width={400} />
                 <p>{current.body}</p>
               </div>
               {info && (
@@ -122,11 +112,7 @@ export default function Snapshots() {
                       g.openEvidence(photo.id);
                     }}
                   >
-                    <Scene
-                      scene={scene(photo.id, photo.scene)}
-                      seed={photo.id === "E_TESS_PHOTO" ? "Tess" : photo.id}
-                      width={160}
-                    />
+                    <Scene {...photoArt(photo)} width={160} />
                     <span>{photo.body.slice(0, 58)}</span>
                   </button>
                   <footer>

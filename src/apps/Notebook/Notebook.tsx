@@ -1,4 +1,5 @@
 import { KeyboardEvent, useEffect, useRef, useState } from "react";
+import { notebookIntro } from "../../content/chapters";
 import { useGame } from "../../engine/state/store";
 import { deductions, pageRevealed } from "../../content/deductions";
 import {
@@ -61,26 +62,17 @@ export default function Notebook() {
 export function QuestionsTab() {
   const g = useGame();
   const pages = deductions.filter((d) => d.chapter === g.chapter);
+  const intro = notebookIntro(g.chapter);
   return (
     <div className="questions-layout">
       <div className="notebook-pages">
-        {g.chapter === 0 ? (
+        {intro ? (
           <>
-            <h2>First day.</h2>
-            <p>
-              Marcus says to catalog the Desktop, close Streamly, and keep five
-              photographs for Wren’s mother. The Console has the work queue.
-            </p>
-            <p className="handwriting">Ordinary things matter too.</p>
-          </>
-        ) : g.chapter === 7 ? (
-          <>
-            <h2>Four pieces. One more person.</h2>
-            <p>
-              Wren left a file on the Desktop. Her own words are the
-              instructions.
-            </p>
-            <p>Music. A photograph. Seven titles. A day count.</p>
+            <h2>{intro.title}</h2>
+            {intro.lines.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+            {intro.note && <p className="handwriting">{intro.note}</p>}
           </>
         ) : (
           pages.map((d, i) =>
@@ -104,7 +96,7 @@ export function QuestionsTab() {
           </p>
         ))}
       </div>
-      {g.chapter > 0 && g.chapter < 7 && <CardTray />}
+      {pages.length > 0 && <CardTray />}
     </div>
   );
 }

@@ -1,0 +1,68 @@
+import { chapterRules, ObjectiveDef } from "../rules";
+import { HI_VIDEO_SECONDS } from "../media";
+
+// Chapter 7 — "TIDEPOOL".
+
+export const tasks: ObjectiveDef[] = [
+  { id: "ch7.submit", text: "Submit recovered materials to Trust & Safety" },
+];
+
+export const notebookIntro = {
+  title: "Four pieces. One more person.",
+  lines: [
+    "Wren left a file on the Desktop. Her own words are the instructions.",
+    "Music. A photograph. Seven titles. A day count.",
+  ],
+};
+
+/** Seconds after mounting before the wipe starts on its own. */
+export const WIPE_AFTER_MOUNT_SECONDS = 180;
+
+export const rules = chapterRules(7, [
+  {
+    id: "ch7.greeting",
+    when: { event: "chapterStarted" },
+    do: [{ ledBlink: 1 }, { chat: "ch7.greeting" }],
+  },
+  {
+    // Twenty seconds in, a new file arrives on the Desktop.
+    id: "ch7.listener",
+    when: { event: "timeInChapter", atLeast: 20 },
+    if: { notFlag: "listenerAppeared" },
+    do: [
+      { setFlag: "listenerAppeared" },
+      { revealFile: "listener" },
+      { playSetPiece: "newFile" },
+      { toast: "A new file appeared on the Desktop." },
+    ],
+  },
+  {
+    id: "ch7.wipeTimer",
+    when: { event: "timeInChapter" },
+    if: { mountedFor: WIPE_AFTER_MOUNT_SECONDS },
+    do: [{ startWipe: true }],
+  },
+  {
+    // The wipe also starts when Wren's video ends.
+    id: "ch7.videoEnded",
+    when: { event: "playback", id: "hi", atLeast: HI_VIDEO_SECONDS },
+    if: { mounted: true },
+    do: [{ startWipe: true }],
+  },
+  {
+    id: "ch7.wipeStarted",
+    when: { event: "wipeStarted" },
+    do: [{ chat: "ch7.wipe" }],
+  },
+  {
+    id: "ch7.tipAttached",
+    when: { event: "finishAttempt", id: "press", value: "attached" },
+    do: [{ setFlag: "pressTestimony" }],
+  },
+  {
+    id: "ch7.thisDevice",
+    when: { event: "appOpened", id: "This Device" },
+    if: { notFlag: "thisDeviceFound" },
+    do: [{ setFlag: "thisDeviceFound" }],
+  },
+]);

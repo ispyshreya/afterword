@@ -1,39 +1,82 @@
 import { addDays } from "./dates";
 import { ContentItem } from "./types";
 import { canon } from "./canon";
+/**
+ * The front door's lock history: the one source for Hearth Home's Front Door
+ * log. Entries with an `evidenceId` are shown through that evidence item.
+ */
 export type LockEvent = {
+  id: string;
   date: string;
   action: "Locked" | "Unlocked";
   method: string;
+  detail: string;
   evidenceId?: string;
 };
+const keypad = "Device: front door keypad · Battery 81%";
+const routineDays = Array.from({ length: 13 }, (_, i) =>
+  addDays("2026-01-24", i),
+);
 export const lockEvents: LockEvent[] = [
-  ...Array.from({ length: 14 }, (_, i) => {
-    return {
-      date: addDays("2026-01-24", i) + "T18:15:00",
-      action: "Locked" as const,
+  ...routineDays.flatMap((day, i): LockEvent[] => [
+    {
+      id: `hearth_out_${day}`,
+      date: `${day}T${["18:15", "12:40", "09:05"][i % 3]}:00`,
+      action: "Locked",
       method: "Keypad (Wren)",
-    };
-  }),
-  { date: canon.dates.wrenLock, action: "Locked", method: "Keypad (Wren)" },
+      detail: keypad,
+    },
+    {
+      id: `hearth_in_${day}`,
+      date: `${day}T${["21:20", "14:02", "10:48"][i % 3]}:00`,
+      action: "Unlocked",
+      method: "Keypad (Wren)",
+      detail: keypad,
+    },
+  ]),
   {
+    id: "hearth_wren_lock",
+    date: canon.dates.wrenLock,
+    action: "Locked",
+    method: "Keypad (Wren)",
+    detail: "Device: front door keypad · Battery 80%",
+  },
+  {
+    id: "hearth_unlock_112",
     date: canon.dates.unlock,
     action: "Unlocked",
     method: "Desktop App (WREN-MBP)",
+    detail: "",
     evidenceId: "E_HEARTH_UNLOCK_112",
   },
-  { date: canon.dates.manualLock, action: "Locked", method: "Manual" },
   {
+    id: "hearth_manual_141",
+    date: canon.dates.manualLock,
+    action: "Locked",
+    method: "Manual",
+    detail: "Thumb-turn from inside.",
+  },
+  {
+    id: "hearth_tess_214",
     date: canon.dates.tessArrival,
     action: "Unlocked",
     method: "Keypad (Tess)",
+    detail: "",
     evidenceId: "E_TESS_CODE_214",
   },
-  { date: canon.dates.tessDeparture, action: "Locked", method: "Manual" },
   {
+    id: "hearth_manual_231",
+    date: canon.dates.tessDeparture,
+    action: "Locked",
+    method: "Manual",
+    detail: "Thumb-turn from inside.",
+  },
+  {
+    id: "hearth_landlord",
     date: canon.dates.discovery,
     action: "Unlocked",
     method: "Master Key (Landlord)",
+    detail: "Mechanical override. No keypad code entered.",
   },
 ];
 export const doorbellFrames = [
@@ -83,56 +126,18 @@ function logItem(
     body: `${monthDay(date)} ${hhmm(date)} ${line}.\n${detail}`,
   };
 }
-const routineDays = Array.from({ length: 13 }, (_, i) => {
-  const day = String(24 + i > 31 ? 24 + i - 31 : 24 + i).padStart(2, "0"),
-    month = 24 + i > 31 ? "02" : "01";
-  return `2026-${month}-${day}`;
-});
 export const hearthLog: ContentItem[] = [
-  ...routineDays.flatMap((day, i) => [
-    logItem(
-      `hearth_out_${day}`,
-      "Front Door",
-      `${day}T${i % 3 === 0 ? "18:15" : i % 3 === 1 ? "12:40" : "09:05"}:00`,
-      "Locked — Keypad (Wren)",
-      "Device: front door keypad · Battery 81%",
+  ...lockEvents
+    .filter((e) => !e.evidenceId)
+    .map((e) =>
+      logItem(
+        e.id,
+        "Front Door",
+        e.date,
+        `${e.action} — ${e.method}`,
+        e.detail,
+      ),
     ),
-    logItem(
-      `hearth_in_${day}`,
-      "Front Door",
-      `${day}T${i % 3 === 0 ? "21:20" : i % 3 === 1 ? "14:02" : "10:48"}:00`,
-      "Unlocked — Keypad (Wren)",
-      "Device: front door keypad · Battery 81%",
-    ),
-  ]),
-  logItem(
-    "hearth_wren_lock",
-    "Front Door",
-    canon.dates.wrenLock,
-    "Locked — Keypad (Wren)",
-    "Device: front door keypad · Battery 80%",
-  ),
-  logItem(
-    "hearth_manual_141",
-    "Front Door",
-    canon.dates.manualLock,
-    "Locked — Manual",
-    "Thumb-turn from inside.",
-  ),
-  logItem(
-    "hearth_manual_231",
-    "Front Door",
-    canon.dates.tessDeparture,
-    "Locked — Manual",
-    "Thumb-turn from inside.",
-  ),
-  logItem(
-    "hearth_landlord",
-    "Front Door",
-    canon.dates.discovery,
-    "Unlocked — Master Key (Landlord)",
-    "Mechanical override. No keypad code entered.",
-  ),
   ...["2026-02-03", "2026-02-04", "2026-02-05"].flatMap((day, i) => [
     logItem(
       `hearth_lights_on_${day}`,
@@ -150,3 +155,13 @@ export const hearthLog: ContentItem[] = [
     ),
   ]),
 ];
+
+/** The night the Hearth Home timeline scrubs through (midnight to 3 AM). */
+export const SCRUB_DAY = canon.dates.unlock.slice(0, 10);
+export const SCRUB_MINUTES = 180;
+/** Minutes after midnight on the scrub night, or null for other times. */
+export function scrubMinute(iso: string): number | null {
+  if (iso.slice(0, 10) !== SCRUB_DAY) return null;
+  const m = Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
+  return m <= SCRUB_MINUTES ? m : null;
+}

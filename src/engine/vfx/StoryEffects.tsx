@@ -1,45 +1,54 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGame } from "../state/store";
 import { triggers } from "../systems/triggers";
 import { audio } from "../audio/AudioEngine";
 import Scene from "../procedural/Scene";
+import { RevealPiece, setPieces } from "../../content/setpieces";
 export default function StoryEffects() {
   const g = useGame(),
-    [piece, setPiece] = useState(""),
+    [piece, setPiece] = useState<RevealPiece | null>(null),
     [led, setLed] = useState(false),
     [glitch, setGlitch] = useState(false);
+  const flashing = useRef(g.settings.reduceFlashing);
+  flashing.current = g.settings.reduceFlashing;
   useEffect(() => {
-    const blink = () => {
-      setLed(true);
-      audio.sfx("led");
-      setTimeout(() => setLed(false), g.chapter >= 6 ? 3000 : 350);
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const later = (ms: number, fn: () => void) =>
+      timers.push(setTimeout(fn, ms));
+    // The webcam LED: `times` blinks, each held `hold` ms.
+    const blink = (times: number, hold: number) => {
+      for (let i = 0; i < times; i++)
+        later(i * (hold + 300), () => {
+          setLed(true);
+          audio.sfx("led");
+          later(hold, () => setLed(false));
+        });
     };
-    window.addEventListener("afterword-led", blink);
     const unsubscribe = triggers.subscribe((event) => {
-      if (event.type === "flag" && event.id === "listenerAppeared")
-        audio.duck("music", 1, 10000);
-      if (
-        event.type === "deductionSolved" &&
-        ["D4.2", "D6.3"].includes(event.id || "")
-      ) {
-        setPiece(event.id!);
-        audio.duck("music", 1, event.id === "D6.3" ? 7000 : 4500);
-        audio.duck("voice", 1, event.id === "D6.3" ? 7000 : 4500);
-        setTimeout(() => setPiece(""), event.id === "D6.3" ? 6500 : 4500);
+      if (event.type === "led")
+        blink(Number(event.id) || 1, Number(event.value) || 350);
+      if (event.type !== "setPiece") return;
+      const p = setPieces[event.id || ""];
+      if (!p) return;
+      if (p.kind === "reveal") {
+        setPiece(p);
+        audio.duck("music", 1, p.duckMs);
+        audio.duck("voice", 1, p.duckMs);
+        later(p.ms, () => setPiece(null));
+        return;
       }
-      if (event.type === "chapterChanged") {
-        if (Number(event.id) >= 2 && !g.settings.reduceFlashing) {
-          setGlitch(true);
-          setTimeout(() => setGlitch(false), 140);
-        }
-        if (Number(event.id) >= 6) blink();
+      if (p.duckMs) audio.duck("music", 1, p.duckMs);
+      if (p.sfx) audio.sfx(p.sfx);
+      if (p.flicker && !flashing.current) {
+        setGlitch(true);
+        later(140, () => setGlitch(false));
       }
     });
     return () => {
-      window.removeEventListener("afterword-led", blink);
+      timers.forEach(clearTimeout);
       unsubscribe();
     };
-  }, [g.chapter, g.settings.reduceFlashing]);
+  }, []);
   useEffect(() => {
     if (g.corruption < 1 || g.settings.reduceFlashing) return;
     const timer = setInterval(
@@ -60,42 +69,20 @@ export default function StoryEffects() {
       {glitch && <div className="glitch-layer" />}
       {piece && (
         <div className="story-piece">
-          <div className="eyebrow">
-            {piece === "D4.2"
-              ? "THE SAME SCAR. THE SAME HAND."
-              : "TWO NAMES. ONE MAN."}
-          </div>
+          <div className="eyebrow">{piece.eyebrow}</div>
           <div className="reveal-portraits">
             <figure>
-              <Scene
-                scene="portrait"
-                seed={piece === "D4.2" ? "Tess" : "Dunleavy"}
-                width={240}
-              />
-              <figcaption>
-                {piece === "D4.2"
-                  ? "Callie Brandt, age-progressed"
-                  : "Marcus Dunleavy, 2010"}
-              </figcaption>
+              <Scene scene="portrait" seed={piece.left.seed} width={240} />
+              <figcaption>{piece.left.caption}</figcaption>
             </figure>
             <span>=</span>
             <figure>
-              <Scene
-                scene="portrait"
-                seed={piece === "D4.2" ? "Tess" : "Marcus"}
-                width={240}
-              />
-              <figcaption>
-                {piece === "D4.2" ? "Tess Albright" : "Marcus Hale, Afterword"}
-              </figcaption>
+              <Scene scene="portrait" seed={piece.right.seed} width={240} />
+              <figcaption>{piece.right.caption}</figcaption>
             </figure>
           </div>
-          <h1>
-            {piece === "D4.2"
-              ? "Tess Albright is Callie Brandt."
-              : "Afterword Assist — Marcus D."}
-          </h1>
-          {piece === "D6.3" ? (
+          <h1>{piece.title}</h1>
+          {piece.footer === "typing" ? (
             <span className="typing-hold">● ● ●</span>
           ) : (
             <div className="lantern-match">

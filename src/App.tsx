@@ -6,7 +6,14 @@ import { useWindows, Windows } from "./engine/os/WindowManager";
 import { audio, Track } from "./engine/audio/AudioEngine";
 import { useGame, slotKey, GameData } from "./engine/state/store";
 import { readSaves } from "./engine/state/saves";
-import { chapterNames } from "./content/chapters";
+import {
+  chapterNames,
+  CHECKPOINT_CHAPTER,
+  musicFor,
+  toolUnlocks,
+} from "./content/chapters";
+import { persona } from "./content/chat";
+import { settleChat, startChatPacer } from "./engine/systems/chatPacer";
 import { endings, EndingId } from "./content/endings";
 import { canon } from "./content/canon";
 import { addSeconds, clockLabel, weekdayLabel } from "./content/dates";
@@ -24,7 +31,6 @@ import EndingSequence from "./apps/Endings/EndingSequence";
 import ContextMenu, { pinDropped } from "./engine/os/ContextMenu";
 import { chatLineEvidence } from "./content/pins";
 import { deductions } from "./content/deductions";
-import { toolUnlocks } from "./content/chapters";
 type SavedRun = { state?: Partial<GameData> } | null | undefined;
 /** True when a main assignment is in progress, in memory or on disk. */
 function startedSave(g: GameData, saves: Record<string, unknown>) {
@@ -45,17 +51,11 @@ export default function App() {
   const g = useGame(),
     wm = useWindows();
   const open = (app: string, id = app, title = app) => {
-    wm.open(
-      app,
-      id,
-      app === "Chat"
-        ? "Afterword Assist — Marcus " + (g.chapter >= 7 ? "D." : "H.")
-        : title,
-    );
-    triggers.emit("appOpened", app);
+    wm.open(app, id, app === "Chat" ? persona(g.chapter).title : title);
+    g.fire({ type: "appOpened", id: app });
     audio.sfx("open");
-    if (app === "Case File") g.flag("consoleOpened");
   };
+  useEffect(() => startChatPacer(), []);
   useEffect(() => {
     const resize = () =>
       setScale(Math.min(innerWidth / 1280, innerHeight / 720));
@@ -129,27 +129,12 @@ export default function App() {
     confirmNew,
   ]);
   useEffect(() => {
-    const track: Track =
-      g.ending === "C" || g.ending === "D"
-        ? "The Lantern"
-        : g.wipeSeconds !== null
-          ? "Wipe"
-          : g.chapter === 7
-            ? "TIDEPOOL"
-            : g.chapter === 6
-              ? "Executor"
-              : g.chapter >= 3
-                ? "Undertow"
-                : "Low Tide";
+    const track: Track = musicFor(g);
     audio.setTrack(
       screen === "menu" ? "Gentle Goodbye" : track,
       g.corruption / 5,
     );
   }, [g.chapter, g.wipeSeconds === null, g.ending, screen]);
-  useEffect(() => {
-    if (screen === "desktop" && g.chapter === 2)
-      g.toast("Season 2 audio indexing complete.");
-  }, [g.chapter]);
   useEffect(() => {
     audio.setVolumes({
       master: g.settings.master,
@@ -182,7 +167,6 @@ export default function App() {
     setScreen("desktop");
     open("Case File");
     open("Chat");
-    g.flag("consoleOpened");
   };
   return (
     <MotionConfig reducedMotion={g.settings.reduceMotion ? "always" : "never"}>
@@ -235,8 +219,7 @@ export default function App() {
                     <span>{name}</span>
                   </button>
                 ))}
-              {g.chapter === 7 &&
-                g.flags.includes("listenerAppeared") &&
+              {g.gate("listenerOnDesktop") &&
                 ["READ_ME_LISTENER.txt", "TIDEPOOL"].map((name) => (
                   <button
                     key={name}
@@ -272,7 +255,7 @@ export default function App() {
                 <p>Bramble OS · WREN-MBP</p>
                 {[
                   ...appNames.filter(
-                    (n) => n !== "TIDEPOOL" || g.chapter === 7,
+                    (n) => n !== "TIDEPOOL" || g.gate("tidepoolInStartMenu"),
                   ),
                   "Chat",
                   "Case File",
@@ -613,7 +596,7 @@ export default function App() {
                 const checkpoint = s[slotKey("chapter5", run)];
                 if (!checkpoint || !g.load(checkpoint)) {
                   useGame.setState({ ending: null, completedWith: null });
-                  g.advance(5);
+                  g.advance(CHECKPOINT_CHAPTER);
                 }
                 useGame.setState({ run });
                 setScreen("desktop");
@@ -789,14 +772,15 @@ export default function App() {
               />
             </label>
             <button
-              onClick={() =>
+              onClick={() => {
                 useGame.setState({
                   chapterSeconds: 21,
                   mountSeconds: 181,
                   playtimeSeconds: g.playtimeSeconds + 900,
                   wipeSeconds: g.wipeSeconds !== null ? 1 : null,
-                })
-              }
+                });
+                settleChat();
+              }}
             >
               Skip timers
             </button>
@@ -807,10 +791,16 @@ export default function App() {
                 Ending {id}
               </button>
             ))}
-            <pre>
+            <h3>Trigger log</h3>
+            <pre aria-label="Trigger log">
               {triggers.log
-                .slice(-8)
-                .map((e) => `${e.type}: ${e.id || ""}`)
+                .filter((e) => e.type !== "chat")
+                .slice(-14)
+                .map((e) =>
+                  e.type === "rule"
+                    ? `▸ rule ${e.id} (on ${e.value})`
+                    : `${e.type}: ${e.id || ""}${e.value ? " · " + e.value : ""}`,
+                )
                 .join("\n")}
             </pre>
           </div>

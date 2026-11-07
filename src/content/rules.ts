@@ -1,0 +1,226 @@
+// The declarative story rule format (BUILD_SPEC section 7, "Trigger system").
+//
+// Story beats live in src/content/chapters/chN.ts as `when / if / do` rules.
+// The engine (src/engine/systems/rules.ts) matches every event on the bus
+// against these tables and runs the actions. Components and store actions
+// only report what the player did; they never decide what the story does.
+
+import type { EndingId } from "./endings";
+
+/** Events on the trigger bus. The first nine are the spec's list. */
+export type EventType =
+  | "fileOpened"
+  | "appOpened"
+  | "searchRun"
+  | "evidencePinned"
+  | "deductionSolved"
+  | "chatChoice"
+  | "toolUsed"
+  | "timeInChapter"
+  | "settingChanged"
+  // Engine events the rule tables also react to.
+  | "chapterStarted"
+  | "flagSet"
+  | "fileTagged"
+  | "playback"
+  | "reportSubmitted"
+  | "finishAttempt"
+  | "wipeStarted";
+
+export type GameEvent = {
+  type: EventType;
+  /** File, app, tool, deduction, flag or choice id. */
+  id?: string;
+  /** Search query, setting value, tag, tool detail. */
+  value?: string;
+  /** App a search or tag happened in. */
+  app?: string;
+  /** Seconds: chapter time for timeInChapter, position for playback. */
+  seconds?: number;
+  /** timeInChapter only: seconds since the player last made progress. */
+  idle?: number;
+};
+
+/** Chapter scope: an exact chapter, or a range. */
+export type ChapterScope = number | { min?: number; max?: number };
+
+export type When = {
+  event: EventType;
+  /** Matches event.id (any of a list). */
+  id?: string | string[];
+  /** Never matches these ids. */
+  notId?: string[];
+  value?: string;
+  app?: string;
+  /** searchRun: case-insensitive substring of the query. */
+  query?: string;
+  /** timeInChapter: exact chapter second. */
+  seconds?: number;
+  /** timeInChapter: exact idle second. */
+  idle?: number;
+  /** playback: position reached at least this far. */
+  atLeast?: number;
+  /** Defaults to the chapter whose table declares the rule. */
+  chapter?: ChapterScope;
+};
+
+/** Conditions over the game state. */
+export type Condition =
+  | { chapter: number }
+  | { before: number }
+  | { flag: string }
+  | { notFlag: string }
+  | { solved: string }
+  | { pinned: string }
+  | { opened: string }
+  | { said: string }
+  | { chose: string }
+  | { closed: string }
+  | { tagged: string; min: number }
+  | { mounted: boolean }
+  | { mountedFor: number }
+  | { lockdown: boolean }
+  | { tasksDone: number }
+  | { any: Condition[] }
+  | { all: Condition[] }
+  | { not: Condition };
+
+export type Action =
+  | { setFlag: string }
+  | { clearFlag: string }
+  | { unlockTool: string }
+  | { revealFile: string }
+  | { chat: string; vars?: Record<string, string> }
+  | { sayEvidence: string; delay?: number }
+  | { toast: string }
+  | { setCorruption: number }
+  | { ledBlink: number; hold?: number }
+  | { playSetPiece: string }
+  | { addObjective: { id: string; text: string; doneWhen?: Condition } }
+  | { completeObjective: string }
+  | { advanceChapter: true }
+  | { startWipe: true }
+  | { endGame: EndingId }
+  // Story-state actions the chapter scripts need beyond the spec list.
+  | { notebookNote: string }
+  | { lockdown: true }
+  | { readPriya: string }
+  | { sfx: string }
+  | { checkpoint: true };
+
+export type Rule = {
+  /** Unique, stable id; shown in the debug trigger log. */
+  id: string;
+  when: When;
+  if?: Condition;
+  do: Action[];
+  /** Fire at most once per run. */
+  once?: boolean;
+};
+
+/** The parts of the game state a condition can read. */
+export type RuleState = {
+  chapter: number;
+  flags: readonly string[];
+  deductionsSolved: readonly string[];
+  evidence: readonly string[];
+  openedFiles: Readonly<Record<string, number>>;
+  chatLog: readonly { evidenceId?: string }[];
+  chatChoices: readonly string[];
+  closedAccounts: readonly string[];
+  tags: Readonly<Record<string, string>>;
+  mounted: boolean;
+  mountSeconds: number;
+  lockdownAt: number | null;
+  objectivesDone: readonly string[];
+  extraObjectives: readonly ObjectiveDef[];
+  photosTagged: readonly string[];
+};
+
+export type ObjectiveDef = { id: string; text: string; doneWhen?: Condition };
+
+/** Surface tasks per chapter; set by the chapter tables (see chapters/index.ts). */
+let taskTable: (chapter: number) => ObjectiveDef[] = () => [];
+export function registerTasks(fn: (chapter: number) => ObjectiveDef[]) {
+  taskTable = fn;
+}
+
+/** Marcus's queue for a chapter, including objectives added by rules. */
+export function objectivesFor(s: RuleState, chapter = s.chapter) {
+  return [
+    ...taskTable(chapter),
+    ...(chapter === s.chapter ? s.extraObjectives : []),
+  ];
+}
+
+export function objectiveDone(o: ObjectiveDef, s: RuleState) {
+  return (
+    s.objectivesDone.includes(o.id) || (!!o.doneWhen && meets(o.doneWhen, s))
+  );
+}
+
+export function meets(c: Condition | undefined, s: RuleState): boolean {
+  if (!c) return true;
+  if ("all" in c) return c.all.every((x) => meets(x, s));
+  if ("any" in c) return c.any.some((x) => meets(x, s));
+  if ("not" in c) return !meets(c.not, s);
+  if ("chapter" in c) return s.chapter >= c.chapter;
+  if ("before" in c) return s.chapter < c.before;
+  if ("flag" in c) return s.flags.includes(c.flag);
+  if ("notFlag" in c) return !s.flags.includes(c.notFlag);
+  if ("solved" in c) return s.deductionsSolved.includes(c.solved);
+  if ("pinned" in c) return s.evidence.includes(c.pinned);
+  if ("opened" in c) return c.opened in s.openedFiles;
+  if ("said" in c) return s.chatLog.some((m) => m.evidenceId === c.said);
+  if ("chose" in c) return s.chatChoices.includes(c.chose);
+  if ("closed" in c) return s.closedAccounts.includes(c.closed);
+  if ("tagged" in c)
+    return c.tagged === "Keep for Family"
+      ? s.photosTagged.length >= c.min
+      : Object.values(s.tags).filter((t) => t === c.tagged).length >= c.min;
+  if ("mountedFor" in c) return s.mounted && s.mountSeconds >= c.mountedFor;
+  if ("mounted" in c) return s.mounted === c.mounted;
+  if ("lockdown" in c) return (s.lockdownAt !== null) === c.lockdown;
+  if ("tasksDone" in c) {
+    const tasks = objectivesFor(s, c.tasksDone);
+    return tasks.length > 0 && tasks.every((o) => objectiveDone(o, s));
+  }
+  return false;
+}
+
+function inScope(scope: ChapterScope, chapter: number) {
+  if (typeof scope === "number") return chapter === scope;
+  return chapter >= (scope.min ?? 0) && chapter <= (scope.max ?? Infinity);
+}
+
+/** Does `rule` react to `event` in `chapter`? (Conditions are checked separately.) */
+export function matches(rule: Rule, event: GameEvent, chapter: number) {
+  const w = rule.when;
+  if (w.event !== event.type) return false;
+  if (w.chapter !== undefined && !inScope(w.chapter, chapter)) return false;
+  if (w.id !== undefined) {
+    const ids = Array.isArray(w.id) ? w.id : [w.id];
+    if (!ids.includes(event.id ?? "")) return false;
+  }
+  if (w.notId?.includes(event.id ?? "")) return false;
+  if (w.value !== undefined && w.value !== event.value) return false;
+  if (w.app !== undefined && w.app !== event.app) return false;
+  if (
+    w.query !== undefined &&
+    !(event.value ?? "").toLowerCase().includes(w.query.toLowerCase())
+  )
+    return false;
+  if (w.seconds !== undefined && w.seconds !== event.seconds) return false;
+  if (w.idle !== undefined && w.idle !== event.idle) return false;
+  if (w.atLeast !== undefined && (event.seconds ?? -1) < w.atLeast)
+    return false;
+  return true;
+}
+
+/** Declare a chapter's table: rules default to that chapter only. */
+export function chapterRules(chapter: number, rules: Rule[]): Rule[] {
+  return rules.map((r) => ({
+    ...r,
+    when: { chapter, ...r.when },
+  }));
+}

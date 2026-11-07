@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { PixelSprite } from "../engine/sprites/PixelSprite";
-import { useGame } from "../engine/state/store";
-import { toolUnlocks, surfaceTasks } from "../content/chapters";
+import { currentObjectives, useGame } from "../engine/state/store";
+import { toolUnlocks } from "../content/chapters";
 export default function ExecutorConsole({
   open,
 }: {
@@ -18,10 +18,7 @@ export default function ExecutorConsole({
           title="Aftie"
           onClick={() => {
             setClicks(clicks + 1);
-            if (clicks + 1 >= 5 && g.chapter === 7) {
-              g.flag("thisDeviceFound");
-              open("This Device");
-            }
+            if (clicks + 1 >= 5 && g.gate("thisDevice")) open("This Device");
           }}
         >
           <PixelSprite corrupt={g.corruption >= 4} />
@@ -48,7 +45,10 @@ export default function ExecutorConsole({
             </button>
           </div>
           <span className="connected">
-            ● {g.chapter >= 6 ? "PERMISSIONS UPDATED" : "DEVICE CONNECTED"}
+            ●{" "}
+            {g.gate("permissionsUpdated")
+              ? "PERMISSIONS UPDATED"
+              : "DEVICE CONNECTED"}
           </span>
           <div className="case-mini">
             <span className="eyebrow">YOUR ASSIGNMENT</span>
@@ -77,16 +77,10 @@ export default function ExecutorConsole({
                 key={tool}
                 disabled={!g.toolAvailable(tool)}
                 onClick={() => {
-                  g.flag("consoleOpened");
-                  if (tool === "Recovery") {
-                    g.flag("recovered");
-                    g.toast(
-                      "Season 2 restored. Audio indexing completes in Chapter 2.",
-                    );
-                  } else if (tool === "Show Hidden") {
-                    g.flag("showHidden");
-                    open("My Files");
-                  } else
+                  g.useTool(tool, tool === "Show Hidden" ? "on" : undefined);
+                  if (tool === "Recovery") return;
+                  if (tool === "Show Hidden") open("My Files");
+                  else
                     open(
                       tool === "Process & Log Viewer"
                         ? "Processes"
@@ -107,20 +101,10 @@ export default function ExecutorConsole({
           </div>
           <div className="objectives">
             <small className="eyebrow">MARCUS’S QUEUE</small>
-            {surfaceTasks[g.chapter].map((task, i) => (
-              <p key={task}>
-                <span className="check-square">
-                  {g.chapter === 0 &&
-                  [
-                    g.flags.includes("consoleOpened"),
-                    g.flags.includes("desktopCataloged"),
-                    g.closedAccounts.includes("Streamly"),
-                    g.photosTagged.length >= 5,
-                  ][i]
-                    ? "✓"
-                    : ""}
-                </span>
-                {task}
+            {currentObjectives(g).map((task) => (
+              <p key={task.id}>
+                <span className="check-square">{task.done ? "✓" : ""}</span>
+                {task.text}
               </p>
             ))}
           </div>

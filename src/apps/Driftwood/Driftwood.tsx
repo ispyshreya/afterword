@@ -6,6 +6,8 @@ import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 import { browserHistory } from "../../content/browser";
 import AttachPicker from "../../engine/os/AttachPicker";
 import { keyRecordingId } from "../../content";
+import { pageUrl } from "../../content/media";
+import { useSearchReport } from "../../engine/os/useSearchReport";
 export default function Driftwood({
   initialPage = "web_lowtide",
 }: {
@@ -23,6 +25,7 @@ export default function Driftwood({
       `${i.title} ${i.body}`.toLowerCase().includes(query.toLowerCase()),
     ),
     current = pages.find((i) => i.id === selected);
+  useSearchReport("Driftwood", query);
   function navigate(value: string) {
     setUrl(value);
     const q = value
@@ -87,15 +90,7 @@ export default function Driftwood({
               onContextMenu={(e) => openContext(e, page)}
               onClick={() => {
                 setSelected(page.id);
-                setUrl(
-                  page.title.includes(".")
-                    ? page.title
-                    : page.id === "E_BANGOR_2010"
-                      ? "bangordailynews.com/2010/voss-death"
-                      : page.id === "E_KEYNOTE_WATCH"
-                        ? "afterword.com/blog/five-years"
-                        : "Cached: " + page.title,
-                );
+                setUrl(pageUrl(page));
                 g.openEvidence(page.id);
               }}
             >

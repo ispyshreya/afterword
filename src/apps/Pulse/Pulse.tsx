@@ -110,7 +110,7 @@ export default function Pulse() {
             onClick={() => {
               setPlaying(true);
               setFrame(0);
-              g.openEvidence("E_HR_ZERO_130");
+              if (sheet) g.openEvidence(sheet.id);
             }}
           >
             {playing

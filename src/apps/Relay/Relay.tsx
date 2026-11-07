@@ -3,6 +3,7 @@ import { useGame } from "../../engine/state/store";
 import { appItems, viewOf } from "../../content/visibility";
 import { ContentItem } from "../../content/types";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+import { useSearchReport } from "../../engine/os/useSearchReport";
 
 /** One text message. Every message renders the same way, whatever it holds. */
 export function RelayMessage({
@@ -44,6 +45,7 @@ export default function Relay() {
           `${i.body} ${i.title}`.toLowerCase().includes(query.toLowerCase()),
       )
       .sort((a, b) => a.date.localeCompare(b.date));
+  useSearchReport("Relay", query);
   return (
     <div className="app-list-layout">
       <div className="app-toolbar">
@@ -86,10 +88,7 @@ export default function Relay() {
             <select
               aria-label="Tag thread"
               value={g.tags[thread] || ""}
-              onChange={(e) => {
-                g.tag(thread, e.target.value);
-                if (g.chapter >= 2) g.flag("threadTagged");
-              }}
+              onChange={(e) => g.tag(thread, e.target.value, "Relay")}
             >
               <option value="">Tag thread…</option>
               {[

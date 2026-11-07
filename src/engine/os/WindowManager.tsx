@@ -3,6 +3,7 @@ import { ReactNode, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "../sprites/PixelSprite";
 import { WindowBoundary } from "./ErrorBoundary";
+import { persona } from "../../content/chat";
 export type OSWindow = {
   id: string;
   app: string;
@@ -130,11 +131,7 @@ function WindowTitle({ w, wm }: { w: OSWindow; wm: WindowSystem }) {
       onDoubleClick={() => wm.toggle(w.id, "maximized")}
     >
       <Icon name={w.app} size={20} />
-      <span>
-        {w.app === "Chat"
-          ? "Afterword Assist — Marcus " + (chapter >= 7 ? "D." : "H.")
-          : w.title}
-      </span>
+      <span>{w.app === "Chat" ? persona(chapter).title : w.title}</span>
       <div className="window-controls">
         <button title="Minimize" onClick={() => wm.toggle(w.id, "minimized")}>
           −

@@ -91,6 +91,12 @@ export function decodeSave(input: unknown): SaveShape {
           typeof data[key] === "object" &&
           !Array.isArray(data[key])),
     ) ||
+    !["chatChoices", "openBeats", "firedRules", "objectivesDone"].every(
+      (key) =>
+        data[key] === undefined ||
+        (Array.isArray(data[key]) &&
+          data[key].every((v: unknown) => typeof v === "string")),
+    ) ||
     !(data.run === undefined || ["main", "select"].includes(data.run)) ||
     !(
       data.completedWith === undefined ||

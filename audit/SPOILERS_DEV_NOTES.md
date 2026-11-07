@@ -173,3 +173,67 @@ filenames from `mountedDriveFiles(true)`. Mutation-checked: re-gating
   seeded (secret-ending collectibles stay the player's choice).
 - Select runs: slots `select` / `select5`; E0 "Return to Chapter 5" loads
   the checkpoint of the run it came from.
+
+## Session 4 — story rule engine (roadmap 2.4, AW-022, AW-023), 2026-11-06
+
+### Where things live now
+- `src/content/rules.ts` — event/condition/action types, `matches`, `meets`,
+  `chapterRules(n, …)` (default scope = that chapter; `{min,max}` ranges).
+- `src/content/chapters/ch0..ch7.ts` — rule tables + surface tasks
+  (`doneWhen` predicates where cheap) + Notebook intro pages (ch0, ch7).
+  `chapters/index.ts`: names, corruption, tools + `toolRequirements`,
+  lockdown order, `CHECKPOINT_CHAPTER`, `flagsEarnedIn`, `musicFor`, `gates`
+  (named UI conditions so components never compare chapters/flags).
+- `src/content/chat/ch0..ch7.ts` — beats (lines, 2–3 replies setting flags,
+  `closes`, standing `offer` beats), `persona(chapter)`, `endingChat`.
+- `src/content/media.ts` — every per-item presentation special case that
+  used to sit in components (portrait seeds, doorbell figure, page URLs,
+  draft send action, audio profiles incl. tape laugh cue / outro
+  spectrogram, video profiles, day-count comment id).
+- `src/content/setpieces.ts` — D4.2 `sameScar`, D6.3 `twoNames`, `flicker`,
+  `newFile` (listener chime + 10 s duck).
+- Engine: `engine/systems/rules.ts` (runner, logs each fired rule as a
+  `rule` bus event → debug trigger log), `chatPacer.ts` (typing indicator,
+  35 ms/char 600–3500, pace steps, `holdAfter` silence, ghost typing).
+
+### Beat map (rule → beat)
+- ch0: newGame emits chapterStarted 0 → `ch0.notebook`; small talk
+  (westcoast evidence, 0388 → "Priya! great kid", advice) one-time each;
+  5th Keep-for-Family → `ch0.photosDone`; queue done → chapter 1.
+- ch1: greeting; flagSet vaultUnlocked → `ch1.recovery` + objective
+  "Restore family photos"; Recovery toolUsed → recovered (+ scratch note
+  read when value = priya_scratch); pin DELETED_147 → `ch1.deletions`.
+- ch2: greeting + indexing toast; first Relay tag → threadTagged +
+  `ch2.metadata`; open DEVAN_THREAT/WREN_0304 (ch2–4) → `ch2.devan`;
+  Devan tagged Sensitive → flaggedDevan; SLIP via deliveries (unchanged).
+- ch3: greeting; Processes opened → diagnosticsRun; first open
+  AFTERGLOW_PROC → LED; open HEARTH_UNLOCK_112 → door sfx, first time LED +
+  saw_unlock + `ch3.unlockReact`; pin AFTERGLOW_PROC → `ch3.firstCrack`
+  (install-date reply: 9 s typing, 2.5 s stop, typing, "clock drift,
+  probably.", 120 s silence); days_comment opened → cell note; D3.3 note.
+- ch4: greeting; D4.2 → sameScar + `ch4.flagAudio` ("Sure." sets
+  toldMarcusTruth; "I'll keep reviewing…" sets keptRecordingsToSelf and the
+  "suit yourself :)" reply waits 3 s).
+- ch5: greeting + checkpoint; report tess/callie in ch5 → E0; marcus/kessler
+  → bounce toast; others → "got it, forwarded :)" + Notebook line; D5.1 →
+  Decryptor; D5.3 → LED ×2.
+- ch6: `ch6.quiet` ("you've been quiet…") on start; open PRIYA_NOTES →
+  intake note; lockdown (either trigger, once): 4 separate lines, `{file}` =
+  0388_notes.txt or the Bangor URL, `{clock}` = in-game clock (AW-031/032),
+  toast, LED held 3 s; D6.3 → twoNames + 6 s ghost typing (nothing sent).
+- ch7: greeting + LED; 20 s → listener; wipe at 180 s mounted or when the
+  hi video reaches its end (Reel reports playback); wipe line; press tip
+  with attachment → pressTestimony; This Device opened → flag.
+- Ending C/D finale: a small chat window with Marcus D. typing for 4 s,
+  then it closes. Ending D last bubble text from `endingChat.lastWord`.
+
+### Behaviour changes worth knowing
+- Hearth Home scrubber opens whatever visible log entry it crosses on the
+  night (ordinary or evidence), so a fast drag can't skip 1:12; before Ch 3
+  nothing story-related fires from it any more (it used to set saw_unlock
+  and blink the LED at any chapter).
+- Nudge is now idle-based (6 min since last pin/solve/chapter start),
+  Ch 0–4, with a per-chapter line.
+- Chapter Select replays the run through the same rule tables with a quiet
+  host (no sfx/toasts/saves); start-at-chapter test compares it with a real
+  store playthrough (clock times normalised).

@@ -5,6 +5,8 @@ import { postboxItems, viewOf } from "../../content/visibility";
 import { EvidenceReader } from "../AppRouter";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 import AttachPicker from "../../engine/os/AttachPicker";
+import { draftSendAction } from "../../content/media";
+import { useSearchReport } from "../../engine/os/useSearchReport";
 export default function Postbox({
   initialFolder = "Inbox",
   initialSelected = "",
@@ -24,6 +26,7 @@ export default function Postbox({
         `${i.title} ${i.body}`.toLowerCase().includes(query.toLowerCase()),
     );
   const current = all.find((i) => i.id === selected);
+  useSearchReport("Postbox", query);
   return (
     <div className="app-list-layout">
       <div className="app-toolbar">
@@ -154,8 +157,9 @@ function DraftComposer({
       <button
         className="primary"
         onClick={() => {
-          if (g.mounted && draftId === "E_OWEN_DRAFT")
-            g.finish("owen", value.includes(keyRecordingId));
+          const action = draftSendAction(draftId);
+          if (g.mounted && action)
+            g.finish(action, value.includes(keyRecordingId));
           else
             g.toast(
               "Sending is paused while this device is under executor review.",

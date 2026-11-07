@@ -4,6 +4,7 @@ import { useGame } from "../../engine/state/store";
 import { canon } from "../../content/canon";
 import { tallyItems, viewOf } from "../../content/visibility";
 import { EvidenceReader } from "../AppRouter";
+import { dayCountCommentId } from "../../content/media";
 export default function Tally() {
   const g = useGame(),
     [comment, setComment] = useState(false),
@@ -50,12 +51,12 @@ export default function Tally() {
                         : n % 7 === 0
                           ? "meeting. coffee. home."
                           : "still here."}
-                  {n === 749 && g.chapter >= 3 && (
+                  {n === 749 && g.gate("dayCountComment") && (
                     <button
                       title="Cell comment"
                       onClick={() => {
                         setComment(!comment);
-                        g.readPriya("cell");
+                        g.openEvidence(dayCountCommentId);
                       }}
                     >
                       ◩

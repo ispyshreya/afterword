@@ -65,13 +65,6 @@ export default function Processes() {
                     onClick={() => {
                       setSelected(row.item.id);
                       g.openEvidence(row.item.id);
-                      if (
-                        row.item.id === "E_AFTERGLOW_PROC" &&
-                        !g.flags.includes("processLedSeen")
-                      ) {
-                        g.flag("processLedSeen");
-                        window.dispatchEvent(new CustomEvent("afterword-led"));
-                      }
                     }}
                   >
                     {row.label}

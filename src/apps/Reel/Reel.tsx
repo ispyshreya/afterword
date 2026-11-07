@@ -1,19 +1,21 @@
 import { useEffect, useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { contentById } from "../../content";
 import { canon } from "../../content/canon";
+import { onboardingVideo, recoveredVideo } from "../../content/media";
 import Scene from "../../engine/procedural/Scene";
 import { audio } from "../../engine/audio/AudioEngine";
 import TypedTranscript from "../../engine/audio/TypedTranscript";
 export default function Reel({ fileId }: { fileId?: string }) {
-  const g = useGame(),
-    hi = fileId === "hi" && g.mounted;
+  const g = useGame();
+  // The recovered video only plays once its drive is mounted.
+  const video =
+      fileId === recoveredVideo.id && g.mounted
+        ? { ...recoveredVideo, body: canon.texts.hi }
+        : onboardingVideo,
+    duration = video.duration,
+    body = video.body;
   const [playing, setPlaying] = useState(false),
     [time, setTime] = useState(0);
-  const duration = hi ? 160 : 65,
-    body = hi
-      ? canon.texts.hi
-      : "FOUNDER: Everyone deserves a gentle goodbye. Even their data.\n\nFOUNDER: At Afterword we believe the things a person leaves behind deserve the same care as the person. Our executors don’t just remove data. They preserve what matters.\n\nFOUNDER: Take your time with each device. Be gentle with what you find. And whenever you aren’t sure, ask your supervisor. That’s what we’re here for.";
   useEffect(() => {
     if (!playing) return;
     const stopBed = audio.recordingBed("room");
@@ -24,30 +26,23 @@ export default function Reel({ fileId }: { fileId?: string }) {
       clearInterval(timer);
       stopBed();
     };
-  }, [playing, hi]);
+  }, [playing, video.id]);
   useEffect(() => {
-    if (time >= duration) {
-      setPlaying(false);
-      if (hi) g.startWipe();
-    }
+    if (time >= duration) setPlaying(false);
+    if (playing || time >= duration) g.playback(video.id, time);
   }, [time]);
+  const sentences = body.split(/[.!?]\s/);
   return (
     <div className="reel">
       <div className="reel-screen">
-        <Scene scene="portrait" seed={hi ? "Wren" : "Kessler"} width={480} />
-        <span className="record-mark">
-          {hi
-            ? "FEB 3, 2026 · WREN’S COUCH"
-            : "AFTERWORD · EXECUTOR ONBOARDING"}
-        </span>
+        <Scene scene="portrait" seed={video.seed} width={480} />
+        <span className="record-mark">{video.mark}</span>
         <span className="video-caption">
           <TypedTranscript
             active={playing}
-            character={hi ? "Wren" : "Kessler"}
+            character={video.voice}
             text={
-              body.split(/[.!?]\s/)[
-                Math.min(Math.floor(time / 8), body.split(/[.!?]\s/).length - 1)
-              ]
+              sentences[Math.min(Math.floor(time / 8), sentences.length - 1)]
             }
           />
         </span>
@@ -70,16 +65,10 @@ export default function Reel({ fileId }: { fileId?: string }) {
         />
       </div>
       <article className="reader">
-        <h2>{hi ? "hi.mp4" : "Everyone deserves a gentle goodbye."}</h2>
+        <h2>{video.heading}</h2>
         <div className="document-text">{body}</div>
-        {hi && (
-          <button
-            className="primary"
-            onClick={() => {
-              setTime(duration);
-              g.startWipe();
-            }}
-          >
+        {video.skippable && (
+          <button className="primary" onClick={() => setTime(duration)}>
             Finish video
           </button>
         )}

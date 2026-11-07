@@ -29,28 +29,14 @@ import { appItems, viewOf } from "../content/visibility";
 import Scene from "../engine/procedural/Scene";
 import { openContext, startPinDrag } from "../engine/os/ContextMenu";
 import PdfDocument from "./PDF/PdfDocument";
-// Pictures that belong to a document's content (an image file, a printed
-// photograph, a profile picture, a doodled margin). Photos in Snapshots are
-// already shown by the album, so the reader doesn't repeat them.
-const portraitSeeds: Record<string, string> = {
-  E_AGEPROG: "Tess",
-  E_MARCUS_AVATAR: "Marcus",
-  E_BANGOR_2010: "Dunleavy",
-};
-function illustration(item: ContentItem) {
-  if (item.app === "Snapshots") return null;
-  if (portraitSeeds[item.id])
-    return { scene: "portrait", seed: portraitSeeds[item.id] };
-  if (item.id === "E_DOODLE_SCRIPT") return { scene: "doodle", seed: item.id };
-  if (item.kind === "image")
-    return { scene: item.scene || "beach", seed: item.id };
-  return null;
-}
+import { readerIllustration } from "../content/media";
+import { useSearchReport } from "../engine/os/useSearchReport";
 export function EvidenceReader({ item }: { item: ContentItem }) {
   const g = useGame();
   useEffect(() => {
     g.openEvidence(item.id);
   }, [item.id]);
+  const picture = readerIllustration(item);
   return (
     <article className="reader" onContextMenu={(e) => openContext(e, item)}>
       <div
@@ -65,13 +51,9 @@ export function EvidenceReader({ item }: { item: ContentItem }) {
       </div>
       <h1>{item.title}</h1>
       <div className="file-date">{item.date.replace("T", " · ")}</div>
-      {illustration(item) && (
+      {picture && (
         <div className="reader-illustration">
-          <Scene
-            scene={illustration(item)!.scene}
-            seed={illustration(item)!.seed}
-            width={240}
-          />
+          <Scene scene={picture.scene} seed={picture.seed} width={240} />
         </div>
       )}
       {item.kind === "pdf" || item.title.endsWith(".pdf") ? (
@@ -113,6 +95,7 @@ export function EvidenceList({ app }: { app: string }) {
       `${item.title} ${item.body}`.toLowerCase().includes(query.toLowerCase()),
   );
   const current = all.find((item) => item.id === selected);
+  useSearchReport(app, query);
   return (
     <div className="app-list-layout">
       <div className="app-toolbar">
@@ -255,7 +238,7 @@ export default function AppRouter({
         <button
           className="primary"
           onClick={() => {
-            g.flag("consoleOpened");
+            g.useTool("Catalog");
             open("Catalog");
           }}
         >
@@ -279,19 +262,12 @@ export default function AppRouter({
               </span>
               <button
                 onClick={() => {
-                  g.flag(
-                    folder === "Desktop"
-                      ? "desktopCataloged"
-                      : "catalog_" + folder,
-                  );
+                  g.flag("catalog_" + folder);
+                  g.useTool("Catalog", folder);
                   g.toast(folder + " marked Reviewed.");
                 }}
               >
-                {g.flags.includes(
-                  folder === "Desktop"
-                    ? "desktopCataloged"
-                    : "catalog_" + folder,
-                )
+                {g.flags.includes("catalog_" + folder)
                   ? "✓ Reviewed"
                   : "Mark Reviewed"}
               </button>
@@ -404,10 +380,10 @@ function PasswordApp({ app }: { app: string }) {
         : "tidepool";
   const unlocked =
     app === "Lockbox"
-      ? g.flags.includes("vaultUnlocked")
+      ? g.gate("vaultOpen")
       : app === "TIDEPOOL"
         ? g.mounted
-        : g.flags.includes("sessionDecrypted");
+        : g.gate("sessionOpen");
   return (
     <div className="password-app">
       <Icon name={app} size={72} />
@@ -443,11 +419,8 @@ function PasswordApp({ app }: { app: string }) {
           onSubmit={(e) => {
             e.preventDefault();
             if (validatePassword(kind, value)) {
-              if (kind === "lockbox") {
-                g.flag("vaultUnlocked");
-                g.toast("Recovery tool unlocked.");
-              } else if (kind === "session") g.flag("sessionDecrypted");
-              else g.mount();
+              if (kind === "tidepool") g.mount();
+              else g.useTool(app, "unlocked");
               setError("");
             } else {
               setError("That doesn’t open it. Try again.");

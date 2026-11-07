@@ -10,6 +10,7 @@ import { ContentItem } from "../../content/types";
 import { Icon } from "../../engine/sprites/PixelSprite";
 import { EvidenceReader } from "../AppRouter";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+import { useSearchReport } from "../../engine/os/useSearchReport";
 export default function MyFiles({
   bin = false,
   open,
@@ -35,7 +36,7 @@ export default function MyFiles({
     "Pictures",
     "Downloads",
     ...(occupied("Afterword_Intake") ? ["Afterword_Intake"] : []),
-    ...(g.flags.includes("showHidden") ? ["Hidden"] : []),
+    ...(g.gate("hiddenFilesShown") ? ["Hidden"] : []),
     ...(g.mounted ? ["T:"] : []),
   ];
   const binItems = appItems("Recycle Bin", view);
@@ -55,6 +56,7 @@ export default function MyFiles({
       folder: "Deleted files",
     })),
   ];
+  useSearchReport(bin ? "Recycle Bin" : "My Files", query);
   const all = bin ? deleted : relevant;
   const filtered = all.filter(
     (i) =>
@@ -97,24 +99,20 @@ export default function MyFiles({
             disabled={!canSetFlag("recovered", view)}
             title="Requires Afterword Recovery"
             onClick={() => {
-              g.flag("recovered");
+              g.useTool("Recovery", "all");
               g.toast("312 items restored to their original folders.");
             }}
           >
             Restore All
           </button>
-        ) : g.chapter >= 4 ? (
+        ) : g.gate("showHiddenToggle") ? (
           <label className="tiny">
             <input
               type="checkbox"
-              checked={g.flags.includes("showHidden")}
+              checked={g.gate("hiddenFilesShown")}
               disabled={!canSetFlag("showHidden", view)}
               onChange={(e) => {
-                if (e.target.checked) g.flag("showHidden");
-                else
-                  useGame.setState((s) => ({
-                    flags: s.flags.filter((f) => f !== "showHidden"),
-                  }));
+                g.useTool("Show Hidden", e.target.checked ? "on" : "off");
               }}
             />
             Show hidden
@@ -158,9 +156,7 @@ export default function MyFiles({
                   <button
                     disabled={!canSetFlag("recovered", view)}
                     onClick={() => {
-                      g.flag("recovered");
-                      if (selected.id === "priya_scratch")
-                        g.readPriya("scratch");
+                      g.useTool("Recovery", selected.id);
                       g.toast("Restored to original location.");
                     }}
                   >
@@ -263,7 +259,7 @@ export default function MyFiles({
               </div>
               <div className="file-summary">
                 {filtered.length} objects ·{" "}
-                {g.flags.includes("recovered")
+                {g.gate("binRestored")
                   ? "Recovered items available"
                   : "Local device inventory"}
               </div>

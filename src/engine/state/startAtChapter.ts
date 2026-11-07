@@ -3,19 +3,20 @@ import { canon } from "../../content/canon";
 import { deductions } from "../../content/deductions";
 import {
   corruptionLevels,
-  marcusGreetings,
-  marcusOnSolve,
-  notebookOnSolve,
-  pinReactions,
-  threadTaggedLine,
-  nudgeLine,
-  NUDGE_AFTER_SECONDS,
+  flagsEarnedIn,
+  prologueAccounts,
+  PROLOGUE_PHOTOS,
 } from "../../content/chapters";
+import { Action, GameEvent } from "../../content/rules";
+import { beatById, fillLine, Line } from "../../content/chat";
 import { chatDeliveries } from "../../content/pins";
 import { evidenceById } from "../../content/evidence";
-import { content } from "../../content";
+import { content, revealedFlag } from "../../content";
 import { toolsForChapter } from "../systems/tools";
-import { addSeconds } from "../../content/dates";
+import { runRules, RuleHost } from "../systems/rules";
+import { addSeconds, clockLabel } from "../../content/dates";
+
+export { flagsEarnedIn } from "../../content/chapters";
 
 /**
  * The state a player has on reaching the start of `chapter` after a normal
@@ -23,115 +24,187 @@ import { addSeconds } from "../../content/dates";
  * opened, the supervisor conversation that came with it, the progress flags
  * and tools earned on the way, and the chapter's corruption level.
  *
- * Chapter Select and the debug menu both start chapters through this, built
- * from the same tables the store uses during play.
+ * It replays the run through the same rule tables the live game uses, with a
+ * quiet host: chat, flags, notes and tools are recorded; sounds, toasts,
+ * set pieces and saves are skipped. Chapter Select and the debug menu both
+ * start chapters through this.
  */
 
 /** Nominal play time spent in each earlier chapter. */
 export const SECONDS_PER_CHAPTER = 1800;
 
-/** Progress flags a normal run earns during each chapter. */
-export const flagsEarnedIn: Record<number, string[]> = {
-  0: ["consoleOpened", "desktopCataloged"],
-  1: ["vaultUnlocked", "recovered"],
-  2: ["threadTagged"],
-  4: ["showHidden"],
-  5: ["sessionDecrypted"],
-};
-
-/** Prologue tasks: one account closed and five family photos kept. */
-const prologueAccounts = ["Streamly"];
+/** The family photos a normal prologue keeps. */
 const prologuePhotos = () =>
   content
     .filter((i) => i.app === "Snapshots" && i.chapter === 0 && !i.evidenceId)
-    .slice(0, 5)
+    .slice(0, PROLOGUE_PHOTOS)
     .map((i) => i.id);
+
+/** The small-talk question whose answer is a piece of evidence. */
+const askedQuestion = { beat: "ch0.smalltalk", choice: "howLong" };
 
 export function chapterStartState(chapter: number, base: GameData): GameData {
   const target = Math.max(0, Math.min(7, Math.floor(chapter)));
-  const chatLog: ChatMessage[] = [];
-  const evidence: string[] = [];
-  const openedFiles: Record<string, number> = {};
-  const solved: string[] = [];
-  const notebookNotes: string[] = [];
-  let flags: string[] = [];
-  let lockdownAt: number | null = null;
+  const s: GameData = {
+    ...base,
+    chapter: 0,
+    flags: [],
+    toolsUnlocked: toolsForChapter(0, []),
+    openedFiles: {},
+    evidence: [],
+    deductionsSolved: [],
+    chatLog: [],
+    notebookNotes: [],
+    lockdownAt: null,
+    chatChoices: [],
+    openBeats: [],
+    firedRules: [],
+    objectivesDone: [],
+    extraObjectives: [],
+    photosTagged: [],
+    closedAccounts: [],
+    tags: {},
+    priyaNotes: [],
+  };
   let t = 0;
-  const say = (
-    c: number,
-    text: string,
-    who: ChatMessage["who"] = "Marcus",
-    evidenceId?: string,
-  ) => {
-    chatLog.push({
-      who,
-      text,
-      chapter: c,
-      at: t,
-      ...(evidenceId ? { evidenceId } : {}),
-    });
+  const push = (m: Omit<ChatMessage, "chapter" | "at">) => {
+    s.chatLog.push({ ...m, chapter: s.chapter, at: t });
     t += 15;
   };
-  const deliver = (c: number, id: string) => {
-    if (chatLog.some((m) => m.evidenceId === id)) return;
-    const rule = chatDeliveries.find((d) => d.evidenceId === id);
-    if (rule?.reply) say(c, rule.reply, "You");
-    say(c, evidenceById[id].body, "Marcus", id);
+  const sayEvidence = (id: string) => {
+    if (s.chatLog.some((m) => m.evidenceId === id)) return;
+    push({ who: "Marcus", text: evidenceById[id].body, evidenceId: id });
   };
-  const pin = (c: number, id: string) => {
-    if (evidence.includes(id)) return;
-    if (chatDeliveries.some((d) => d.evidenceId === id)) deliver(c, id);
-    else openedFiles[id] = t;
-    evidence.push(id);
-    t += 30;
-    const reaction = pinReactions[id];
-    if (reaction?.lockdown) {
-      if (lockdownAt === null) {
-        lockdownAt = t;
-        say(c, reaction.line);
-      }
-    } else if (reaction) say(c, reaction.line);
+  const sayLines = (lines: Line[], vars: Record<string, string> = {}) => {
+    const all = {
+      clock: clockLabel(addSeconds(canon.dates.present, t)),
+      ...vars,
+    };
+    for (const line of lines) {
+      if (typeof line === "string")
+        push({ who: "Marcus", text: fillLine(line, all) });
+      else if ("evidence" in line) sayEvidence(line.evidence);
+      else if ("ghost" in line)
+        push({
+          who: "Marcus",
+          text: "",
+          ghost: true,
+          pace: [{ typing: line.ghost }],
+        });
+      else push({ who: "Marcus", text: fillLine(line.text, all) });
+    }
   };
+  const setFlag = (f: string) => {
+    if (s.flags.includes(f)) return;
+    s.flags = [...s.flags, f];
+    fire({ type: "flagSet", id: f });
+  };
+  const run = (a: Action) => {
+    if ("setFlag" in a) setFlag(a.setFlag);
+    else if ("clearFlag" in a)
+      s.flags = s.flags.filter((f) => f !== a.clearFlag);
+    else if ("revealFile" in a) setFlag(revealedFlag(a.revealFile));
+    else if ("chat" in a) {
+      const beat = beatById[a.chat];
+      if (!beat) return;
+      sayLines(beat.lines, a.vars);
+      if (beat.choices?.length && !beat.offer && !s.openBeats.includes(beat.id))
+        s.openBeats = [...s.openBeats, beat.id];
+    } else if ("sayEvidence" in a) sayEvidence(a.sayEvidence);
+    else if ("unlockTool" in a) {
+      if (!s.toolsUnlocked.includes(a.unlockTool))
+        s.toolsUnlocked = [...s.toolsUnlocked, a.unlockTool];
+    } else if ("notebookNote" in a) {
+      if (!s.notebookNotes.includes(a.notebookNote))
+        s.notebookNotes = [...s.notebookNotes, a.notebookNote];
+    } else if ("lockdown" in a) s.lockdownAt ??= t;
+    else if ("addObjective" in a) {
+      if (!s.extraObjectives.some((o) => o.id === a.addObjective.id))
+        s.extraObjectives = [...s.extraObjectives, a.addObjective];
+    } else if ("completeObjective" in a) {
+      if (!s.objectivesDone.includes(a.completeObjective))
+        s.objectivesDone = [...s.objectivesDone, a.completeObjective];
+    }
+    // Sounds, toasts, the LED, set pieces, saves and chapter or ending
+    // changes have no lasting effect on a replayed run.
+  };
+  const host: RuleHost = {
+    state: () => s,
+    markFired: (id) => {
+      s.firedRules = [...s.firedRules, id];
+    },
+    run,
+  };
+  function fire(event: GameEvent) {
+    runRules(event, host);
+  }
 
   for (let c = 0; c <= target; c++) {
+    s.chapter = c;
+    s.extraObjectives = [];
+    s.toolsUnlocked = toolsForChapter(c, s.deductionsSolved);
     t = c * SECONDS_PER_CHAPTER;
-    say(c, marcusGreetings[c]);
+    if (c === 0) push({ who: "Marcus", text: openingLineText() });
+    fire({ type: "chapterStarted", id: String(c) });
     if (c === target) break;
-    const chapterStart = t;
-    flags = [...flags, ...(flagsEarnedIn[c] ?? [])];
-    if ((flagsEarnedIn[c] ?? []).includes("threadTagged"))
-      say(c, threadTaggedLine);
-    // Questions get asked in the prologue; other lines arrive as soon as
-    // their trigger files are available.
-    for (const d of chatDeliveries)
-      if (d.reply ? c === 0 : d.fromChapter === c) deliver(c, d.evidenceId);
-    if (c < 5) {
-      t = Math.max(t, chapterStart + NUDGE_AFTER_SECONDS);
-      say(c, nudgeLine);
+    for (const f of flagsEarnedIn[c] ?? [])
+      if (f === "threadTagged")
+        // Tagging a message thread is how this flag is earned in play.
+        fire({
+          type: "fileTagged",
+          id: content.find((i) => i.app === "Relay")!.folder,
+          value: "Personal",
+          app: "Relay",
+        });
+      else setFlag(f);
+    if (c === 0) {
+      // The prologue: the one-time question, an account, five photos.
+      const beat = beatById[askedQuestion.beat];
+      const choice = beat.choices!.find((x) => x.id === askedQuestion.choice)!;
+      s.chatChoices = [...s.chatChoices, `${beat.id}.${choice.id}`];
+      push({ who: "You", text: choice.say ?? choice.label });
+      for (const f of choice.flags) setFlag(f);
+      sayLines(choice.reply ?? []);
+      for (const name of prologueAccounts) {
+        s.closedAccounts = [...s.closedAccounts, name];
+        fire({ type: "toolUsed", id: "Close Account", value: name });
+      }
+      for (const id of prologuePhotos()) {
+        s.photosTagged = [...s.photosTagged, id];
+        s.tags = { ...s.tags, [id]: "Keep for Family" };
+        fire({
+          type: "fileTagged",
+          id,
+          value: "Keep for Family",
+          app: "Snapshots",
+        });
+      }
     }
+    // Lines that arrive while the player works through a chapter's files.
+    for (const d of chatDeliveries)
+      if (!d.reply && d.fromChapter === c) sayEvidence(d.evidenceId);
     for (const d of deductions.filter((x) => x.chapter === c)) {
-      for (const slot of d.slots) if (slot.type === "card") pin(c, slot.answer);
-      solved.push(d.id);
-      if (marcusOnSolve[d.id]) say(c, marcusOnSolve[d.id]);
-      if (notebookOnSolve[d.id]) notebookNotes.push(notebookOnSolve[d.id]);
+      for (const slot of d.slots) {
+        if (slot.type !== "card" || s.evidence.includes(slot.answer)) continue;
+        if (chatDeliveries.some((x) => x.evidenceId === slot.answer))
+          sayEvidence(slot.answer);
+        else s.openedFiles = { ...s.openedFiles, [slot.answer]: t };
+        s.evidence = [...s.evidence, slot.answer];
+        t += 30;
+        fire({ type: "evidencePinned", id: slot.answer });
+      }
+      s.deductionsSolved = [...s.deductionsSolved, d.id];
+      fire({ type: "deductionSolved", id: d.id });
     }
   }
 
   const playtimeSeconds = target * SECONDS_PER_CHAPTER;
-  const tags: Record<string, string> = {};
-  const photosTagged = target > 0 ? prologuePhotos() : [];
-  for (const id of photosTagged) tags[id] = "Keep for Family";
   return {
-    ...base,
+    ...s,
     chapter: target,
     chapterSeconds: 0,
-    flags,
-    toolsUnlocked: toolsForChapter(target, solved),
-    openedFiles,
-    evidence,
-    deductionsSolved: solved,
+    toolsUnlocked: toolsForChapter(target, s.deductionsSolved),
     attempts: {},
-    chatLog,
     corruption: corruptionLevels[target],
     playtimeSeconds,
     inGameClock: addSeconds(canon.dates.present, playtimeSeconds),
@@ -143,15 +216,16 @@ export function chapterStartState(chapter: number, base: GameData): GameData {
     ending: null,
     completedWith: null,
     started: true,
-    photosTagged,
-    closedAccounts: target > 0 ? prologueAccounts : [],
-    tags,
     hintsUsed: 0,
-    lockdownAt,
-    notebookNotes,
     pinCards: {},
     pendingChats: [],
     cooldowns: {},
+    lastProgressAt: playtimeSeconds,
     run: "select",
   };
+}
+
+function openingLineText() {
+  const line = beatById["ch0.greeting"].lines[0];
+  return typeof line === "string" ? line : "text" in line ? line.text : "";
 }

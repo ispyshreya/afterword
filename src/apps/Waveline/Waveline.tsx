@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { visibleContent, contentById } from "../../content";
+import { visibleContent, contentById, keyRecordingId } from "../../content";
 import { generateOutro, stft } from "../../engine/procedural/spectrogram";
 import { audio } from "../../engine/audio/AudioEngine";
 import { EvidenceReader } from "../AppRouter";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 import TypedTranscript from "../../engine/audio/TypedTranscript";
+import { audioProfile } from "../../content/media";
 export default function Waveline({ fileId }: { fileId?: string }) {
   const g = useGame();
   const all = [
     ...visibleContent("Waveline", g.chapter, g.flags),
-    ...(g.mounted ? [contentById.testimony] : []),
+    ...(g.mounted ? [contentById[keyRecordingId]] : []),
   ];
   const [selected, setSelected] = useState(
       fileId && contentById[fileId] ? fileId : all[0]?.id || "",
@@ -22,25 +23,11 @@ export default function Waveline({ fileId }: { fileId?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     source = useRef<AudioBufferSourceNode | null>(null);
   const current = all.find((i) => i.id === selected) || all[0],
-    duration =
-      current?.duration ||
-      (current?.id === "E_TAPE_411"
-        ? 390
-        : current?.id.startsWith("episode")
-          ? 300
-          : 90);
+    profile = current ? audioProfile(current) : null,
+    duration = profile?.duration ?? 90;
   useEffect(() => {
     if (!playing) return;
-    const stopBed =
-      current?.id === "outro"
-        ? () => {}
-        : audio.recordingBed(
-            current?.id === "E_TAPE_411"
-              ? "festival"
-              : current?.id === "E_TESS_VOICEMAIL"
-                ? "rain"
-                : "room",
-          );
+    const stopBed = profile?.bed ? audio.recordingBed(profile.bed) : () => {};
     const tick = setInterval(() => {
       setTime((t) => Math.min(duration, t + 0.25));
     }, 250);
@@ -50,7 +37,8 @@ export default function Waveline({ fileId }: { fileId?: string }) {
     };
   }, [playing, current?.id, duration]);
   useEffect(() => {
-    if (playing && current?.id === "E_TAPE_411" && time >= 251 && time < 251.25)
+    const cue = profile?.cue;
+    if (playing && cue && time >= cue.at && time < cue.at + 0.25)
       for (let i = 0; i < 5; i++)
         audio.tone(
           440 + i * 40,
@@ -73,7 +61,7 @@ export default function Waveline({ fileId }: { fileId?: string }) {
       h = 190;
     ctx.fillStyle = "#2a1b33";
     ctx.fillRect(0, 0, w, h);
-    if (spectral && current.id === "outro") {
+    if (spectral && profile?.spectral) {
       const frames = stft(generateOutro(), 19, 29),
         lo = high ? 13500 : 0,
         hi = high ? 17500 : 24000;
@@ -130,7 +118,7 @@ export default function Waveline({ fileId }: { fileId?: string }) {
       setPlaying(false);
     } else {
       audio.start();
-      if (current?.id === "outro")
+      if (profile?.spectral)
         source.current = audio.playBuffer(generateOutro(), time);
       audio.duck("music", 0.8, 5000);
       setPlaying(true);
@@ -145,7 +133,7 @@ export default function Waveline({ fileId }: { fileId?: string }) {
         </span>
         <button
           className={spectral ? "selected" : ""}
-          disabled={g.chapter < 2}
+          disabled={!g.gate("spectrogram")}
           onClick={() => setSpectral(!spectral)}
         >
           {spectral ? "Waveform" : "Spectrogram"}
@@ -198,7 +186,7 @@ export default function Waveline({ fileId }: { fileId?: string }) {
                 <div className="wave-labels">
                   <span>{spectral ? (high ? "14 kHz" : "0 Hz") : "−1.0"}</span>
                   <span>
-                    {spectral && current.id === "outro"
+                    {spectral && profile?.spectral
                       ? "19.0 s — 29.0 s · FFT 2048 / HANN / HOP 512"
                       : "00:00 — " + format(duration)}
                   </span>
@@ -240,16 +228,10 @@ export default function Waveline({ fileId }: { fileId?: string }) {
                 TRANSCRIPT{" "}
                 <span>{playing ? "● PLAYING" : "READ AT YOUR OWN PACE"}</span>
               </div>
-              {playing && current.id !== "outro" && (
+              {playing && !profile?.spectral && (
                 <div className="live-transcript">
                   <TypedTranscript
-                    character={
-                      current.id === "E_TAPE_411"
-                        ? ""
-                        : current.id === "testimony"
-                          ? "Callie"
-                          : "Wren"
-                    }
+                    character={profile?.voice ?? "Wren"}
                     text={
                       current.body.split(/\n\n/)[
                         Math.min(

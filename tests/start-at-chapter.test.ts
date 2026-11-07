@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { content } from "../src/content";
 import { deductions } from "../src/content/deductions";
 import { chatDeliveries } from "../src/content/pins";
-import { corruptionLevels, nudgeLine } from "../src/content/chapters";
+import { corruptionLevels } from "../src/content/chapters";
+import { nudgeLines } from "../src/content/chat";
 import {
   initialData,
   pickData,
@@ -36,11 +37,8 @@ function playTo(chapter: number) {
         );
       else state().flag(f);
     if (c === 0) {
-      for (const d of chatDeliveries)
-        if (d.reply) {
-          state().chat(d.reply, "You");
-          state().sayEvidence(d.evidenceId);
-        }
+      // Ask the one-time question through the chat, as a player would.
+      expect(state().choose("ch0.smalltalk", "howLong")).toBe(true);
       state().closeAccount("Streamly");
       content
         .filter(
@@ -69,10 +67,11 @@ function playTo(chapter: number) {
   return pickData(state());
 }
 
+/** Marcus's lines, with clock times normalised (they depend on play time). */
 const marcusLines = (log: { who: string; text: string }[]) =>
   log
-    .filter((m) => m.who === "Marcus" && m.text !== nudgeLine)
-    .map((m) => m.text);
+    .filter((m) => m.who === "Marcus" && !nudgeLines.has(m.text))
+    .map((m) => m.text.replace(/\d{1,2}:\d{2} [AP]M/g, "<time>"));
 
 describe("chapterStartState matches a real playthrough", () => {
   for (let chapter = 0; chapter <= 7; chapter++)
