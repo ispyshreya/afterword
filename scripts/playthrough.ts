@@ -10,9 +10,11 @@ import { deductions } from "../src/content/deductions";
 import { evidenceById } from "../src/content/evidence";
 import { contentById, keyRecordingId } from "../src/content";
 import { passBoot } from "./boot";
+import { captureDir } from "./capture-dirs";
 let page: Page, app: ElectronApplication;
-// Route screenshots show story content, so they live only in the spoiler folder.
-const shots = (process.env.AFTERWORD_ROUTE_SCREENSHOTS || "audit/screenshots/SPOILERS/routes").replace(/[\\/]+$/, "") + "/";
+// Route screenshots show story content: scratch folder by default, the
+// spoiler folder only on the tracked opt-in (see capture-dirs.ts).
+const shots = captureDir("routes") + "/";
 const errors: string[] = [];
 const target = process.env.AFTERWORD_ENDING || "C";
 async function closeAll() {
@@ -453,6 +455,7 @@ async function finishRoute() {
 
 async function run() {
   delete process.env.ELECTRON_RUN_AS_NODE;
+  await mkdir(shots, { recursive: true });
   const profile = await mkdtemp(join(tmpdir(), "afterword-playtest-"));
   app = await electron.launch({
     args: ["."],
@@ -554,9 +557,10 @@ async function run() {
   }
   await finishRoute();
   await page.screenshot({ path: shots + "playthrough-" + target + ".png" });
-  await mkdir("build", { recursive: true });
+  const reports = captureDir("build");
+  await mkdir(reports, { recursive: true });
   await writeFile(
-    "build/playthrough-report-" + target + ".json",
+    join(reports, "playthrough-report-" + target + ".json"),
     JSON.stringify({ ending: target, profile, errors }, null, 2),
   );
   console.log("Renderer errors:", errors);

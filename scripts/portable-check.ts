@@ -1,10 +1,13 @@
 import { chromium } from "@playwright/test";
 import { spawn, execFileSync } from "node:child_process";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
+import { captureDir } from "./capture-dirs";
 async function main() {
   delete process.env.ELECTRON_RUN_AS_NODE;
+  const out = captureDir("build");
+  await mkdir(out, { recursive: true });
   const profile = await mkdtemp(join(tmpdir(), "afterword-portable-"));
   const child = spawn(
     resolve("release/Afterword-1.0.0-portable.exe"),
@@ -36,9 +39,9 @@ async function main() {
     const version = await page.evaluate(() => window.afterword!.getVersion());
     if (version.version !== "1.0.0" || version.debug)
       throw new Error("Unexpected portable version/debug state");
-    await page.screenshot({ path: "build/portable-launch.png" });
+    await page.screenshot({ path: join(out, "portable-launch.png") });
     await writeFile(
-      "build/portable-report.json",
+      join(out, "portable-report.json"),
       JSON.stringify({ version, launched: true, profile }, null, 2),
     );
     await page.evaluate(() => window.afterword!.quit()).catch(() => {});

@@ -19,5 +19,5 @@ Independent audit of commit `a4a25cd`, 2026-11-06. No game files were changed.
 
 ## Re-running the evidence
 - `npm test`, `npm run build`
-- `npx tsx audit/scripts/probe.ts` (needs `npm run build` first; writes to `audit/screenshots` and `audit/test-results`)
-- `AFTERWORD_ENDING=C npx tsx scripts/playthrough.ts` (note: overwrites the tracked `build/spectrogram-playtest.png`; restore it with `git checkout -- build/spectrogram-playtest.png`)
+- `npx tsx audit/scripts/probe.ts` (needs `npm run build` first; writes to the git-ignored `.scratch/` folder, or to `audit/screenshots` and `audit/test-results` with `AFTERWORD_CAPTURE_TRACKED=1`)
+- `AFTERWORD_ENDING=C npx tsx scripts/playthrough.ts` (writes to `.scratch/` by default; tracked files are only written with `AFTERWORD_CAPTURE_TRACKED=1`)

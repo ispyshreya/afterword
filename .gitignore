@@ -14,3 +14,7 @@ build/eight-*.png
 build/portable-*.png
 audit/screenshots/SPOILERS/routes/playthrough*.png
 audit/screenshots/SPOILERS/session-7/
+
+# Default output of every check script (screenshots, recordings, reports).
+# Tracked folders need AFTERWORD_CAPTURE_TRACKED=1; see scripts/capture-dirs.ts.
+.scratch/

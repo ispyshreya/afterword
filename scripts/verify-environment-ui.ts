@@ -5,13 +5,12 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { passBoot } from "./boot";
+import { captureDir } from "./capture-dirs";
 
 export async function verifyGameEnvironment() {
   delete process.env.ELECTRON_RUN_AS_NODE;
-  // AFTERWORD_ENVIRONMENT_SCREENSHOTS sends every capture somewhere else.
-  const privateDir =
-    process.env.AFTERWORD_ENVIRONMENT_SCREENSHOTS ||
-    "audit/screenshots/SPOILERS/session-7";
+  // Scratch folder by default (see capture-dirs.ts).
+  const privateDir = captureDir("environment");
   await mkdir(privateDir, { recursive: true });
   const profile = await mkdtemp(join(tmpdir(), "afterword-environment-ui-"));
   const app = await electron.launch({

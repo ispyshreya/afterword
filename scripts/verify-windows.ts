@@ -16,6 +16,7 @@ import { mkdir, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { passBoot } from "./boot";
+import { captureDir } from "./capture-dirs";
 
 let app: ElectronApplication | undefined;
 let page: Page;
@@ -135,7 +136,7 @@ async function run() {
   await page.waitForTimeout(1200);
 
   // The first desktop, at both display sizes (Chapter 0, nothing spoiled).
-  const shots = process.env.AFTERWORD_DESKTOP_SCREENSHOTS || "audit/screenshots";
+  const shots = captureDir("desktop");
   await mkdir(shots, { recursive: true });
   for (const [width, height] of [
     [1280, 720],

@@ -1,9 +1,11 @@
 // Renders every authored portrait to PNG for visual review. The faces are
-// story material, so the sheet is written only to the spoiler folder.
+// story material: scratch folder by default, the spoiler folder only on
+// the tracked opt-in (see capture-dirs.ts).
 import { PNG } from "pngjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { drawPortrait, PixelTarget } from "../src/engine/procedural/portrait";
 import { portraitSeeds, portraitSpec } from "../src/content/portraits";
+import { captureDir } from "./capture-dirs";
 
 const W = 40,
   H = 48;
@@ -47,7 +49,7 @@ function writeSheet(file: string, seeds: string[], scale = 8, gap = 2) {
   writeFileSync(file, PNG.sync.write(png));
 }
 
-const out = "audit/screenshots/SPOILERS/portraits/";
+const out = captureDir("portraits") + "/";
 mkdirSync(out, { recursive: true });
 const unique = [
   ...new Map(

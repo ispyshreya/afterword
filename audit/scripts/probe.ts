@@ -1,17 +1,20 @@
 // Audit probe: launches the built game with an isolated temporary save profile,
 // checks specific suspected defects at runtime, and captures screenshots.
 // Usage (from project root, after `npm run build`): npx tsx audit/scripts/probe.ts
-// Writes only to audit/screenshots and audit/test-results.
+// Writes to the git-ignored scratch folder by default; AFTERWORD_CAPTURE_TRACKED=1
+// writes to audit/screenshots and audit/test-results (see scripts/capture-dirs.ts).
 import { _electron as electron, Page, ElectronApplication } from "@playwright/test";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { captureDir } from "../../scripts/capture-dirs";
 
 let app: ElectronApplication, page: Page;
 const out: Record<string, unknown> = {};
 const errors: string[] = [];
-const shots = "audit/screenshots";
-const spoilerShots = "audit/screenshots/SPOILERS";
+const shots = captureDir("probe");
+const spoilerShots = captureDir("probeSpoilers");
+const results = captureDir("probeResults");
 
 async function closeAll() {
   for (let i = 0; i < 20 && (await page.locator(".os-window").count()); i++) {
@@ -46,7 +49,8 @@ async function cpuSample(label: string, seconds: number) {
 
 async function run() {
   await mkdir(spoilerShots, { recursive: true });
-  await mkdir("audit/test-results", { recursive: true });
+  await mkdir(shots, { recursive: true });
+  await mkdir(results, { recursive: true });
   delete process.env.ELECTRON_RUN_AS_NODE;
   const profile = await mkdtemp(join(tmpdir(), "afterword-audit-"));
   app = await electron.launch({ args: ["."], env: { ...process.env, AFTERWORD_TEST_PROFILE: profile } as Record<string, string> });
@@ -169,7 +173,7 @@ async function run() {
   await page.screenshot({ path: `${shots}/10-empty-desktop-ch7.png` });
 
   out.errors = errors;
-  await writeFile("audit/test-results/runtime-probe.json", JSON.stringify(out, null, 2));
+  await writeFile(join(results, "runtime-probe.json"), JSON.stringify(out, null, 2));
   console.log(JSON.stringify(out, null, 2));
   await app.evaluate(({ app }) => app.exit());
 }
@@ -177,8 +181,8 @@ run().catch(async (e) => {
   console.error(e);
   out.failure = String(e);
   out.errors = errors;
-  await writeFile("audit/test-results/runtime-probe.json", JSON.stringify(out, null, 2)).catch(() => {});
-  if (page) await page.screenshot({ path: "audit/test-results/probe-failure.png" }).catch(() => {});
+  await writeFile(join(results, "runtime-probe.json"), JSON.stringify(out, null, 2)).catch(() => {});
+  if (page) await page.screenshot({ path: join(results, "probe-failure.png") }).catch(() => {});
   if (app) await app.evaluate(({ app }) => app.exit()).catch(() => {});
   process.exitCode = 1;
 });

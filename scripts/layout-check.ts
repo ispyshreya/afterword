@@ -1,10 +1,13 @@
 import { _electron as electron } from "@playwright/test";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { passBoot } from "./boot";
+import { captureDir } from "./capture-dirs";
 async function main() {
   delete process.env.ELECTRON_RUN_AS_NODE;
+  const out = captureDir("build");
+  await mkdir(out, { recursive: true });
   const profile = await mkdtemp(join(tmpdir(), "afterword-layout-"));
   const app = await electron.launch({
     executablePath: resolve("release/win-unpacked/Afterword.exe"),
@@ -68,7 +71,7 @@ async function main() {
       )
         throw new Error("Logical stage does not fit " + JSON.stringify(d));
       dimensions.push(d);
-      await page.screenshot({ path: `build/desktop-${width}.png` });
+      await page.screenshot({ path: join(out, `desktop-${width}.png`) });
     }
     await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].setContentSize(1280, 720),
@@ -124,7 +127,7 @@ async function main() {
       await page.waitForTimeout(16);
     }
     await page.mouse.up();
-    await page.screenshot({ path: "build/eight-windows-130-text.png" });
+    await page.screenshot({ path: join(out, "eight-windows-130-text.png") });
     const version = await page.evaluate(() => window.afterword!.getVersion());
     if (version.debug)
       throw new Error("Production debug controls are enabled without --debug");
@@ -133,7 +136,7 @@ async function main() {
       throw new Error("Production debug panel opened");
     if (errors.length) throw new Error(errors.join("\n"));
     await writeFile(
-      "build/layout-report.json",
+      join(out, "layout-report.json"),
       JSON.stringify(
         {
           dimensions,

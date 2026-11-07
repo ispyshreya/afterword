@@ -3,14 +3,13 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { verifyGameEnvironment } from "./verify-environment-ui";
+import { captureDir } from "./capture-dirs";
 
-// AFTERWORD_ENVIRONMENT_SCREENSHOTS sends every capture and the metrics
-// file somewhere else (contact sheets included).
-const privateDir =
-  process.env.AFTERWORD_ENVIRONMENT_SCREENSHOTS ||
-  "audit/screenshots/SPOILERS/session-7";
-const contactDir =
-  process.env.AFTERWORD_ENVIRONMENT_SCREENSHOTS || "audit/screenshots";
+// Captures and the metrics file go to the scratch folder by default;
+// AFTERWORD_ENVIRONMENT_SCREENSHOTS sends all of them (contact sheets
+// included) to one folder you name (see capture-dirs.ts).
+const privateDir = captureDir("environment");
+const contactDir = captureDir("environmentContact");
 async function run() {
   const [{ createServer }, { default: react }] = await Promise.all([
     import("vite"),
@@ -18,6 +17,7 @@ async function run() {
   ]);
   delete process.env.ELECTRON_RUN_AS_NODE;
   await mkdir(privateDir, { recursive: true });
+  await mkdir(contactDir, { recursive: true });
   const server = await createServer({
     configFile: false,
     plugins: [react()],

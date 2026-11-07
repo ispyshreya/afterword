@@ -4,18 +4,18 @@
 //
 //   npm run build && npm run record:setpieces
 //
-// AFTERWORD_SETPIECE_FRAMES overrides the output folder. Set
+// Frames go to the scratch folder by default; AFTERWORD_CAPTURE_TRACKED=1
+// writes them to the spoiler folder, and AFTERWORD_SETPIECE_FRAMES names
+// any other folder (see capture-dirs.ts). Set
 // AFTERWORD_SETPIECE_ONLY=4 (comma list) to record only some pieces.
 import { _electron as electron, ElectronApplication, Page } from "@playwright/test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { passBoot } from "./boot";
+import { captureDir } from "./capture-dirs";
 
-const out = (
-  process.env.AFTERWORD_SETPIECE_FRAMES ||
-  "audit/screenshots/SPOILERS/setpieces"
-).replace(/[\\/]+$/, "");
+const out = captureDir("setpieces");
 const only = (process.env.AFTERWORD_SETPIECE_ONLY || "")
   .split(",")
   .filter(Boolean)
