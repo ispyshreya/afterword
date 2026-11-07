@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import Wallpaper from "./engine/procedural/Wallpaper";
-import { Portrait } from "./engine/procedural/Scene";
 import { PixelSprite } from "./engine/sprites/PixelSprite";
 import {
   notePress,
@@ -27,6 +26,8 @@ import {
   shortcutFor,
 } from "./engine/os/shortcuts";
 import StoryEffects from "./engine/vfx/StoryEffects";
+import BootSequence, { SLIDE_UP_MS } from "./engine/os/BootSequence";
+import { onboardingVideo } from "./content/media";
 import EndingSequence from "./apps/Endings/EndingSequence";
 import ContextMenu from "./engine/os/ContextMenu";
 import Desktop from "./engine/os/Desktop";
@@ -51,7 +52,10 @@ export default function App() {
     [slots, setSlots] = useState<Record<string, unknown>>({}),
     [confirmChapter, setConfirmChapter] = useState<number | null>(null),
     [confirmNew, setConfirmNew] = useState(false),
-    [replay, setReplay] = useState<EndingId | null>(null);
+    [replay, setReplay] = useState<EndingId | null>(null),
+    // What to do once the boot sequence hands over to the desktop.
+    [afterBoot, setAfterBoot] = useState<{ run: () => void } | null>(null),
+    [entering, setEntering] = useState(false);
   const g = useGame(),
     wm = useWindows();
   const open: OpenApp = (app, id = app, title = app, origin) => {
@@ -145,7 +149,7 @@ export default function App() {
   useEffect(() => {
     const track: Track = musicFor(g);
     audio.setTrack(
-      screen === "menu" ? "Gentle Goodbye" : track,
+      screen === "menu" || screen === "boot" ? "Gentle Goodbye" : track,
       g.corruption / 5,
     );
   }, [g.chapter, g.wipeSeconds === null, g.ending, screen]);
@@ -160,15 +164,36 @@ export default function App() {
     });
   }, [g.settings]);
   const closeAllWindows = () => wm.windows.forEach((w) => wm.close(w.id));
+  /**
+   * Enter the laptop from the portal: the boot sequence (set piece 1) plays
+   * every time, then `then` runs on the desktop.
+   */
+  const boot = (then: () => void = () => {}) => {
+    setAfterBoot({ run: then });
+    setScreen("boot");
+  };
+  const booted = () => {
+    if (!g.settings.bootSeen) g.setting("bootSeen", true);
+    setScreen("desktop");
+    afterBoot?.run();
+    setAfterBoot(null);
+    // The desktop slides up as the login screen leaves.
+    setEntering(true);
+    setTimeout(() => setEntering(false), SLIDE_UP_MS + 200);
+  };
   // Debug jumps and Chapter Select share one start path and one save slot.
-  const startChapter = async (i: number) => {
+  // Chapter Select comes from the portal, so it boots the laptop first.
+  const startChapter = async (i: number, fromPortal = false) => {
     const current = useGame.getState();
     if (current.run === "main" && current.started && !current.ending)
       await current.save("autosave");
     await g.startAtChapter(i);
     closeAllWindows();
-    setScreen("desktop");
-    open("Chat");
+    if (fromPortal) boot(() => open("Chat"));
+    else {
+      setScreen("desktop");
+      open("Chat");
+    }
   };
   /** The good endings close every window, one after another. */
   const closeWindowsInSequence = (staggerMs: number) => {
@@ -176,10 +201,11 @@ export default function App() {
     open.forEach((w, i) => setTimeout(() => wm.close(w.id), i * staggerMs));
     return open.length;
   };
-  const enter = () => {
-    setScreen("desktop");
+  /** A new assignment: the case, the supervisor, then onboarding in Reel. */
+  const firstDesktop = () => {
     open("Case File");
     open("Chat");
+    open("Reel", onboardingVideo.id, "Reel");
   };
   return (
     <MotionConfig reducedMotion={g.settings.reduceMotion ? "always" : "never"}>
@@ -200,6 +226,7 @@ export default function App() {
         data-corruption={g.corruption}
         data-reduce-motion={g.settings.reduceMotion}
         data-reduce-flashing={g.settings.reduceFlashing}
+        data-entering={entering || undefined}
         className={`stage text-${g.settings.textSize} ${g.settings.crt ? "crt" : ""}`}
         style={{ transform: `translate(-50%,-50%) scale(${scale})` }}
       >
@@ -263,8 +290,10 @@ export default function App() {
                 className="primary"
                 disabled={!g.started || !!g.completedWith}
                 onClick={() => {
-                  setScreen("desktop");
-                  if (!wm.windows.length) open("Case File");
+                  const empty = !wm.windows.length;
+                  boot(() => {
+                    if (empty) open("Case File");
+                  });
                 }}
               >
                 Continue assignment →
@@ -339,7 +368,7 @@ export default function App() {
               onClick={() => {
                 g.newGame();
                 closeAllWindows();
-                setScreen("boot");
+                boot(firstDesktop);
               }}
             >
               I’m ready →
@@ -348,25 +377,11 @@ export default function App() {
           </div>
         )}
         {screen === "boot" && (
-          <div className="full-card boot">
-            <PixelSprite size={96} />
-            <h1>afterword</h1>
-            <p>Connecting to device WREN-MBP…</p>
-            <div className="boot-progress" />
-            <div className="onboarding-quote">
-              “Everyone deserves a gentle goodbye. Even their data.”
-              <small>Afterword · Executor onboarding</small>
-            </div>
-            <div className="login-tile">
-              <span><Portrait name="Wren" size={48} /></span>
-              <div>
-                Wren Castellano<small>Password reset by Afterword</small>
-              </div>
-            </div>
-            <button className="primary" onClick={enter}>
-              Enter Bramble OS →
-            </button>
-          </div>
+          <BootSequence
+            skippable={g.settings.bootSeen}
+            reduceMotion={g.settings.reduceMotion}
+            onDone={booted}
+          />
         )}
         {screen === "settings" && (
           <div className="full-card menu-page settings-page">
@@ -464,7 +479,7 @@ export default function App() {
                           closeAllWindows();
                           if (useGame.getState().completedWith)
                             g.toast("That assignment is already closed.");
-                          else setScreen("desktop");
+                          else boot();
                         }
                       }}
                     >
@@ -527,7 +542,7 @@ export default function App() {
               onClick: () => {
                 const i = confirmChapter;
                 setConfirmChapter(null);
-                void startChapter(i);
+                void startChapter(i, true);
               },
             }}
           />

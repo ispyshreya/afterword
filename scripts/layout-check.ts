@@ -2,6 +2,7 @@ import { _electron as electron } from "@playwright/test";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { passBoot } from "./boot";
 async function main() {
   delete process.env.ELECTRON_RUN_AS_NODE;
   const profile = await mkdtemp(join(tmpdir(), "afterword-layout-"));
@@ -23,9 +24,7 @@ async function main() {
     await page
       .getByRole("button", { name: "I’m ready →", exact: true })
       .click();
-    await page
-      .getByRole("button", { name: "Enter Bramble OS →", exact: true })
-      .click();
+    await passBoot(page);
     async function close() {
       while (await page.locator(".os-window").count()) {
         const n = await page.locator(".os-window").count();

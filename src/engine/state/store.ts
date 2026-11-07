@@ -66,6 +66,8 @@ export type Settings = {
   reduceFlashing: boolean;
   crt: boolean;
   fullscreen: boolean;
+  /** The boot sequence has played once; from now on it can be skipped. */
+  bootSeen: boolean;
 };
 export const defaultSettings: Settings = {
   master: 60,
@@ -79,6 +81,7 @@ export const defaultSettings: Settings = {
   reduceFlashing: false,
   crt: false,
   fullscreen: false,
+  bootSeen: false,
 };
 export type ChatMessage = {
   who: "Marcus" | "You";

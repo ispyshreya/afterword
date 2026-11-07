@@ -15,7 +15,11 @@ test("established character portrait definitions are unchanged", () => {
   ).toBe(baseline.otherPortraits);
 });
 test("login and case interfaces render the portrait component instead of initials", () => {
-  for (const file of ["src/App.tsx", "src/apps/AppRouter.tsx"]) {
+  // The login tile lives in the boot sequence (set piece 1).
+  for (const file of [
+    "src/engine/os/BootSequence.tsx",
+    "src/apps/AppRouter.tsx",
+  ]) {
     const source = readFileSync(file, "utf8");
     expect(source).not.toMatch(/>WC</);
     expect(source).toMatch(/<Portrait name="Wren"/);

@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { initialData, pickData } from "../src/engine/state/store";
+import { passBoot } from "./boot";
 
 let app: ElectronApplication | undefined;
 let page: Page;
@@ -162,6 +163,15 @@ async function run() {
   await askChapter
     .getByRole("button", { name: "Start chapter", exact: true })
     .click();
+  // The laptop boots on the way in; the very first boot can't be skipped.
+  await page.locator(".boot-sequence").waitFor();
+  check(
+    "the first boot plays without a skip button",
+    (await page
+      .getByRole("button", { name: "Skip boot sequence", exact: true })
+      .count()) === 0,
+  );
+  await passBoot(page);
   await page.locator(".taskbar").waitFor();
   await page.waitForTimeout(800);
   check(
@@ -200,6 +210,28 @@ async function run() {
   check(
     "Esc outside a text field closes the window",
     (await postbox.count()) === 0,
+  );
+
+  // Back to the portal and in again: the boot plays again, now skippable.
+  await page.locator(".taskbar .start").click();
+  await page
+    .locator(".start-menu")
+    .getByRole("button", { name: "Contractor portal", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Continue assignment →", exact: true })
+    .click();
+  await page.locator(".boot-sequence").waitFor();
+  check(
+    "every later boot can be skipped",
+    (await page
+      .getByRole("button", { name: "Skip boot sequence", exact: true })
+      .count()) === 1,
+  );
+  await passBoot(page);
+  check(
+    "skipping the boot reaches the desktop",
+    (await page.locator(".taskbar").count()) === 1,
   );
 
   // Navigation lock (last: a refused navigation leaves the test driver waiting).

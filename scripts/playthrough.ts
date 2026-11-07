@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { deductions } from "../src/content/deductions";
 import { evidenceById } from "../src/content/evidence";
 import { contentById, keyRecordingId } from "../src/content";
+import { passBoot } from "./boot";
 let page: Page, app: ElectronApplication;
 // Route screenshots show story content, so they live only in the spoiler folder.
 const shots = (process.env.AFTERWORD_ROUTE_SCREENSHOTS || "audit/screenshots/SPOILERS/routes").replace(/[\\/]+$/, "") + "/";
@@ -470,9 +471,7 @@ async function run() {
     .getByRole("button", { name: "New assignment", exact: true })
     .click();
   await page.getByRole("button", { name: "I’m ready →", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Enter Bramble OS →", exact: true })
-    .click();
+  await passBoot(page);
   await openApp("Settings");
   await page
     .getByRole("checkbox", { name: "Reduce motion", exact: true })

@@ -14,7 +14,8 @@ export default function Reel({ fileId }: { fileId?: string }) {
         : onboardingVideo,
     duration = video.duration,
     body = video.body;
-  const [playing, setPlaying] = useState(false),
+  // The onboarding video starts by itself when a new assignment opens it.
+  const [playing, setPlaying] = useState(fileId === onboardingVideo.id),
     [time, setTime] = useState(0);
   useEffect(() => {
     if (!playing) return;

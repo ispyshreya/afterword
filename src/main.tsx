@@ -11,6 +11,7 @@ import { AppBoundary } from "./engine/os/ErrorBoundary";
 import { installDropGuard } from "./engine/os/dropGuard";
 import "./styles/tokens.css";
 import "./styles/global.css";
+import "./styles/effects.css";
 installDropGuard();
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

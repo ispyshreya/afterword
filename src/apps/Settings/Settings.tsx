@@ -92,8 +92,10 @@ export default function Settings() {
       ))}
       <button
         onClick={() => {
+          // Resetting preferences does not make the boot unskippable again.
           for (const [key, value] of Object.entries(defaultSettings))
-            g.setting(key as keyof typeof defaultSettings, value as never);
+            if (key !== "bootSeen")
+              g.setting(key as keyof typeof defaultSettings, value as never);
         }}
       >
         Reset settings

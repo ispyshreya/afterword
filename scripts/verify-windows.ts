@@ -14,6 +14,7 @@ import {
 import { mkdir, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { passBoot } from "./boot";
 
 let app: ElectronApplication | undefined;
 let page: Page;
@@ -88,9 +89,7 @@ async function run() {
     .getByRole("button", { name: "New assignment", exact: true })
     .click();
   await page.getByRole("button", { name: "I’m ready →", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Enter Bramble OS →", exact: true })
-    .click();
+  await passBoot(page);
   await win("Case File").waitFor();
   await page.waitForTimeout(1200);
 
@@ -154,6 +153,8 @@ async function run() {
     "Case File opens clear of the desktop icons",
     layout.icons.every((i) => !hit(i, layout.caseFile)),
   );
+  // The onboarding video opens on top with a new assignment; close it first.
+  await page.locator('.os-window[data-app="Reel"] button[title="Close"]').click();
   await page.locator('.os-window[data-window-id="Case File"] button[title="Close"]').click();
   await page.locator('.os-window[data-window-id="Chat"] button[title="Close"]').click();
   await page.waitForFunction(() => !document.querySelector(".os-window"));

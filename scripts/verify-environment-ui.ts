@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { passBoot } from "./boot";
 
 export async function verifyGameEnvironment() {
   delete process.env.ELECTRON_RUN_AS_NODE;
@@ -61,9 +62,7 @@ export async function verifyGameEnvironment() {
     await page
       .locator(".login-tile")
       .screenshot({ path: join(privateDir, "login-portrait.png") });
-    await page
-      .getByRole("button", { name: "Enter Bramble OS →", exact: true })
-      .click();
+    await passBoot(page);
     await readyCanvas(".case-person canvas");
     const casePortrait = await page
       .locator(".case-person canvas")
