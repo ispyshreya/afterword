@@ -2,8 +2,8 @@
 
 - Scope: run Sessions 8, 9, 10, 11 from audit/FIX_PLAN.md in order. Session 12 is skipped (run separately in Codex).
 - Current session: 10
-- Current step: Session 10 helper running (started after the plan-update commits)
-- Last verified commit: 54f6407 (Session 9 final); last manager commit before Session 10 is the one recording this step
+- Current step: Session 10 passed; pushing and checking CI, then starting Session 11 helper
+- Last verified commit: fec1bed (Session 10 final)
 - Continuations used this session: 0 of 2
 - Protected files (never stage, commit, revert or overwrite):
   - audit/screenshots/SPOILERS/routes/hearth-scrubbed.png
@@ -13,7 +13,7 @@
   - audit/screenshots/desktop-ch0-1280x720.png
   - audit/screenshots/desktop-ch0-2560x1440.png
 - Next: Session 9 helper, then manager verification, push, CI check.
-- Manager check runs must set AFTERWORD_ROUTE_SCREENSHOTS and AFTERWORD_DESKTOP_SCREENSHOTS to a scratchpad folder so route and window checks never write the protected files; pass the same rule to every helper.
+- Manager check runs must set AFTERWORD_ROUTE_SCREENSHOTS, AFTERWORD_DESKTOP_SCREENSHOTS and AFTERWORD_ENVIRONMENT_SCREENSHOTS to a scratchpad folder so route and window checks never write the protected files; pass the same rule to every helper.
 - Per-session verification also includes: npm run test:environment (keeps Session 7's photo, calendar and health work protected), a scan of the session diff for placeholders, TODOs and emoji, and a manager read-through of changed code and content for quality.
 
 ## Log
@@ -28,3 +28,5 @@
 - Owner: one summary file only, audit/session-reports/SUMMARY.md. Session 11 step 9 now points there; no root SUMMARY.md may be created.
 - Session 9 CI: 23c9b11 pushed; Tests and Windows builds workflows both success.
 - Session 10: helper started.
+- Session 10: helper commits 5635238, b468694, fae4c0a, fec1bed. Manager verification of fec1bed (screenshots redirected to scratchpad): unit 418/418 (was 386), build, test:audio (new offline audio checks), shell, windows (drag fps with 8 windows 56.8), environment, routes E0/A/B/C/D pass with no renderer errors; protected files unchanged and never staged; diff scan clean; Sound Test labels neutral; session report free of story terms. Continuations used: 0. PASS. Owner action: listen through the Sound Test (subjective audio quality, E11).
+- Session 11 helper must also run npm run test:audio as part of its checks.
