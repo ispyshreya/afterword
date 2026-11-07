@@ -3689,7 +3689,8 @@ button.saved-frame:focus-visible {
 
 /* Cursors (spec: 32×32, hotspot-correct): I-beam, busy shell, drag hand,
    resize arrows and the corruption drip. Animated ones step through frames
-   set by engine/os/cursors.ts. */
+   set by engine/os/cursors.ts. The drip frame sits on the hovered element
+   only, so a frame change restyles that element, not the whole desktop. */
 .stage input:not([type]),
 .stage input[type="text"],
 .stage input[type="search"],
@@ -3718,16 +3719,16 @@ button.saved-frame:focus-visible {
 .resize-sw {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='rotate%2845 16 16%29'%3E%3Cpath d='M16 3L22 10H18V22H22L16 29L10 22H14V10H10Z' fill='%23fff6ec' stroke='%233b2e4a' stroke-width='2' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 16 16, nesw-resize;
 }
-.stage:is([data-corruption="4"], [data-corruption="5"])[data-drip="0"] {
+.stage:is([data-corruption="4"], [data-corruption="5"]) [data-drip="0"] {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3 2V25L9 20L14 30L19 27L14 18H25Z' fill='%23fff6ec' stroke='%233b2e4a' stroke-width='2'/%3E%3Cpath d='M4 4V11L10 9Z' fill='%23ff6fa3'/%3E%3Crect x='3' y='24' width='2' height='2' fill='%23c8243b'/%3E%3Crect x='3' y='26' width='2' height='2' fill='%23c8243b'/%3E%3C/svg%3E") 3 2, auto;
 }
-.stage:is([data-corruption="4"], [data-corruption="5"])[data-drip="1"] {
+.stage:is([data-corruption="4"], [data-corruption="5"]) [data-drip="1"] {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3 2V25L9 20L14 30L19 27L14 18H25Z' fill='%23fff6ec' stroke='%233b2e4a' stroke-width='2'/%3E%3Cpath d='M4 4V11L10 9Z' fill='%23ff6fa3'/%3E%3Crect x='3' y='24' width='2' height='2' fill='%23c8243b'/%3E%3Crect x='3' y='28' width='2' height='2' fill='%23c8243b'/%3E%3C/svg%3E") 3 2, auto;
 }
-.stage:is([data-corruption="4"], [data-corruption="5"])[data-drip="2"] {
+.stage:is([data-corruption="4"], [data-corruption="5"]) [data-drip="2"] {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3 2V25L9 20L14 30L19 27L14 18H25Z' fill='%23fff6ec' stroke='%233b2e4a' stroke-width='2'/%3E%3Cpath d='M4 4V11L10 9Z' fill='%23ff6fa3'/%3E%3Crect x='3' y='24' width='2' height='2' fill='%23c8243b'/%3E%3Crect x='3' y='30' width='2' height='2' fill='%23c8243b'/%3E%3C/svg%3E") 3 2, auto;
 }
-.stage:is([data-corruption="4"], [data-corruption="5"])[data-drip="3"] {
+.stage:is([data-corruption="4"], [data-corruption="5"]) [data-drip="3"] {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3 2V25L9 20L14 30L19 27L14 18H25Z' fill='%23fff6ec' stroke='%233b2e4a' stroke-width='2'/%3E%3Cpath d='M4 4V11L10 9Z' fill='%23ff6fa3'/%3E%3Crect x='3' y='24' width='2' height='2' fill='%23c8243b'/%3E%3C/svg%3E") 3 2, auto;
 }
 /* While dragging, one shield element over the stage carries the closed

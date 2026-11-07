@@ -1,7 +1,8 @@
 /**
  * Cursor states for the stage. Custom cursor images can't animate on their
  * own, so animated cursors (the spinning shell, the corruption drip) step
- * through frames by changing a data attribute the stylesheet reads.
+ * through frames by changing a data attribute the stylesheet reads: on the
+ * stage for the short busy spinner, on the hovered element for the drip.
  */
 const stage = () =>
   typeof document === "undefined"
@@ -53,18 +54,68 @@ export function setDragging(on: boolean) {
   }
 }
 
-/** Cycle the dripping arrow's frames while `on`. Returns a stop function. */
+type Styled = HTMLElement | SVGElement;
+const styled = (t: EventTarget | null | undefined): Styled | null =>
+  t instanceof HTMLElement || t instanceof SVGElement ? t : null;
+
+/**
+ * Cycle the dripping arrow's frames (corruption 4+) while running. Returns
+ * a stop function.
+ *
+ * The frame is set on the element under the pointer, never on the stage:
+ * the cursor is inherited, so a frame change on the stage restyled every
+ * open window four times a second (a 100 ms+ frame each time with many
+ * windows open). Only elements that would show the plain arrow drip, so
+ * links, text fields and resize edges keep their own cursors.
+ */
 export function startDrip(): () => void {
+  if (typeof document === "undefined") return () => {};
   let frame = 0;
+  let target: Styled | null = null;
+  const release = () => {
+    if (target) delete target.dataset.drip;
+    target = null;
+  };
+  // The stage's own cursor is the custom arrow that everything inherits.
+  const showsArrow = (el: Styled, s: HTMLElement) => {
+    const cursor = getComputedStyle(el).cursor;
+    return (
+      cursor === getComputedStyle(s).cursor ||
+      cursor === "auto" ||
+      cursor === "default"
+    );
+  };
+  const hover = (el: Styled | null) => {
+    if (el === target) return;
+    release();
+    const s = stage();
+    if (!el || !s || el === s || !s.contains(el)) return;
+    if (s.dataset.busy !== undefined || s.dataset.dragging !== undefined) return;
+    if (!showsArrow(el, s)) return;
+    target = el;
+    paint();
+  };
+  // Busy and drag cursors live on the stage; a frame on the hovered element
+  // would hide them, so the drip pauses while either is showing.
+  const paint = () => {
+    if (!target) return;
+    const s = stage();
+    if (!target.isConnected || !s) return release();
+    if (s.dataset.busy !== undefined || s.dataset.dragging !== undefined)
+      delete target.dataset.drip;
+    else target.dataset.drip = String(frame);
+  };
+  const over = (e: Event) => hover(styled(e.target));
+  document.addEventListener("pointerover", over, true);
+  const hovered = document.querySelectorAll(":hover");
+  hover(styled(hovered[hovered.length - 1]));
   const timer = setInterval(() => {
-    const el = stage();
-    if (!el) return;
     frame = (frame + 1) % 4;
-    el.dataset.drip = String(frame);
+    paint();
   }, 260);
   return () => {
     clearInterval(timer);
-    const el = stage();
-    if (el) delete el.dataset.drip;
+    document.removeEventListener("pointerover", over, true);
+    release();
   };
 }

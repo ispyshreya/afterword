@@ -327,6 +327,12 @@ describe("frame budget with many windows open", () => {
     const global = readFileSync("src/styles/global.css", "utf8");
     expect(global).not.toMatch(/\.stage\[data-(dragging|busy)[^\]]*\] \*/);
     expect(global).toMatch(/\.stage\[data-dragging\] > \.drag-shield/);
+    // The drip frame is a hovered element's own state, never the stage's.
+    expect(global).not.toMatch(/\.stage(:is\([^)]*\))?\[data-drip/);
+    expect(global).toMatch(/\) \[data-drip="0"\]/);
+    const cursors = readFileSync("src/engine/os/cursors.ts", "utf8");
+    expect(cursors).toContain('addEventListener("pointerover"');
+    expect(cursors).not.toMatch(/stage\(\)[^;]*\.dataset\.drip =/);
   });
 
   test("window apps are memoized behind a stable open handle", () => {
