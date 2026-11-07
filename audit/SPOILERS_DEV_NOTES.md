@@ -332,3 +332,101 @@ filenames from `mountedDriveFiles(true)`. Mutation-checked: re-gating
   Uncached history addresses avoid every gated name (tested).
 - Trip dates used across apps: Tucson Jul 10–14, Maine Aug 15–19 (archive
   Tue Aug 19, flight home that night), Devan breakup Sep 7 (bench).
+
+### Session 8 continuation (ordinary correspondence made clue-free)
+Manager review: several ordinary lines echoed clues or added story facts.
+The rule now is that a clue only ever lives in its evidence file. Evidence
+items are untouched. The earlier note above that some story-adjacent lines
+were "kept" is superseded by the list below.
+
+Mail (`mailThreads.ts`):
+- Press photographs (Tess, Jul 23-24): removed the scar/eyebrow lines AND the
+  "Fish Crimes" studio-photo reference, which pointed straight at E_TESS_PHOTO
+  (IMG_1980 caption). Now a farmers-market cabbage photo joke.
+- The house key (Sam, Aug 20): removed "Tess has the door code" (keypad
+  holder is a door-log fact, E_TESS_CODE_214). Now the cardigan catalog.
+- Cloudnest (Nov 19-20): removed remote-deletion activity line and "original
+  recordings on separate storage" (1:47 deletion, offline USB confession).
+  Subject is now "Storage almost full": duplicate sunset photos and a shared
+  album for Mom.
+- Low Tide Hosting renewal (Jun 18): removed "preserve original recordings
+  offline" / "Originals stay offline". Now a free statistics package.
+- Port Ellery Historical Society (Aug 5-20): removed school notebooks, the
+  lantern-drawing notebook (E_DOODLE_2009 is "from the school archive") and
+  the volunteer who "remembers the family". Now newspaper volumes, town
+  photographs and payroll ledgers; the volunteer just knows the shelves.
+- A correction (listener, Sep 10-12): jetty vs inner pier dispute replaced by
+  a misspelled hardware store name (Dunne's on Front Street); also removed
+  "whether he saw the girl". Boot-shop follow-up kept.
+- Season 2 trailer captions (Jules, Aug 26): removed "Wharf Row" as the
+  unclear place name (WharfRow2009 is the session-notes key) and the bicycle
+  bell (the bike at the jetty). Now "lobster roll" in an accent, gulls and a
+  foghorn.
+- Guest consent form (Nora Bell): "cannery shifts" -> ferry schedule (the
+  cannery is the Kessler link).
+- Lunch after the recording (Tess, Nov 3): "Recorder's away" -> "Headphones
+  are off" (recorder near the Nov 9 confession).
+- An unwanted parcel (Lena, Dec 30): the whole pharmacy/parcel/"I didn't order
+  it"/"I don't keep medicine here" thread duplicated E_NO_PILLS and the
+  MedDrop order outside evidence. Now "New Year's Eve": cards in the community
+  room, consistent with the Dec 31/Jan 1 texts and NYE fireworks search.
+- Episode 9 logistics (Tess, Feb 4): removed "we can still stop if you want
+  to stop", "recording light", "no recorder" and "one more thing I need to
+  send" (foreshadowed the confession tape and the 4:15 PM Owen scheduling).
+  Now artwork/feed logistics; last line is a show-notes typo. Times kept.
+- Fan art (Jan 13): "tide pool" logo -> "little harbor" (TIDEPOOL), and the
+  crabs are named after soups, not episode titles (LANTERN acrostic).
+- Small wording: "junk mail" -> "takeout menus"; "deleting" -> "cutting";
+  "invited remotely" -> "invited by phone".
+- Timestamps: listener mail 2025-12-19 01:47 -> 00:26 and phishing junk
+  2025-07-19 02:14 -> 02:06, so no ordinary item sits on a canon night time.
+
+Relay (`relayThreads.ts`):
+- Tess Aug 12 "archive sent a photograph of the jetty / original location
+  data" (IMG_0917 GPS fragment) -> photocopy invoice filed with date first.
+- Tess Nov 22 "another lantern drawing in the scan ... she had homework"
+  -> upside-down newspaper scan with a pie recipe on the back.
+- Tess Dec 9 "stop recording whenever you want / recorder in the bag"
+  (confession foreshadow) -> take tomorrow off, edit waits until Thursday.
+- Tess Oct 19 "a day without talking about this season" -> "about work".
+- Tess Feb 3 and crew Feb 3: "levels checked" / "mastering pass done"
+  -> trailer; a finished master on Feb 3 also clashed with the Feb 4 "we have
+  not agreed on the final cut".
+- Lena Sep 15 "a friend told me something hard ... she needs time"
+  (confession foreshadow) -> Marjorie's dog at the vet.
+- Mom Aug 16 "Lock the door" -> "Eat something warm. Then sleep."
+- Crew Jun 5 "a rule created to contain a specific threat" (mail-rule echo)
+  -> "a rule invented to contain one specific person".
+- Crew Sep 15 "two different locations / full-resolution original in the
+  research album" (photo location data) -> two different years on a print.
+- Crew Dec 9 "original recorder files remain offline" -> invoices filed.
+
+Notes (`library.ts`, Session 8 notes only):
+- Panel notes "Keep the originals" -> "Date everything".
+- Mailbag "Does Tess exist?" (identity joke) -> the 14:02 dog.
+- Thanksgiving "the bit of kitchen the camera can see" -> "that shows up on
+  the call" (webcam vocabulary).
+- Books: Tess's "about you, sort of" for A Field Guide to Getting Lost
+  -> "good on a bus".
+
+Browser history (`browser.ts`):
+- Aug 9 "phone photos without losing location" -> "free up space".
+- Aug 16 mainetides.info/wharf-row (uncached, crime-scene tides) -> lighthouse
+  search. Aug 26 "wharf row pronunciation" -> lobster roll search.
+- Jan 13 "tide pool crabs drawing" -> printing a drawing for the fridge.
+- Kept research visits that open existing cached pages; dates checked: town
+  page Aug 3, 2009 article Aug 6, 2010 arrest Sep 10, forum Oct 28 (= page
+  date), union archive Dec 1 (= page date, before Ep 8 Dec 16), MedDrop Dec 30
+  (after the Dec 27 order and Dec 29 delivery, so it never implies Wren used
+  the service first).
+
+Regression: `tests/repetition.test.ts` "ordinary content avoids reserved clue
+vocabulary" checks every non-evidence Relay/Postbox/Notes/Driftwood body, all
+mailThreads subjects/correspondents/bodies, all Relay lines and every uncached
+history address against a reserved-term regex (scar, eyebrow, lantern, doodle,
+door code, keypad, remote, delete, offline, USB, sleeping pill, zolpidem,
+MedDrop, telehealth, pharmacy, webcam, camera, junk, mail rule, forged,
+spyware, afterglow, lossless, confess, real name, identity, tide pool,
+location data, GPS, the gated surnames, jetty, pier, Wharf). Exempt by ID:
+pre-Session-8 authored research notes note_12/13/15/16/18/21/24 and cached
+research pages web_lowtide/town/2009/voss/team/hearth/meddrop/forum/union.

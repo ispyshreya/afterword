@@ -157,7 +157,7 @@ const moreNotes: [title: string, date: string, body: string][] = [
   [
     "Panel notes: Small Shows, Big Archives",
     "2025-10-10",
-    "Ten minutes, max. They'll ask about process. Don't say \"vibes.\"\n\n1. Libraries first. The librarian knows where everything is and has been waiting for you to ask.\n2. Ordinary details are evidence. Who sold the boots. What the band played. What people ate.\n3. Keep the originals. Label the copies. Never trust a file called final.\n4. Ask people what name they want used. Ask them again before you publish.\n5. You are not the main character in anyone else's story. You're the person holding the recorder.\n\nIf someone asks about money: we have none and it's fine. If someone asks about the green microphone: change the subject.",
+    "Ten minutes, max. They'll ask about process. Don't say \"vibes.\"\n\n1. Libraries first. The librarian knows where everything is and has been waiting for you to ask.\n2. Ordinary details are evidence. Who sold the boots. What the band played. What people ate.\n3. Date everything. Label the copies. Never trust a file called final.\n4. Ask people what name they want used. Ask them again before you publish.\n5. You are not the main character in anyone else's story. You're the person holding the recorder.\n\nIf someone asks about money: we have none and it's fine. If someone asks about the green microphone: change the subject.",
   ],
   [
     "Gratitude: autumn",
@@ -167,7 +167,7 @@ const moreNotes: [title: string, date: string, body: string][] = [
   [
     "Mailbag episode ideas",
     "2025-10-30",
-    "Questions people have actually sent us:\n- What's your favorite sandwich? (reuben, obviously)\n- Is the green microphone real? (yes)\n- How do you find people to interview? (libraries, letters, waiting)\n- Does Tess exist? (she does, she's watching me type this)\n- How do you stay calm doing this? (I don't, I make soup)\n- Can you do an episode about my neighbor's lemon tree? (that was my mom)\n\nFormat: twenty minutes, both of us, no music under it. Record it on a Sunday when nobody is allowed to work, which is technically breaking my own rule, which is the joke.",
+    "Questions people have actually sent us:\n- What's your favorite sandwich? (reuben, obviously)\n- Is the green microphone real? (yes)\n- How do you find people to interview? (libraries, letters, waiting)\n- Is the dog at 14:02 real? (yes, it's the neighbor's, it barked once)\n- How do you stay calm doing this? (I don't, I make soup)\n- Can you do an episode about my neighbor's lemon tree? (that was my mom)\n\nFormat: twenty minutes, both of us, no music under it. Record it on a Sunday when nobody is allowed to work, which is technically breaking my own rule, which is the joke.",
   ],
   [
     "Things Sam has baked, ranked",
@@ -187,12 +187,12 @@ const moreNotes: [title: string, date: string, body: string][] = [
   [
     "Thanksgiving: assignments",
     "2025-11-20",
-    "Tess: pie (lidded, apparently).\nSam: \"a bread situation.\"\nMe: potatoes, Mom's recipe, with a fork, NOT the mixer.\nAlso me: roasted carrots, so there's something orange that isn't the pie.\nThe fancy ginger drinks. Two bottles. Put them in the fridge the night before.\n\nVideo call with Mom at 4. Clean the bit of kitchen the camera can see. Move the dish rack. Pam will be there, so have one interesting thing to say that isn't about work. (The terrier? The terrier is good material.)\n\nRemember to say one true thing out loud at dinner. Not a speech. Just one.",
+    "Tess: pie (lidded, apparently).\nSam: \"a bread situation.\"\nMe: potatoes, Mom's recipe, with a fork, NOT the mixer.\nAlso me: roasted carrots, so there's something orange that isn't the pie.\nThe fancy ginger drinks. Two bottles. Put them in the fridge the night before.\n\nVideo call with Mom at 4. Clean the bit of kitchen that shows up on the call. Move the dish rack. Pam will be there, so have one interesting thing to say that isn't about work. (The terrier? The terrier is good material.)\n\nRemember to say one true thing out loud at dinner. Not a speech. Just one.",
   ],
   [
     "Books for after the season",
     "2025-11-15",
-    "The Peregrine (bought it, haven't opened it, it looks at me).\nA Field Guide to Getting Lost (Tess recommended, said it's \"about you, sort of\").\nSomething with a murder in it that I don't have to solve. A cozy one. A vicar. A village.\nA cookbook I'll read like a novel and never cook from.\nThe Sea Around Us, again, for the third time, because some books are a place you go back to.\n\nRule: no reading anything for work in bed. Bed books are for joy only.",
+    "The Peregrine (bought it, haven't opened it, it looks at me).\nA Field Guide to Getting Lost (Tess recommended, said it's \"good on a bus\").\nSomething with a murder in it that I don't have to solve. A cozy one. A vicar. A village.\nA cookbook I'll read like a novel and never cook from.\nThe Sea Around Us, again, for the third time, because some books are a place you go back to.\n\nRule: no reading anything for work in bed. Bed books are for joy only.",
   ],
   [
     "Christmas list (for other people)",

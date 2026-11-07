@@ -411,6 +411,54 @@ describe("correspondence and browsing variety (AW-016, AW-017)", () => {
               expect(visit.url.toLowerCase(), visit.id).not.toContain(part);
     }
   });
+  test("ordinary content avoids reserved clue vocabulary", () => {
+    // Words that belong to the investigation. Everyday mail, texts, notes and
+    // browsing must never echo them, so a clue only ever lives in its own file.
+    const reserved =
+      /\bscars?\b|eyebrow|\blanterns?\b|doodle|door code|keypad|\bremote(ly)?\b|\bdelet(e|ed|es|ing|ion|ions)\b|offline|\busb\b|original record|sleeping pill|zolpidem|meddrop|telehealth|pharmac|webcam|camera|\bjunk\b|mail rule|rule created|\bforg(e|ed|ery)\b|spyware|afterglow|lossless|confess|real name|identity|tide ?pool|location data|\bgps\b|callie|brandt|kessler|dunleavy|reyes|\bvoss\b|priya|\bowen\b|jetty|\bpiers?\b|wharf/i;
+    // Authored research notes and saved pages that predate the everyday
+    // archive and are part of the investigation by design.
+    const research = new Set([
+      "note_12",
+      "note_13",
+      "note_15",
+      "note_16",
+      "note_18",
+      "note_21",
+      "note_24",
+      "web_lowtide",
+      "web_town",
+      "web_2009",
+      "web_voss",
+      "web_team",
+      "web_hearth",
+      "web_meddrop",
+      "web_forum",
+      "web_union",
+    ]);
+    const everyday = ["Relay", "Postbox", "Notes", "Driftwood"]
+      .flatMap(ordinaryIn)
+      .filter((c) => !research.has(c.id));
+    expect(everyday.length).toBeGreaterThan(900);
+    for (const c of everyday)
+      expect(c.body, c.id).not.toMatch(reserved);
+    // The source threads themselves, including subjects and correspondents.
+    for (const t of mailThreads)
+      for (const [, , body] of t.mail)
+        expect(`${t.subject}\n${t.with}\n${body}`, t.subject).not.toMatch(
+          reserved,
+        );
+    for (const [name, bursts] of Object.entries(relayThreads))
+      for (const [start, lines] of bursts)
+        for (const line of lines)
+          expect(line, `${name} ${start}`).not.toMatch(reserved);
+    // History addresses with no saved page are plain everyday browsing.
+    for (const visit of browserHistory)
+      if (!visit.contentId)
+        expect(visit.url.replace(/[+/_.-]/g, " "), visit.id).not.toMatch(
+          reserved,
+        );
+  });
   test("readable ordinary-life text is roughly double the original archive", () => {
     const unique = (app: string) => {
       const seen = new Set<string>();

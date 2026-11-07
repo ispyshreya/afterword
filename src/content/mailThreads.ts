@@ -234,7 +234,7 @@ const work: MailThread[] = [
       [
         "2025-06-03 09:41",
         "W",
-        "I acknowledge the blue envelope. I respect the blue envelope. I would never put a sacred production artifact next to a pile of junk mail.\n\nAgain.",
+        "I acknowledge the blue envelope. I respect the blue envelope. I would never put a sacred production artifact next to a pile of takeout menus.\n\nAgain.",
       ],
       [
         "2025-06-03 11:20",
@@ -313,12 +313,12 @@ const work: MailThread[] = [
       [
         "2025-06-18 14:22",
         "O",
-        "The discount remains active. You can reduce storage usage by removing duplicate masters, but we recommend preserving original recordings offline.",
+        "The discount remains active. Independent shows also receive a free month of the premium statistics package, which you can switch off at any time.",
       ],
       [
         "2025-06-18 15:01",
         "W",
-        "Originals stay offline. Learned that one the embarrassing way. Can the back catalog stay up if we move the new season to the monthly plan?",
+        "Free statistics sounds dangerous for my blood pressure, but fine. Can the back catalog stay up if we move the new season to the monthly plan?",
       ],
       [
         "2025-06-19 09:47",
@@ -457,7 +457,7 @@ const work: MailThread[] = [
       [
         "2025-07-16 13:01",
         "O",
-        "Your mother is invited remotely. Please charge your phone. Last time it died right before the key change and it felt rude.",
+        "Your mother is invited by phone. Please charge your phone. Last time it died right before the key change and it felt rude.",
       ],
       [
         "2025-07-16 18:25",
@@ -478,17 +478,17 @@ const work: MailThread[] = [
       [
         "2025-07-23 10:31",
         "W",
-        "What about the studio photo? You've got the expression of someone who just heard me name an episode Fish Crimes. It accurately represents our process.",
+        "What about the farmers market photo? You're holding that cabbage like you won it in a fight. It accurately represents our process.",
       ],
       [
         "2025-07-23 10:58",
         "O",
-        "I am not sending that photo to a festival. My scar looks like you tried to remove my eyebrow with a pencil. Use the one outside the library.",
+        "I am not sending that photo to a festival. I look like a prize vegetable judge with a grudge. Use the one outside the library.",
       ],
       [
         "2025-07-23 14:16",
         "W",
-        "Nobody's removing your eyebrow. The library one is attached. Description below. I got it to fifty words by deleting all my little editorial anxieties, which were most of the words.",
+        "Nobody's mentioning the cabbage. The library one is attached. Description below. I got it to fifty words by cutting all my little editorial anxieties, which were most of the words.",
       ],
       [
         "2025-07-24 09:20",
@@ -536,17 +536,17 @@ const work: MailThread[] = [
       [
         "2025-08-05 13:40",
         "O",
-        "We can make the school notebooks and festival photographs available on Tuesday the 19th. The cannery materials are incomplete. Please bring identification and a pencil.",
+        "We can make the newspaper bound volumes and town photographs available on Tuesday the 19th. The payroll ledgers are incomplete. Please bring identification and a pencil.",
       ],
       [
         "2025-08-05 14:12",
         "W",
-        "Thank you so much. May I photograph the notebooks for reference? I'm especially interested in ordinary details, not just the material attached to the missing-person file.",
+        "Thank you so much. May I photograph the ledgers for reference? I'm especially interested in ordinary details: wages, shift lengths, who brought cake to the retirement party.",
       ],
       [
         "2025-08-06 10:08",
         "O",
-        "Reference photographs are permitted without flash. Publication requires separate permission. Some pages include other children’s names, so please crop those if reproducing.",
+        "Reference photographs are permitted without flash. Publication requires separate permission. Some pages include private addresses, so please crop those if reproducing.",
       ],
       [
         "2025-08-06 11:35",
@@ -556,12 +556,12 @@ const work: MailThread[] = [
       [
         "2025-08-12 16:50",
         "O",
-        "The notebook with the lantern drawings is particularly fragile at the spine. Please ask our volunteer to turn the pages. She remembers the family.",
+        "The 1950s ledger is particularly fragile at the spine. Please ask our volunteer to turn the pages. She has been with us for twenty years and knows every shelf.",
       ],
       [
         "2025-08-12 17:22",
         "W",
-        "I will. I'm not treating this as a ghost story. If your volunteer would rather not speak on tape, we can just talk, with nothing recording. That's genuinely fine.",
+        "I will. I'm very good at keeping my hands in my lap when told. If your volunteer would like to chat about the collection while we work, I'd love that, with nothing recording.",
       ],
       [
         "2025-08-20 15:09",
@@ -629,7 +629,7 @@ const work: MailThread[] = [
       [
         "2025-08-20 13:30",
         "W",
-        "My plant has a better support network than most institutions. Please keep the mail key. Tess has the door code if you ever can't reach me.",
+        "My plant has a better support network than most institutions. Please keep the mail key. The cardigan catalog can go straight to recycling.",
       ],
       [
         "2025-08-20 17:02",
@@ -655,17 +655,17 @@ const work: MailThread[] = [
       [
         "2025-08-26 13:03",
         "W",
-        "Correct decision. It's a place name, not a person: Wharf Row. I've added pronunciation notes and the archive reference in the margin.",
+        "Correct decision. It's a sandwich, not a person: lobster roll, said with a very strong accent. I've added a spelling note in the margin.",
       ],
       [
         "2025-08-26 15:47",
         "O",
-        "Thank you. Should the captions include the bicycle bell? It is quiet but it matters to how the scene feels. I can mark it as background.",
+        "Thank you. Should the captions include the gulls? They are quiet but they matter to how the scene feels. I can mark them as background.",
       ],
       [
         "2025-08-26 16:15",
         "W",
-        "Include it. Include the band too. We keep describing that night as silence and it was a festival. It was loud. That matters.",
+        "Include them. Include the foghorn too. People imagine a harbor as peaceful and it isn't. It's loud. That matters.",
       ],
       [
         "2025-08-27 10:40",
@@ -769,12 +769,12 @@ const work: MailThread[] = [
       [
         "2025-09-25 08:47",
         "O",
-        "Thank you. The bit about the cannery shifts is fine. I want that part heard. He worked there for thirty years and people forget what the hours were.",
+        "Thank you. The bit about the ferry schedule is fine. I want that part heard. He ran the morning ferry for thirty years and people forget what the hours were.",
       ],
       [
         "2025-09-25 10:05",
         "W",
-        "We'll keep the shift material and remove the family section. I've marked the change in both the transcript and the audio notes so nobody restores it by accident.",
+        "We'll keep the ferry material and remove the family section. I've marked the change in both the transcript and the audio notes so nobody restores it by accident.",
       ],
       [
         "2025-09-30 19:12",
@@ -920,43 +920,43 @@ const work: MailThread[] = [
       [
         "2025-11-03 10:02",
         "W",
-        "You're right. The opening can wait. Recorder's away, table's clear. Please ignore the postcards arranged like a geographical accusation.",
+        "You're right. The opening can wait. Headphones are off, table's clear. Please ignore the postcards arranged like a geographical accusation.",
       ],
     ],
   },
   {
-    subject: "Backup verification",
+    subject: "Storage almost full",
     with: "Cloudnest Storage",
     mail: [
       [
         "2025-11-19 03:26",
         "O",
-        "Your backup completed with three files excluded because they were open in another program. The original files remain on your device. Review the report for details.",
+        "Your storage is 92% full. Photos and videos use the most space. Upgrade your plan or review large items to keep your account syncing smoothly.",
       ],
       [
         "2025-11-19 09:58",
         "W",
-        "Hi, can I stop backup from trying to sync the recording scratch folder? It changes every few seconds and the status light is starting to feel judgmental.",
+        "Hi, I think most of that is forty-one photos of the same sunset. Is there a way to find near-identical pictures without scrolling until my thumb gives up?",
       ],
       [
         "2025-11-19 16:12",
         "O",
-        "Yes. Add the scratch folder to exclusions. This affects future backups only. Existing cloud copies remain until you remove them manually.",
+        "Yes. Open Photos, then Suggestions, then Similar Items. You can review each group and keep your favorite. Nothing is removed until you confirm.",
       ],
       [
         "2025-11-19 16:40",
         "W",
-        "Done. I keep the important original recordings on separate storage as well. Can you confirm that excluding a folder doesn't delete the local version?",
+        "Found them. It was fifty-three sunsets. Also, can I share one album with my mom without her seeing the whole account? She would comment on every screenshot.",
       ],
       [
         "2025-11-20 10:05",
         "O",
-        "Confirmed. An exclusion prevents upload and does not delete local files. Deletions initiated remotely are recorded separately in the activity report.",
+        "Shared albums can be viewed only by the people you invite. They cannot see your other folders. Invited viewers can add comments unless you switch comments off.",
       ],
       [
         "2025-11-20 22:47",
         "W",
-        "Thank you. Saving that explanation, because my ability to understand syncing collapses after about ten at night (see: the time I'm sending this). The light's quieter now. We're all happier.",
+        "Thank you. Comments stay on, because she would find a way to comment regardless. The album is called PROFESSOR and it's mostly him sitting on the router. We're all happier.",
       ],
     ],
   },
@@ -997,38 +997,38 @@ const work: MailThread[] = [
     ],
   },
   {
-    subject: "An unwanted parcel",
+    subject: "New Year's Eve",
     with: "Dr. Lena Okafor · memo delivery",
     mail: [
       [
         "2025-12-30 09:42",
         "O",
-        "[Voice memo transcript] Wren, I heard your recording. Keep the packaging and ask the pharmacy for the consultation record. You do not need to handle this alone.",
+        "[Voice memo transcript] Wren, the community room is open tomorrow night until twelve-thirty. Coffee, cards, no countdown unless someone insists. You'd be welcome.",
       ],
       [
         "2025-12-30 10:15",
         "W",
-        "[Voice memo transcript] I've got the box on the table. I keep looking at it like it's going to explain itself. I didn't order it. I know I didn't.",
+        "[Voice memo transcript] I'd like that. I keep picturing a party where everyone's holding a glass and I'm holding my phone like it's a tiny shield. Cards sound better.",
       ],
       [
         "2025-12-30 11:03",
         "O",
-        "[Voice memo transcript] Then write that down exactly. You do not have to turn uncertainty into an accusation. Contact the pharmacy and keep the response.",
+        "[Voice memo transcript] Then plan the evening exactly. Where you'll be, who you'll text, when you'll go home. You do not have to make it a brave night. An ordinary one is fine.",
       ],
       [
         "2025-12-30 13:20",
         "W",
-        "[Voice memo transcript] Done. I'm going to a meeting first. I want an ordinary room with ordinary people in it before I try another support form.",
+        "[Voice memo transcript] Done. Meeting at seven, cards after, home by eleven to watch the fireworks from the couch. Tess says she'll text at midnight even if I'm asleep.",
       ],
       [
         "2025-12-30 14:07",
         "O",
-        "[Voice memo transcript] That sounds sensible. Call someone you trust if you feel unsafe. I am glad you told me. We will speak again tomorrow.",
+        "[Voice memo transcript] That sounds sensible. Bring something you like to drink. I will be the one losing at rummy by the urn. We will speak again on the second.",
       ],
       [
         "2025-12-30 17:51",
         "W",
-        "[Voice memo transcript] Thank you. Tess is coming over with food. I'm trying to let that be enough for tonight. I don't keep medicine here. You know that.",
+        "[Voice memo transcript] Thank you. Tess is coming over with food tonight. I'm trying to let that be enough for one evening. Bringing ginger beer for tomorrow. Practice your rummy face.",
       ],
     ],
   },
@@ -1080,17 +1080,17 @@ const work: MailThread[] = [
       [
         "2026-02-04 10:20",
         "W",
-        "I'm certain about the date, not about pretending any of this is easy. We can still change the cut. We can still stop if you want to stop.",
+        "I'm certain about the date. I'm less certain about the artwork, which currently looks like a postage stamp having a bad day. We can still change the cut.",
       ],
       [
         "2026-02-04 11:02",
         "O",
-        "I know. I do know that. I just need you to ask me again when there is not a recording light on. We are allowed to have conversations that are not material.",
+        "The artwork is fine. Jules will fix the stamp. I just need one afternoon where we talk about anything other than the feed. We are allowed to have conversations that are not production.",
       ],
       [
         "2026-02-04 11:30",
         "W",
-        "Yes. Tonight, dinner, no recorder. I'm sorry I let the production schedule become the loudest thing in the room. You're my friend first.",
+        "Yes. Tonight, dinner, no shop talk. I'm sorry I let the production schedule become the loudest thing in the room. You're my friend first.",
       ],
       [
         "2026-02-04 14:15",
@@ -1100,7 +1100,7 @@ const work: MailThread[] = [
       [
         "2026-02-04 15:58",
         "W",
-        "Soup again. Website left unfixed. There's one more thing I need to send, then the laptop closes. You can hold me to that. Thank you for still being here.",
+        "Soup again. Website left unfixed. I'm fixing one typo in the show notes, then the laptop closes. You can hold me to that. Thank you for putting up with me.",
       ],
     ],
   },
@@ -1381,22 +1381,22 @@ const listeners: MailThread[] = [
       [
         "2025-09-10 19:40",
         "O",
-        "In Episode 1 you say the lanterns were launched from the jetty. My father remembers the inner pier. The jetty was too slippery for the little kids.",
+        "In Episode 1 you call the hardware store on Front Street Dunn's. It was Dunne's, with an e, and before that it was a shoe shop. My father worked the counter there for eleven years.",
       ],
       [
         "2025-09-10 21:03",
         "W",
-        "Thank you! The town archive agrees with your father. We'll correct the transcript and add a note to the next episode. Would he be willing to explain the layout to me?",
+        "Thank you! The old phone directory agrees with your father. We'll correct the transcript and add a note to the next episode. Would he be willing to tell me about the shop?",
       ],
       [
         "2025-09-11 08:15",
         "O",
-        "He would, but not on tape. He is tired of people asking whether he saw the girl. He did not. He was packing away the folding tables.",
+        "He would, but not on tape. He gets shy when there's a microphone. He will talk for an hour about nails, though, if you let him.",
       ],
       [
         "2025-09-11 09:32",
         "W",
-        "He doesn't need to answer that question for us. We can talk about tables and lanterns. Ordinary memories are evidence too. I can call whenever suits him.",
+        "An hour about nails sounds wonderful. We can talk about the counter and the customers. Ordinary memories are evidence too. I can call whenever suits him.",
       ],
       [
         "2025-09-12 16:20",
@@ -1559,7 +1559,7 @@ const listeners: MailThread[] = [
     with: "Teddy Marsh",
     mail: [
       [
-        "2025-12-19 01:47",
+        "2025-12-19 00:26",
         "O",
         "Do you ever answer these or is it an intern. If it's an intern hi intern. I listen to your show at night when I can't sleep and your voice is like a lamp left on. Is that weird. Probably",
       ],
@@ -1577,7 +1577,7 @@ const listeners: MailThread[] = [
       [
         "2026-01-13 17:44",
         "O",
-        "Hi! I drew the Low Tide logo as a tide pool with tiny crabs holding microphones. You can use it if you want. No pressure. The crabs are named after episode titles.",
+        "Hi! I drew the Low Tide logo as a little harbor with tiny crabs holding microphones. You can use it if you want. No pressure. The crabs are named after kinds of soup.",
       ],
       [
         "2026-01-13 22:30",
@@ -1945,7 +1945,7 @@ const junk: MailThread[] = [
     folder: "Junk",
     mail: [
       [
-        "2025-07-19 02:14",
+        "2025-07-19 02:06",
         "O",
         "Dear user, we noticed unusual activity on your mailbox. To avoid suspension, verify your password within 24 hours by clicking the secure link below. Mail Administration Department.",
       ],

@@ -121,8 +121,8 @@ const tess: Burst[] = [
   [
     "2025-08-12 15:30",
     [
-      "T The archive sent a photograph of the jetty.",
-      "W put it in the research album with the original location data",
+      "T The archive sent the invoice for the photocopies.",
+      "W put it in the receipts folder with the date first in the name",
       "T Already done. You've trained me too well.",
       "W not possible. i still called the last mix FINAL_final and you let me live",
     ],
@@ -254,7 +254,7 @@ const tess: Burst[] = [
   [
     "2025-10-19 19:48",
     [
-      "T I need a day without talking about this season.",
+      "T I need a day without talking about work.",
       "W done. no recording. no notes. what do you want to do?",
       "T Move the chair and watch something stupid.",
       "W i can be profoundly stupid. this is within my qualifications",
@@ -307,10 +307,10 @@ const tess: Burst[] = [
   [
     "2025-11-22 14:12",
     [
-      "T I found another lantern drawing in the scan.",
-      "W save the full page, not just the drawing",
-      "T I did. Maths on the back. Mostly wrong maths.",
-      "W good. she had homework. people keep forgetting that part",
+      "T The newspaper scans came through. One page is upside down.",
+      "W save it upside down. it's a mood",
+      "T I did. There's a pie recipe on the back. Mostly wrong measurements.",
+      "W good. somebody was hungry on deadline. archives are mostly lunch",
     ],
   ],
   [
@@ -342,11 +342,11 @@ const tess: Burst[] = [
   [
     "2025-12-09 22:26",
     [
-      "W you can stop recording whenever you want",
-      "T I know. I just forget I'm allowed to need time.",
-      "W i can wait. the show can wait",
-      "T Thank you. Can we leave the recorder in the bag tonight?",
-      "W it's in the bag. bag is zipped. bag is in the closet",
+      "W you can take tomorrow off. i mean it",
+      "T I know. I just forget I'm allowed to be tired.",
+      "W i can wait. the edit can wait",
+      "T Thank you. Can we leave the edit until Thursday?",
+      "W it's saved. session's closed. headphones are in the drawer",
     ],
   ],
   [
@@ -449,7 +449,7 @@ const tess: Burst[] = [
   [
     "2026-02-03 17:45",
     [
-      "T Levels checked on the cheap earbuds. It holds up.",
+      "T Trailer checked on the cheap earbuds. It holds up.",
       "W thank you. truly",
     ],
   ],
@@ -730,7 +730,7 @@ const mom: Burst[] = [
     "2025-08-16 21:50",
     [
       "W here. it's foggy. there's a lighthouse painting over the bed",
-      "M Lock the door. Eat something warm.",
+      "M Eat something warm. Then sleep.",
       "W chowder. both. doing both",
     ],
   ],
@@ -983,10 +983,10 @@ const lena: Burst[] = [
   [
     "2025-09-15 22:44",
     [
-      "W [Voice memo · 0:36] a friend told me something hard. i'm worried about doing right by her",
+      "W [Voice memo · 0:36] marjorie's dog is at the vet and she keeps saying she's fine. i don't know what to bring her",
       "L [Voice memo · 0:48] Ask what she needs from you. Don't decide for her.",
-      "W time. i think she needs time",
-      "L [Voice memo · 0:24] Then giving time is doing something. It isn't doing nothing.",
+      "W company. i think she needs company in the waiting room",
+      "L [Voice memo · 0:24] Then sitting with her is doing something. It isn't doing nothing.",
     ],
   ],
   [
@@ -1253,7 +1253,7 @@ const crew: Burst[] = [
       "J is the file named final_mix2 the final mix",
       "W philosophically, no. practically, also no",
       "T Use the version with the date. We have a naming rule.",
-      "W a rule created to contain a specific threat. me",
+      "W a rule invented to contain one specific person. me",
     ],
   ],
   [
@@ -1326,9 +1326,9 @@ const crew: Burst[] = [
   [
     "2025-09-15 10:33",
     [
-      "J the archive captions list two different locations",
-      "W mark both, don't guess. we'll check the full photograph",
-      "T Full-resolution original is in the research album.",
+      "J the archive captions give two different years for the same photo",
+      "W mark both, don't guess. we'll check the back of the print",
+      "T The scan of the back is in the shared folder.",
       "J found it. keeping the uncertainty note until we verify",
     ],
   ],
@@ -1417,8 +1417,8 @@ const crew: Burst[] = [
   [
     "2025-12-09 13:16",
     [
-      "T Backups checked. Original recorder files remain offline.",
-      "J edited copies are dated and checksummed",
+      "T This year's invoices are filed. All of them.",
+      "J episode folders are dated and labeled",
       "W look at us being professionals. nobody mention the green microphone",
       "J i already put a little green square on the inventory sheet",
     ],
@@ -1462,7 +1462,7 @@ const crew: Burst[] = [
   [
     "2026-02-03 16:26",
     [
-      "T Mastering pass done on my end.",
+      "T Trailer mix done on my end.",
       "J levels match the rest of the season within half a dB",
       "W you two are the best thing about this show. don't tell the listeners",
     ],
