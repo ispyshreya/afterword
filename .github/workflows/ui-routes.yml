@@ -1,0 +1,40 @@
+name: UI routes
+# Roadmap 4.1: the five route scripts and the audit probe drive the built
+# game on the Windows runner on every push. Captures go to the git-ignored
+# scratch folder and are not uploaded (they show story content).
+on: [push, workflow_dispatch]
+jobs:
+  route:
+    name: Route ${{ matrix.ending }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        ending: [E0, A, B, C, D]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Play the route to its ending
+        run: npm run test:ui
+        env:
+          AFTERWORD_ENDING: ${{ matrix.ending }}
+  probe:
+    name: Audit probe
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Run the audit probe
+        run: npm run test:probe
