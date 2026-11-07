@@ -4,7 +4,13 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { verifyGameEnvironment } from "./verify-environment-ui";
 
-const privateDir = "audit/screenshots/SPOILERS/session-7";
+// AFTERWORD_ENVIRONMENT_SCREENSHOTS sends every capture and the metrics
+// file somewhere else (contact sheets included).
+const privateDir =
+  process.env.AFTERWORD_ENVIRONMENT_SCREENSHOTS ||
+  "audit/screenshots/SPOILERS/session-7";
+const contactDir =
+  process.env.AFTERWORD_ENVIRONMENT_SCREENSHOTS || "audit/screenshots";
 async function run() {
   const [{ createServer }, { default: react }] = await Promise.all([
     import("vite"),
@@ -55,7 +61,7 @@ async function run() {
         { modulePath, i },
       );
       await writeFile(
-        `audit/screenshots/session-7-contact-${i + 1}.png`,
+        join(contactDir, `session-7-contact-${i + 1}.png`),
         Buffer.from(sheet.image.split(",")[1], "base64"),
       );
       console.log(

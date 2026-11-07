@@ -1,14 +1,18 @@
 // Normal-UI checks in the production app. All captures remain private.
 import { _electron as electron } from "@playwright/test";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { passBoot } from "./boot";
 
 export async function verifyGameEnvironment() {
   delete process.env.ELECTRON_RUN_AS_NODE;
-  const privateDir = "audit/screenshots/SPOILERS/session-7";
+  // AFTERWORD_ENVIRONMENT_SCREENSHOTS sends every capture somewhere else.
+  const privateDir =
+    process.env.AFTERWORD_ENVIRONMENT_SCREENSHOTS ||
+    "audit/screenshots/SPOILERS/session-7";
+  await mkdir(privateDir, { recursive: true });
   const profile = await mkdtemp(join(tmpdir(), "afterword-environment-ui-"));
   const app = await electron.launch({
     args: ["."],
