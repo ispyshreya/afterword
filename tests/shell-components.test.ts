@@ -10,7 +10,7 @@ vi.mock("../src/engine/sprites/PixelSprite", async (real) => ({
   Icon: () => null,
 }));
 import { appNames } from "../src/engine/sprites/PixelSprite";
-import { initialData, useGame } from "../src/engine/state/store";
+import { initialData, pickData, useGame } from "../src/engine/state/store";
 import Dialog from "../src/engine/os/Dialog";
 import { ToastCard, WipeBanner } from "../src/engine/os/Notifications";
 import { visibleDesktopApps } from "../src/engine/os/Desktop";
@@ -24,6 +24,8 @@ import {
 } from "../src/engine/systems/clock";
 import {
   askHint,
+  hintTierOf,
+  hintsExhausted,
   hintCounter,
   hintShouldPulse,
   NO_HINT,
@@ -87,17 +89,31 @@ describe("clock", () => {
 });
 
 describe("hints", () => {
-  test("tiers advance to the third and stop", () => {
+  test("tiers advance to the third and stop, and asks past the last tier are not counted", () => {
     useGame.setState({ ...initialData(), hintsUsed: 0 });
     let tier = NO_HINT;
     const counters = [hintCounter(tier)];
     for (let i = 0; i < 4; i++) {
-      tier = askHint(tier);
+      tier = askHint("D1.1");
       counters.push(hintCounter(tier));
     }
     expect(tier).toBe(2);
     expect(counters).toEqual(["", "2/3", "3/3", "3/3", "3/3"]);
-    expect(useGame.getState().hintsUsed).toBe(4);
+    expect(useGame.getState().hintsUsed).toBe(3);
+  });
+
+  test("the hint tier is kept per deduction in the game state (AW-043)", () => {
+    useGame.setState({ ...initialData() });
+    askHint("D1.1");
+    askHint("D1.1");
+    askHint("D1.2");
+    const s = useGame.getState();
+    expect(hintTierOf(s, "D1.1")).toBe(1);
+    expect(hintTierOf(s, "D1.2")).toBe(0);
+    expect(hintTierOf(s, "D2.1")).toBe(NO_HINT);
+    // The tier is saved data, so a closed and reopened Notebook shows it again.
+    expect(pickData(s).hintTiers).toEqual({ "D1.1": 1, "D1.2": 0 });
+    expect(hintsExhausted(2)).toBe(true);
   });
 
   test("the hint button pulses on a pause or after three misses", () => {

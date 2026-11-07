@@ -293,6 +293,21 @@ async function finishRoute() {
         .click();
       await page.waitForTimeout(600);
       await page.screenshot({ path: shots + "spectrogram-playtest.png" });
+      // Hearth Home: one fast drag across the whole timeline.
+      await openApp("Hearth Home");
+      await page
+        .getByLabel("Smart home timeline", { exact: true })
+        .fill("2000");
+      await page.screenshot({ path: shots + "hearth-scrubbed.png" });
+      // Pulse: the final night replays, then the title bar greys.
+      await openApp("Pulse");
+      await page
+        .getByRole("button", { name: "Replay last ten minutes · 60×" })
+        .click();
+      await page.waitForTimeout(5000);
+      await page.screenshot({ path: shots + "pulse-replaying.png" });
+      await page.locator(".os-window.title-grey").waitFor({ timeout: 15000 });
+      await page.screenshot({ path: shots + "pulse-grey.png" });
     }
     await openApp("TIDEPOOL");
     await page
@@ -392,7 +407,13 @@ async function finishRoute() {
     .locator(".ending-screen h1")
     .filter({ hasText: expected! })
     .waitFor();
-  for (let i = 0; i < 30; i++) {
+  // The epilogue advances on its own clock while this loop clicks through it.
+  // "Continue →" is rebuilt on every step and is absent on wordless steps
+  // (blackout, dawn, title card), so a click aimed at the button that existed
+  // a moment ago must not wait for it to come back: each attempt is short and
+  // the loop re-checks the screen instead.
+  let finished = false;
+  for (let i = 0; i < 60 && !finished; i++) {
     const done = page.getByRole("button", {
       name:
         target === "E0" ? "Return to Chapter 5" : "Return to contractor portal",
@@ -407,12 +428,15 @@ async function finishRoute() {
           .waitFor();
         console.log("CHECKPOINT RESTORED");
       }
+      finished = true;
       break;
     }
     const next = page.getByRole("button", { name: "Continue →", exact: true });
-    if (await next.count()) await next.click();
+    if (await next.count())
+      await next.click({ timeout: 1500 }).catch(() => undefined);
     else await page.waitForTimeout(1000);
   }
+  if (!finished) throw new Error("The epilogue never reached its last screen");
   console.log("EPILOGUE VERIFIED", target);
 }
 

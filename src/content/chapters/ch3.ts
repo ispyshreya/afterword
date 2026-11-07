@@ -1,5 +1,6 @@
 import { chapterRules, ObjectiveDef } from "../rules";
 import { dayCountCommentId } from "../media";
+import { hearthDeviceKey, hearthDevices } from "./taskLists";
 
 // Chapter 3 — "Ghost in the Machine".
 
@@ -7,9 +8,17 @@ export const tasks: ObjectiveDef[] = [
   {
     id: "ch3.diagnostics",
     text: "Run intake diagnostics",
-    doneWhen: { flag: "diagnosticsRun" },
+    counter: { of: { flags: ["diagnosticsRun"] }, target: 1 },
   },
-  { id: "ch3.smarthome", text: "Review smart-home accounts for closure" },
+  {
+    // Each Hearth Home device card counts once it has been looked at.
+    id: "ch3.smarthome",
+    text: "Review smart-home accounts for closure",
+    counter: {
+      of: { opened: hearthDevices.map(hearthDeviceKey) },
+      target: hearthDevices.length,
+    },
+  },
 ];
 
 export const rules = chapterRules(3, [

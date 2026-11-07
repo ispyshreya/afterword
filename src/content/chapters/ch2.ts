@@ -1,14 +1,19 @@
 import { chapterRules, ObjectiveDef, Rule } from "../rules";
 import { chatDeliveries } from "../pins";
+import { episodeIds, relayThreads } from "./taskLists";
 
 // Chapter 2 — "Dead Air".
 
 export const tasks: ObjectiveDef[] = [
-  { id: "ch2.episodes", text: "Review Episodes 1–4 rough cuts" },
+  {
+    id: "ch2.episodes",
+    text: "Review Episodes 1–4 rough cuts",
+    counter: { of: { opened: episodeIds(1, 4) }, target: 4 },
+  },
   {
     id: "ch2.threads",
     text: "Tag each Relay thread",
-    doneWhen: { flag: "threadTagged" },
+    counter: { of: { tagged: relayThreads }, target: relayThreads.length },
   },
 ];
 

@@ -9,7 +9,7 @@ import { ContentItem } from "./types";
 
 /** Portrait seeds: a person's face is drawn the same way wherever it appears. */
 const portraitSeeds: Record<string, string> = {
-  E_AGEPROG: "Tess",
+  E_AGEPROG: "CallieAged",
   E_MARCUS_AVATAR: "Marcus",
   E_BANGOR_2010: "Dunleavy",
 };
@@ -62,14 +62,44 @@ export const dayCountCommentId = "days_comment";
 
 // --- Web pages --------------------------------------------------------------
 
-/** Address shown for a cached page. */
+/** Addresses of cached pages whose title is a headline, not a URL. */
 const pageUrls: Record<string, string> = {
+  E_DEVAN_LIVESTREAM: "pixelgram.com/devan.cooks",
+  E_TESS_STATEMENT: "portlandtribune.com/2026/02/09/podcaster-found-dead",
   E_BANGOR_2010: "bangordailynews.com/2010/voss-death",
   E_KEYNOTE_WATCH: "afterword.com/blog/five-years",
 };
+const looksLikeUrl = (title: string) =>
+  /^[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i.test(title);
+/** The address a cached page lives at. */
 export function pageUrl(page: ContentItem) {
-  if (page.title.includes(".")) return page.title;
-  return pageUrls[page.id] ?? "Cached: " + page.title;
+  return pageUrls[page.id] ?? (looksLikeUrl(page.title) ? page.title : page.id);
+}
+/** Address for a page id (used where only the id is known). */
+export const pageUrlFor = (id: string) => pageUrls[id] ?? id;
+
+/** One spelling for an address: no scheme, no www., no trailing slash, lower case. */
+export function normalizeUrl(value: string) {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z]+:\/\//, "")
+    .replace(/^www\./, "")
+    .replace(/[?#].*$/, "")
+    .replace(/\/+$/, "");
+}
+
+/**
+ * The cached page at an address, or null. Only an exact (normalized) match
+ * loads; the browser never guesses from words on a page.
+ */
+export function pageAt<T extends ContentItem>(
+  pages: readonly T[],
+  address: string,
+): T | null {
+  const want = normalizeUrl(address);
+  if (!want) return null;
+  return pages.find((p) => normalizeUrl(pageUrl(p)) === want) ?? null;
 }
 
 // --- Mail -------------------------------------------------------------------

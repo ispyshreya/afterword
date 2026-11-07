@@ -1,10 +1,19 @@
 import { Action, chapterRules, ObjectiveDef } from "../rules";
+import { episodeIds } from "./taskLists";
 
 // Chapter 5 — "Undertow". The false ending lives here.
 
 export const tasks: ObjectiveDef[] = [
-  { id: "ch5.report", text: "Submit an incident report if appropriate" },
-  { id: "ch5.recordings", text: "Review the remaining recordings" },
+  {
+    id: "ch5.report",
+    text: "Submit an incident report if appropriate",
+    counter: { of: { flags: ["reportFiled"] }, target: 1 },
+  },
+  {
+    id: "ch5.recordings",
+    text: "Review the remaining recordings",
+    counter: { of: { opened: episodeIds(5, 8) }, target: 4 },
+  },
 ];
 
 /** People an incident report can never reach. */
@@ -21,6 +30,12 @@ export const rules = chapterRules(5, [
     id: "ch5.greeting",
     when: { event: "chapterStarted" },
     do: [{ checkpoint: true }, { chat: "ch5.greeting" }],
+  },
+  {
+    id: "ch5.reportFiled",
+    when: { event: "reportSubmitted", chapter: { min: 5 } },
+    if: { notFlag: "reportFiled" },
+    do: [{ setFlag: "reportFiled" }],
   },
   {
     id: "ch5.accused",

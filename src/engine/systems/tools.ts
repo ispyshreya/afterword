@@ -78,3 +78,25 @@ export function isToolAvailable(tool: string, s: ToolState): boolean {
     s.playtimeSeconds - s.lockdownAt < (order + 1) * LOCKDOWN_STEP_SECONDS
   );
 }
+
+/** Tools the lockdown takes away exactly at this play second. */
+export function toolsLockingAt(
+  lockdownAt: number | null,
+  playtimeSeconds: number,
+): string[] {
+  if (lockdownAt === null) return [];
+  const elapsed = playtimeSeconds - lockdownAt;
+  return lockdownOrder.filter(
+    (_, order) => elapsed === (order + 1) * LOCKDOWN_STEP_SECONDS,
+  );
+}
+
+/** Unlocked tools the lockdown has already taken away. */
+export function lockedByLockdown(tool: string, s: ToolState) {
+  return (
+    s.lockdownAt !== null &&
+    lockdownOrder.includes(tool) &&
+    s.toolsUnlocked.includes(tool) &&
+    !isToolAvailable(tool, s)
+  );
+}

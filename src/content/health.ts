@@ -72,3 +72,31 @@ export function healthDayItem(date: string): ContentItem | null {
     body: `Sleep recorded ${clock(bed)}–${clock(wake)}.\nDeep sleep: ${day.deepSleep}.\nSteps: ${day.steps.toLocaleString("en-US")}.\nResting heart rate: ${day.resting}.`,
   };
 }
+
+/** "01:20" → minutes after midnight. */
+export const minuteOf = (time: string) =>
+  Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+/** Heart rate at a minute of the day, interpolated between readings. */
+export function heartRateAt(day: HealthDay, minute: number): number {
+  const pts = day.heartRate.map((p) => ({ m: minuteOf(p.time), bpm: p.bpm }));
+  if (minute <= pts[0].m) return pts[0].bpm;
+  for (let i = 1; i < pts.length; i++)
+    if (minute <= pts[i].m) {
+      const a = pts[i - 1],
+        b = pts[i],
+        t = (minute - a.m) / (b.m - a.m || 1);
+      return a.bpm + (b.bpm - a.bpm) * t;
+    }
+  return pts[pts.length - 1].bpm;
+}
+
+/** The span a day's heart-rate chart covers, in minutes of the day. */
+export function heartRateSpan(day: HealthDay) {
+  const first = minuteOf(day.heartRate[0].time),
+    last = minuteOf(day.heartRate[day.heartRate.length - 1].time);
+  return { first, last };
+}
+
+/** Real-time playback speed of the final-night replay (ten minutes in ten seconds). */
+export const REPLAY_SPEED = 60;

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { transcriptLines } from "../engine/audio/transcript";
 import { useGame } from "../engine/state/store";
 import { evidence, evidenceById } from "../content/evidence";
 import { ContentItem } from "../content/types";
@@ -31,7 +32,14 @@ import { openContext, startPinDrag } from "../engine/os/ContextMenu";
 import PdfDocument from "./PDF/PdfDocument";
 import { readerIllustration } from "../content/media";
 import { useSearchReport } from "../engine/os/useSearchReport";
-export function EvidenceReader({ item }: { item: ContentItem }) {
+export function EvidenceReader({
+  item,
+  highlight,
+}: {
+  item: ContentItem;
+  /** Synced transcript: show the body line by line, this line current. */
+  highlight?: number | null;
+}) {
   const g = useGame();
   useEffect(() => {
     g.openEvidence(item.id);
@@ -62,6 +70,12 @@ export function EvidenceReader({ item }: { item: ContentItem }) {
           body={item.body}
           textSize={g.settings.textSize}
         />
+      ) : highlight !== undefined ? (
+        <SyncedTranscript
+          body={item.body}
+          current={highlight}
+          fontSize={(14 * g.settings.textSize) / 100}
+        />
       ) : (
         <div
           className="document-text"
@@ -81,6 +95,45 @@ export function EvidenceReader({ item }: { item: ContentItem }) {
         </section>
       )}
     </article>
+  );
+}
+/** A transcript shown line by line, the current line highlighted and kept in view. */
+function SyncedTranscript({
+  body,
+  current,
+  fontSize,
+}: {
+  body: string;
+  current: number | null;
+  fontSize: number;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (current === null) return;
+    const line = box.current?.querySelector<HTMLElement>(
+      `[data-line="${current}"]`,
+    );
+    const pane = box.current;
+    if (line && pane)
+      pane.scrollTop = Math.max(0, line.offsetTop - pane.offsetTop - 40);
+  }, [current]);
+  return (
+    <div
+      className="document-text synced-transcript"
+      style={{ fontSize }}
+      ref={box}
+    >
+      {transcriptLines(body).map((line, i) => (
+        <p
+          key={i}
+          data-line={i}
+          className={i === current ? "current-line" : undefined}
+          aria-current={i === current ? "true" : undefined}
+        >
+          {line}
+        </p>
+      ))}
+    </div>
   );
 }
 export function EvidenceList({ app }: { app: string }) {

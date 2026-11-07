@@ -21,8 +21,26 @@ export const hintCounter = (tier: number) =>
 export const hintShouldPulse = (attempts: number, pauseSeconds: number) =>
   pauseSeconds > 0 || attempts >= HINT_PULSE_ATTEMPTS;
 
-/** Records one ask, and returns the tier to show next. */
-export function askHint(tier: number) {
-  useGame.setState((s) => ({ hintsUsed: s.hintsUsed + 1 }));
-  return nextHintTier(tier);
+/** The hint tier a deduction page shows (kept in the save, per deduction). */
+export const hintTierOf = (
+  s: { hintTiers: Record<string, number> },
+  deduction: string,
+) => s.hintTiers[deduction] ?? NO_HINT;
+
+/** Every tier of this page has been shown; asking again changes nothing. */
+export const hintsExhausted = (tier: number) => tier >= HINT_TIERS - 1;
+
+/**
+ * Records one ask for a deduction and returns the tier now shown. Asking
+ * after the last tier neither moves the tier nor counts as another hint.
+ */
+export function askHint(deduction: string) {
+  const tier = hintTierOf(useGame.getState(), deduction);
+  if (hintsExhausted(tier)) return tier;
+  const next = nextHintTier(tier);
+  useGame.setState((s) => ({
+    hintsUsed: s.hintsUsed + 1,
+    hintTiers: { ...s.hintTiers, [deduction]: next },
+  }));
+  return next;
 }

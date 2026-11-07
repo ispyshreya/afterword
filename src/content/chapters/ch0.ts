@@ -6,22 +6,22 @@ export const tasks: ObjectiveDef[] = [
   {
     id: "ch0.console",
     text: "Open the Executor Console",
-    doneWhen: { flag: "consoleOpened" },
+    counter: { of: { flags: ["consoleOpened"] }, target: 1 },
   },
   {
     id: "ch0.desktop",
     text: "Catalog the Desktop folder",
-    doneWhen: { flag: "desktopCataloged" },
+    counter: { of: { flags: ["desktopCataloged"] }, target: 1 },
   },
   {
     id: "ch0.streamly",
     text: "Close the Streamly account",
-    doneWhen: { closed: "Streamly" },
+    counter: { of: { closed: ["Streamly"] }, target: 1 },
   },
   {
     id: "ch0.photos",
     text: "Tag 5 photos Keep for Family",
-    doneWhen: { tagged: "Keep for Family", min: 5 },
+    counter: { of: { keptPhotos: true }, target: 5 },
   },
 ];
 

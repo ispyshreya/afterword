@@ -123,8 +123,11 @@ export const gates = {
   thisDevice: { chapter: 7 },
   /** Mounting the encrypted volume. */
   mountVolume: { chapter: 7 },
-  /** Any of the final actions (hand over, tip, send). */
-  finalActions: { all: [{ chapter: 7 }, { mounted: true }] },
+  /**
+   * Any of the final actions (hand over, tip, send). They belong to the
+   * remote wipe: the climax can't be skipped by acting before it starts.
+   */
+  finalActions: { all: [{ chapter: 7 }, { mounted: true }, { wiping: true }] },
   /** Console status line after permissions change. */
   permissionsUpdated: { chapter: 6 },
   /** The locked note shows in Notes until decrypted. */

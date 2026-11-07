@@ -7,6 +7,8 @@ import { EvidenceReader } from "../AppRouter";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 import TypedTranscript from "../../engine/audio/TypedTranscript";
 import { audioProfile } from "../../content/media";
+import { waveformPeaks } from "../../engine/procedural/waveform";
+import { lineAt, transcriptLines } from "../../engine/audio/transcript";
 export default function Waveline({ fileId }: { fileId?: string }) {
   const g = useGame();
   const all = [
@@ -25,6 +27,9 @@ export default function Waveline({ fileId }: { fileId?: string }) {
   const current = all.find((i) => i.id === selected) || all[0],
     profile = current ? audioProfile(current) : null,
     duration = profile?.duration ?? 90;
+  // The transcript line under the playhead.
+  const lines = current ? transcriptLines(current.body) : [],
+    currentLine = lineAt(lines, time, duration);
   useEffect(() => {
     if (!playing) return;
     const stopBed = profile?.bed ? audio.recordingBed(profile.bed) : () => {};
@@ -84,17 +89,16 @@ export default function Waveline({ fileId }: { fileId?: string }) {
       }
       ctx.putImageData(img, 0, 0);
     } else {
+      // Drawn from this file's own transcript and id: every file differs.
+      const peaks = waveformPeaks(current.id, current.body, w);
       ctx.strokeStyle = "#bde8d4";
       ctx.lineWidth = 1;
       ctx.beginPath();
-      for (let x = 0; x < w; x++) {
-        const a =
-          (Math.sin(x * 0.13) * Math.cos(x * 0.047) +
-            Math.sin(x * 0.63) * 0.35) *
-          (18 + Math.sin(x * 0.023) ** 2 * 45);
-        ctx.moveTo(x, h / 2 - a);
-        ctx.lineTo(x, h / 2 + a);
-      }
+      peaks.forEach((p, x) => {
+        const a = p * (h / 2 - 6);
+        ctx.moveTo(x + 0.5, h / 2 - a);
+        ctx.lineTo(x + 0.5, h / 2 + a);
+      });
       ctx.stroke();
       ctx.strokeStyle = "#cdb8f044";
       for (let x = 0; x < w; x += 68) {
@@ -177,12 +181,21 @@ export default function Waveline({ fileId }: { fileId?: string }) {
                   <span>{current.title}</span>
                   <span>48,000 Hz</span>
                 </div>
-                <canvas
-                  ref={canvas}
-                  width={680}
-                  height={190}
-                  className="waveform"
-                />
+                <div className="waveform-wrap">
+                  <canvas
+                    ref={canvas}
+                    width={680}
+                    height={190}
+                    className="waveform"
+                    data-wave={current.id}
+                  />
+                  {!spectral && (
+                    <i
+                      className="playhead"
+                      style={{ left: `${(time / duration) * 100}%` }}
+                    />
+                  )}
+                </div>
                 <div className="wave-labels">
                   <span>{spectral ? (high ? "14 kHz" : "0 Hz") : "−1.0"}</span>
                   <span>
@@ -232,21 +245,14 @@ export default function Waveline({ fileId }: { fileId?: string }) {
                 <div className="live-transcript">
                   <TypedTranscript
                     character={profile?.voice ?? "Wren"}
-                    text={
-                      current.body.split(/\n\n/)[
-                        Math.min(
-                          current.body.split(/\n\n/).length - 1,
-                          Math.floor(
-                            (time / duration) *
-                              current.body.split(/\n\n/).length,
-                          ),
-                        )
-                      ]
-                    }
+                    text={lines[currentLine] ?? ""}
                   />
                 </div>
               )}
-              <EvidenceReader item={current} />
+              <EvidenceReader
+                item={current}
+                highlight={playing || time > 0 ? currentLine : null}
+              />
             </>
           )}
         </div>

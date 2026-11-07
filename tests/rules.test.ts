@@ -226,7 +226,11 @@ describe("every action does what it says", () => {
   });
   test("objectives", () => {
     run({
-      addObjective: { id: "o", text: "Do a thing", doneWhen: { flag: "y" } },
+      addObjective: {
+        id: "o",
+        text: "Do a thing",
+        counter: { of: { flags: ["y"] }, target: 1 },
+      },
     });
     expect(state().extraObjectives.map((o) => o.id)).toEqual(["o"]);
     run({ completeObjective: "o2" });

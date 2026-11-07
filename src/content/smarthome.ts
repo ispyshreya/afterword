@@ -101,7 +101,8 @@ export const doorbellFrames = [
 ];
 
 // Activity log shown in HEARTH Home. Ordinary entries and evidence share one
-// format and one list, sorted newest first.
+// format and one list, in chronological order (oldest first, like the device
+// export).
 const hhmm = (iso: string) => {
   const h = Number(iso.slice(11, 13)),
     m = iso.slice(14, 16);
@@ -156,12 +157,106 @@ export const hearthLog: ContentItem[] = [
   ]),
 ];
 
-/** The night the Hearth Home timeline scrubs through (midnight to 3 AM). */
-export const SCRUB_DAY = canon.dates.unlock.slice(0, 10);
-export const SCRUB_MINUTES = 180;
-/** Minutes after midnight on the scrub night, or null for other times. */
+/**
+ * The Hearth Home timeline scrubber spans Feb 6 00:00 to Feb 8 23:59.
+ * Positions are minutes from the start.
+ */
+export const SCRUB_START_DAY = "2026-02-06";
+const SCRUB_DAYS = ["2026-02-06", "2026-02-07", "2026-02-08"];
+export const SCRUB_MINUTES = SCRUB_DAYS.length * 1440 - 1;
+/** Minutes from the scrubber's start, or null outside its range. */
 export function scrubMinute(iso: string): number | null {
-  if (iso.slice(0, 10) !== SCRUB_DAY) return null;
-  const m = Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
-  return m <= SCRUB_MINUTES ? m : null;
+  const day = SCRUB_DAYS.indexOf(iso.slice(0, 10));
+  if (day < 0) return null;
+  return (
+    day * 1440 + Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16))
+  );
+}
+/** "Feb 7 · 01:12 AM" for a scrubber position. */
+export function scrubLabel(minute: number) {
+  const day =
+      SCRUB_DAYS[Math.min(SCRUB_DAYS.length - 1, Math.floor(minute / 1440))],
+    m = minute % 1440;
+  const iso = `${day}T${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  return `${monthDay(iso)} · ${hhmm(iso)}`;
+}
+
+/**
+ * Log entries the slider passed while moving from `from` to `to`, in the
+ * order it passed them. A fast drag that jumps many minutes still crosses
+ * every entry between its two ends.
+ */
+export function crossedEntries<T extends { date: string }>(
+  entries: readonly T[],
+  from: number,
+  to: number,
+): T[] {
+  if (from === to) return [];
+  const lo = Math.min(from, to),
+    hi = Math.max(from, to);
+  const hit = entries.filter((e) => {
+    const m = scrubMinute(e.date);
+    if (m === null) return false;
+    // Moving forward includes the destination; moving back includes the start.
+    return to > from ? m > lo && m <= hi : m >= lo && m < hi;
+  });
+  return hit.sort((a, b) =>
+    to > from ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date),
+  );
+}
+
+/** Thermostat routine: 64°F overnight from 10 PM, 67°F from 7 AM. */
+const thermostat = (minute: number) => {
+  const m = minute % 1440;
+  return m >= 22 * 60 || m < 7 * 60 ? "64°F" : "67°F";
+};
+
+export type DeviceStates = {
+  door: { locked: boolean; label: string };
+  lights: { on: boolean; label: string };
+  doorbell: string;
+  thermostat: string;
+};
+
+/**
+ * What every device card shows at a scrubber position, from the log itself:
+ * the door's last lock event, the lights' last switch, the last saved frame.
+ */
+export function deviceStatesAt(
+  minute: number,
+  log: readonly { folder: string; date: string; body: string }[],
+): DeviceStates {
+  const upTo = (folder: string) =>
+    log
+      .filter((e) => e.folder === folder)
+      .filter((e) => {
+        const m = scrubMinute(e.date);
+        return (
+          e.date.slice(0, 10) < SCRUB_START_DAY || (m !== null && m <= minute)
+        );
+      })
+      .sort((a, b) => a.date.localeCompare(b.date));
+  const lastLock = lockEvents
+    .filter((e) => {
+      const m = scrubMinute(e.date);
+      return (
+        e.date.slice(0, 10) < SCRUB_START_DAY || (m !== null && m <= minute)
+      );
+    })
+    .at(-1);
+  const lastLight = upTo("Lights").at(-1),
+    lastFrame = upTo("Saved Frames").at(-1);
+  const lightsOn =
+    !!lastLight && / On /.test(" " + lastLight.body.split("\n")[0]);
+  return {
+    door: {
+      locked: lastLock?.action !== "Unlocked",
+      label: lastLock ? `${lastLock.action} · ${lastLock.method}` : "Locked",
+    },
+    lights: { on: lightsOn, label: lightsOn ? "On" : "Off" },
+    doorbell: lastFrame
+      ? `Last frame ${monthDay(lastFrame.date)} ${hhmm(lastFrame.date)}`
+      : "No frames",
+    thermostat: thermostat(minute),
+  };
 }

@@ -1,56 +1,85 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { hearthItems, viewOf } from "../../content/visibility";
 import { ContentItem } from "../../content/types";
 import { frameArt } from "../../content/media";
-import { SCRUB_MINUTES, scrubMinute } from "../../content/smarthome";
+import {
+  crossedEntries,
+  deviceStatesAt,
+  SCRUB_MINUTES,
+  scrubLabel,
+  scrubMinute,
+} from "../../content/smarthome";
+import {
+  hearthDeviceKey,
+  hearthDevices,
+} from "../../content/chapters/taskLists";
 import Scene from "../../engine/procedural/Scene";
 import { EvidenceReader } from "../AppRouter";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+
+const deviceIcons = ["⌂", "▣", "◌", "°"];
+const folderFor = (tab: string) =>
+  tab === "Front Door"
+    ? "Front Door"
+    : tab === "Doorbell Cam"
+      ? "Saved Frames"
+      : "Lights";
+
 export default function HearthHome() {
   const g = useGame(),
-    [tab, setTab] = useState("Front Door"),
+    [tab, setTab] = useState(hearthDevices[0]),
     [selected, setSelected] = useState(""),
-    [time, setTime] = useState(0);
+    // The scrubber starts at the beginning of its range (Feb 6, midnight).
+    [time, setTime] = useState(0),
+    last = useRef(0),
+    [swing, setSwing] = useState(0);
   // Ordinary records and evidence share one list and one format.
   const all = hearthItems(viewOf(g)),
     current = all.find((i) => i.id === selected);
-  const folder =
-    tab === "Front Door"
-      ? "Front Door"
-      : tab === "Doorbell Cam"
-        ? "Saved Frames"
-        : "Lights";
-  const rows = all.filter((i) => i.folder === folder),
+  const rows = all.filter((i) => i.folder === folderFor(tab)),
     frames = all.filter((i) => i.folder === "Saved Frames");
+  const states = deviceStatesAt(time, all);
+  const review = (device: string) => g.openEvidence(hearthDeviceKey(device));
+  useEffect(() => review(tab), []);
   const openRow = (i: ContentItem) => {
     setSelected(i.id);
     g.openEvidence(i.id);
   };
-  // Scrubbing across a logged moment on the night opens that entry.
-  const night = all.filter(
+  // Log entries on the timeline (saved frames are stills, not log events).
+  const timeline = all.filter(
     (i) => i.folder !== "Saved Frames" && scrubMinute(i.date) !== null,
   );
+  /**
+   * Moving the slider reports every log entry it passes, in order, so a
+   * fast drag still plays each moment. The view lands on the last one.
+   */
   const scrub = (to: number) => {
-    const lo = Math.min(time, to),
-      hi = Math.max(time, to);
-    const crossed = night
-      .filter((i) => {
-        const m = scrubMinute(i.date)!;
-        return m > lo && m <= hi;
-      })
-      .sort(
-        (a, b) =>
-          Math.abs(scrubMinute(a.date)! - to) -
-          Math.abs(scrubMinute(b.date)! - to),
-      );
+    const crossed = crossedEntries(timeline, last.current, to);
+    last.current = to;
     setTime(to);
-    if (crossed[0]) openRow(crossed[0]);
+    for (const i of crossed) g.openEvidence(i.id);
+    const door = crossed.filter((i) => i.folder === "Front Door");
+    if (door.some((i) => / Unlocked /.test(" " + i.body.split("\n")[0])))
+      setSwing((n) => n + 1);
+    if (crossed.length) setSelected(crossed[crossed.length - 1].id);
   };
+  const cardState = [
+    states.door.label,
+    `${frames.length} saved frame${frames.length === 1 ? "" : "s"}`,
+    states.lights.label,
+    states.thermostat,
+  ];
   return (
     <div className="hearth padded">
       <header className="hearth-brand">
-        <span>⌂</span>
+        <span
+          key={swing}
+          className={`house-door ${states.door.locked ? "locked" : "open"} ${swing ? "swing" : ""}`}
+          aria-label={states.door.locked ? "Door locked" : "Door unlocked"}
+        >
+          ⌂
+        </span>
         <div>
           <h1>HEARTH Home</h1>
           <small>Small comforts. Safe at home.</small>
@@ -58,38 +87,30 @@ export default function HearthHome() {
         <span className="offline-badge">OFFLINE RECORDS</span>
       </header>
       <nav className="device-cards">
-        {["Front Door", "Doorbell Cam", "Living Room Lights", "Thermostat"].map(
-          (t, i) => (
-            <button
-              key={t}
-              onClick={() => {
-                setTab(t);
-                setSelected("");
-              }}
-              className={tab === t ? "selected" : ""}
-            >
-              <span>{["⌂", "▣", "◌", "°"][i]}</span>
-              <strong>{t}</strong>
-              <small>
-                {
-                  [
-                    "Locked",
-                    `${frames.length} saved frame${frames.length === 1 ? "" : "s"}`,
-                    "Off",
-                    "67°F",
-                  ][i]
-                }
-              </small>
-            </button>
-          ),
-        )}
+        {hearthDevices.map((t, i) => (
+          <button
+            key={t}
+            data-device={t}
+            onClick={() => {
+              setTab(t);
+              setSelected("");
+              review(t);
+            }}
+            className={`${tab === t ? "selected" : ""} ${
+              (i === 0 && !states.door.locked) || (i === 2 && states.lights.on)
+                ? "device-active"
+                : ""
+            }`}
+          >
+            <span>{deviceIcons[i]}</span>
+            <strong>{t}</strong>
+            <small data-state>{cardState[i]}</small>
+            {i === 1 && <small className="device-sub">{states.doorbell}</small>}
+          </button>
+        ))}
       </nav>
       <label className="timeline-scrub">
-        Feb 7 ·{" "}
-        {Math.floor(time / 60)
-          .toString()
-          .padStart(2, "0")}
-        :{String(time % 60).padStart(2, "0")} AM
+        <span data-scrub-time>{scrubLabel(time)}</span>
         <input
           aria-label="Smart home timeline"
           type="range"
@@ -127,9 +148,9 @@ export default function HearthHome() {
           <h3>{tab} · Activity</h3>
           {tab === "Thermostat" ? (
             <p>
-              Feb 6, 10:00 PM · 67°F → 64°F — Routine
+              Every night, 10:00 PM · 67°F → 64°F — Routine
               <br />
-              Feb 7, 7:00 AM · 64°F → 67°F — Routine
+              Every morning, 7:00 AM · 64°F → 67°F — Routine
             </p>
           ) : tab === "Doorbell Cam" ? (
             <div className="saved-frames">

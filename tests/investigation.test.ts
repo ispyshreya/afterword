@@ -103,7 +103,12 @@ test("all five endings through real store actions", () => {
     ["press", false, "B"],
     ["owen", true, "C"],
   ] as const) {
-    useGame.setState({ ...initialData(), chapter: 7, mounted: true });
+    useGame.setState({
+      ...initialData(),
+      chapter: 7,
+      mounted: true,
+      wipeSeconds: 300,
+    });
     expect(useGame.getState().finish(action, attached)).toBe(true);
     expect(useGame.getState().ending).toBe(expected);
   }
@@ -111,11 +116,23 @@ test("all five endings through real store actions", () => {
     ...initialData(),
     chapter: 7,
     mounted: true,
+    wipeSeconds: 300,
     priyaNotes: ["scratch", "cell", "intake"],
     killedOwnAfterglow: true,
   });
   useGame.getState().finish("owen", true);
   expect(useGame.getState().ending).toBe("D");
+});
+test("the final actions wait for the remote wipe, so the climax can't be skipped", () => {
+  for (const action of ["handover", "press", "owen"] as const) {
+    useGame.setState({ ...initialData(), chapter: 7, mounted: true });
+    expect(useGame.getState().finish(action, true)).toBe(false);
+    expect(useGame.getState().ending).toBe(null);
+  }
+  useGame.setState({ ...initialData(), chapter: 7, mounted: true });
+  useGame.getState().startWipe();
+  expect(useGame.getState().finish("owen", true)).toBe(true);
+  expect(useGame.getState().ending).toBe("C");
 });
 test("D requires every condition, and Owen requires the testimony", () => {
   expect(chooseEnding("owen", true, 3, true)).toBe("D");

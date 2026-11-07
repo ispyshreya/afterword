@@ -1,4 +1,5 @@
 import { chapterRules, ObjectiveDef } from "../rules";
+import { portElleryAlbumIds } from "./taskLists";
 
 // Chapter 4 — "The Lantern Girl".
 
@@ -6,9 +7,16 @@ export const tasks: ObjectiveDef[] = [
   {
     id: "ch4.hidden",
     text: "Check hidden folders",
-    doneWhen: { flag: "showHidden" },
+    counter: { of: { flags: ["showHidden"] }, target: 1 },
   },
-  { id: "ch4.album", text: "Catalog Port Ellery Research photographs" },
+  {
+    id: "ch4.album",
+    text: "Catalog Port Ellery Research photographs",
+    counter: {
+      of: { seen: portElleryAlbumIds },
+      target: portElleryAlbumIds.length,
+    },
+  },
 ];
 
 export const rules = chapterRules(4, [

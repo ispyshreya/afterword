@@ -2,6 +2,7 @@ import { useState } from "react";
 import { PixelSprite } from "../engine/sprites/PixelSprite";
 import { currentObjectives, useGame } from "../engine/state/store";
 import { toolUnlocks } from "../content/chapters";
+import { lockedByLockdown } from "../engine/systems/tools";
 export default function ExecutorConsole({
   open,
 }: {
@@ -75,6 +76,7 @@ export default function ExecutorConsole({
                       : "Permissions unavailable"
                 }
                 key={tool}
+                className={lockedByLockdown(tool, g) ? "padlocked" : undefined}
                 disabled={!g.toolAvailable(tool)}
                 onClick={() => {
                   g.useTool(tool, tool === "Show Hidden" ? "on" : undefined);
@@ -102,9 +104,14 @@ export default function ExecutorConsole({
           <div className="objectives">
             <small className="eyebrow">MARCUS’S QUEUE</small>
             {currentObjectives(g).map((task) => (
-              <p key={task.id}>
+              <p
+                key={task.id}
+                data-task={task.id}
+                className={task.done ? "task-done" : undefined}
+              >
                 <span className="check-square">{task.done ? "✓" : ""}</span>
-                {task.text}
+                {task.text}{" "}
+                <span className="task-count">{task.progress.label}</span>
               </p>
             ))}
           </div>

@@ -13,7 +13,11 @@ test("the ordinary-life archive meets its collection sizes", () => {
   expect(notes).toHaveLength(25);
   expect(calendar).toHaveLength(120);
   expect(episodes).toHaveLength(8);
-  expect(voiceMemos).toHaveLength(10);
+  // Ten voice memos in Waveline: the ordinary ones plus the one that is evidence.
+  expect(voiceMemos).toHaveLength(9);
+  expect(
+    content.filter((c) => c.app === "Waveline" && c.folder === "Voice memos"),
+  ).toHaveLength(10);
 });
 test("every item has real content and a unique identifier", () => {
   expect(new Set(content.map((c) => c.id)).size).toBe(content.length);

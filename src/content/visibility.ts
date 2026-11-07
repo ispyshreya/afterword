@@ -1,6 +1,6 @@
 import { content, visibleContent } from "./index";
 import { ContentItem } from "./types";
-import { doorbellFrames, hearthLog } from "./smarthome";
+import { doorbellFrames, hearthLog, lockEvents } from "./smarthome";
 import { health, healthDayItem } from "./health";
 import { processRows, networkRows } from "./processes";
 import { isToolAvailable, ToolState } from "../engine/systems/tools";
@@ -85,13 +85,31 @@ export const doorbellFrameItems: ContentItem[] = doorbellFrames
     scene: f.scene,
   }));
 
-/** Hearth Home: one chronological log, newest first. */
+/**
+ * Hearth Home: one chronological log, oldest first. The front door's
+ * history is the device's lock event list and is always complete (every
+ * entry was in the log from the start); other devices' records and saved
+ * frames appear with their chapter.
+ */
 export function hearthItems(v: PlayerView, source: Source = content) {
+  const door = lockEvents
+    .map((e) =>
+      e.evidenceId
+        ? find(source, e.evidenceId)
+        : hearthLog.find((i) => i.id === e.id) || null,
+    )
+    .filter((i): i is ContentItem => !!i);
   return [
-    ...hearthLog,
+    ...door,
+    ...hearthLog.filter((i) => i.folder !== "Front Door"),
     ...doorbellFrameItems,
-    ...source.filter((i) => i.app === "Hearth Home" && i.chapter <= v.chapter),
-  ].sort((a, b) => b.date.localeCompare(a.date));
+    ...source.filter(
+      (i) =>
+        i.app === "Hearth Home" &&
+        i.folder !== "Front Door" &&
+        i.chapter <= v.chapter,
+    ),
+  ].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export const PULSE_FINAL_DAY = "2026-02-07";

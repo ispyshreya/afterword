@@ -25,7 +25,8 @@ export type EventType =
   | "playback"
   | "reportSubmitted"
   | "finishAttempt"
-  | "wipeStarted";
+  | "wipeStarted"
+  | "toolLocked";
 
 export type GameEvent = {
   type: EventType;
@@ -81,6 +82,8 @@ export type Condition =
   | { mountedFor: number }
   | { lockdown: boolean }
   | { tasksDone: number }
+  | { count: Counter; min: number }
+  | { wiping: boolean }
   | { any: Condition[] }
   | { all: Condition[] }
   | { not: Condition };
@@ -96,7 +99,7 @@ export type Action =
   | { setCorruption: number }
   | { ledBlink: number; hold?: number }
   | { playSetPiece: string }
-  | { addObjective: { id: string; text: string; doneWhen?: Condition } }
+  | { addObjective: ObjectiveDef }
   | { completeObjective: string }
   | { advanceChapter: true }
   | { startWipe: true }
@@ -135,9 +138,51 @@ export type RuleState = {
   objectivesDone: readonly string[];
   extraObjectives: readonly ObjectiveDef[];
   photosTagged: readonly string[];
+  wipeSeconds?: number | null;
 };
 
-export type ObjectiveDef = { id: string; text: string; doneWhen?: Condition };
+/**
+ * Something countable in the game state, for task counters such as
+ * "Catalog 40 photographs 12/40".
+ */
+export type Counter =
+  /** How many of these items have been opened. */
+  | { opened: readonly string[] }
+  /** How many of these accounts are closed. */
+  | { closed: readonly string[] }
+  /** How many of these flags are set. */
+  | { flags: readonly string[] }
+  /** How many of these items carry a tag (a specific tag, or any). */
+  | { tagged: readonly string[]; tag?: string }
+  /** How many of these items were opened or tagged. */
+  | { seen: readonly string[] }
+  /** Photographs kept for the family. */
+  | { keptPhotos: true };
+
+export function countOf(c: Counter, s: RuleState): number {
+  if ("keptPhotos" in c) return s.photosTagged.length;
+  if ("opened" in c) return c.opened.filter((id) => id in s.openedFiles).length;
+  if ("closed" in c)
+    return c.closed.filter((a) => s.closedAccounts.includes(a)).length;
+  if ("flags" in c) return c.flags.filter((f) => s.flags.includes(f)).length;
+  if ("seen" in c)
+    return c.seen.filter((id) => id in s.openedFiles || id in s.tags).length;
+  return c.tagged.filter((id) =>
+    c.tag === undefined ? id in s.tags : s.tags[id] === c.tag,
+  ).length;
+}
+
+/**
+ * One of Marcus's surface tasks. Every task has a completion counter; a task
+ * is done when the counter reaches its target (or `doneWhen` holds, or a rule
+ * completed it).
+ */
+export type ObjectiveDef = {
+  id: string;
+  text: string;
+  counter: { of: Counter; target: number };
+  doneWhen?: Condition;
+};
 
 /** Surface tasks per chapter; set by the chapter tables (see chapters/index.ts). */
 let taskTable: (chapter: number) => ObjectiveDef[] = () => [];
@@ -155,8 +200,19 @@ export function objectivesFor(s: RuleState, chapter = s.chapter) {
 
 export function objectiveDone(o: ObjectiveDef, s: RuleState) {
   return (
-    s.objectivesDone.includes(o.id) || (!!o.doneWhen && meets(o.doneWhen, s))
+    s.objectivesDone.includes(o.id) ||
+    (!!o.doneWhen && meets(o.doneWhen, s)) ||
+    countOf(o.counter.of, s) >= o.counter.target
   );
+}
+
+/** The live counter for a task, e.g. { have: 12, target: 40 }. */
+export function objectiveProgress(o: ObjectiveDef, s: RuleState) {
+  const target = o.counter.target;
+  const have = objectiveDone(o, s)
+    ? target
+    : Math.min(target, countOf(o.counter.of, s));
+  return { have, target, label: `${have}/${target}` };
 }
 
 export function meets(c: Condition | undefined, s: RuleState): boolean {
@@ -181,6 +237,8 @@ export function meets(c: Condition | undefined, s: RuleState): boolean {
   if ("mountedFor" in c) return s.mounted && s.mountSeconds >= c.mountedFor;
   if ("mounted" in c) return s.mounted === c.mounted;
   if ("lockdown" in c) return (s.lockdownAt !== null) === c.lockdown;
+  if ("count" in c) return countOf(c.count, s) >= c.min;
+  if ("wiping" in c) return (s.wipeSeconds != null) === c.wiping;
   if ("tasksDone" in c) {
     const tasks = objectivesFor(s, c.tasksDone);
     return tasks.length > 0 && tasks.every((o) => objectiveDone(o, s));

@@ -237,3 +237,76 @@ filenames from `mountedDriveFiles(true)`. Mutation-checked: re-gating
 - Chapter Select replays the run through the same rule tables with a quiet
   host (no sfx/toasts/saves); start-at-chapter test compares it with a real
   store playthrough (clock times normalised).
+
+## Session 5 — fidelity and app depth (Appendix C, S-8, 2.5–2.7), 2026-11-06
+
+### Appendix C / S-8, item by item
+- toldMarcusTruth and the Ch3 9 s typing beat were already done in Session 4
+  (ch4.flagAudio "Sure." sets it; ch3.firstCrack pace) — verified, unchanged.
+- Lockdown: `lockdownRoutine(file)` in chapters/ch6.ts is the only routine;
+  both triggers (open 0388_notes.txt, pin Bangor 2010) use it. Speech is the
+  four spec lines with `{clock}` = in-game clock at trigger time; Bangor
+  trigger names its URL via `pageUrlFor`. New engine event `toolLocked`
+  (store tick, `toolsLockingAt`) → rule `ch6.tileLocked` = sfx + the
+  "Permissions updated by Trust & Safety" toast per tile; tiles get a
+  sliding padlock (`.padlocked`).
+- Endings: order lives in `content/endingSteps.ts`. A: Marcus line → $500
+  toast → news (+Devan card) → LED blackout shot (light on exactly 1 s) →
+  red-lantern credits. B: wipe runs to 100% → 6 news over 30 s with the
+  disputed-audio card 4th (was appended last) → final card → flickering
+  credits. C: wipe freezes 97% + glitch → Marcus D. chat typing then closes
+  → windows close one by one (App `closeWindowsInSequence`, 450 ms stagger,
+  was all at once on ending start) → 20 s dawn → news 4 s apart → Episode 9
+  as a Reel scene (dim mic room, CALLIE label, Callie blips, progress bar)
+  → yellow credits. D: all of C, then last chat bubble fading, Priya's
+  inbox mail, dawn hold 8 s then AFTERWORD title. E0: Marcus line → news →
+  silent black card → short credits → "didn't sit right" + Return.
+- Climax gate: `gates.finalActions` now requires `{ wiping: true }`
+  (new condition reading `wipeSeconds`). Owen send / press tip / hand-over
+  before the wipe starts show the "paused" toast. Wipe still starts on
+  hi.mp4 end or 180 s after mount.
+- Portraits: new generator `engine/procedural/portrait.ts` (fillRect only),
+  identities in `content/portraits.ts`. Tess (dyed near-black bob, earrings,
+  flat mouth) and the age-progression print (`CallieAged`: natural brown
+  long hair, muted grey "forensic print" card) share the `heart` face rows
+  and the 5-pixel #E8A0A8 crescent through the viewer-left brow; never
+  pixel-identical. Callie 2009 (People card from ch3) is a round younger face
+  with bangs covering both brows, so no scar shows there (avoids an early
+  giveaway). Marcus / Dunleavy share `square`; Dunleavy younger, dark hair
+  and dark moustache, navy uniform; Marcus receding grey, grey moustache,
+  mint polo with logo pixel; MarcusAfter loses highlights and smile.
+  E_AGEPROG reader + sameScar reveal use `CallieAged`. Previously every
+  Tess/Callie seed (incl. the Callie People card) drew the same face — that
+  was itself a leak of D4.2 from ch3. PNGs:
+  audit/screenshots/SPOILERS/portraits/ (scripts/render-portraits.ts).
+- Day count: canon fixes Day 749 = Feb 6 2026 and sobriety 2024-01-19, so
+  the sobriety date is Day 0. E_DAY749 now says "Day 0 was January 19,
+  2024"; Tally already counted from 0.
+- E_DEVAN_JUNK: "Sam was there" → "The whole kitchen saw me."
+- AW-028: the ordinary memo_2025-12-30 duplicate is removed; its fuller
+  dialogue merged into E_NO_PILLS (spec line first). 9 ordinary + 1 = 10.
+- S-8 lockEvents: routine keypad days Jan 24–Feb 5 only; test asserts no
+  Wren keypad entry after 23:02 Feb 6.
+
+### Hearth Home
+- Front Door log = `lockEvents` in order, evidence entries resolved to
+  their evidence items, shown from Ch 0 (spec: "it was always in the log").
+  This makes the 1:12 and 2:14 rows readable before Ch 3/4; their beats
+  remain chapter-scoped rules. Log is oldest-first.
+- Scrubber spans Feb 6 00:00–Feb 8 23:59; `crossedEntries` reports every
+  entry passed (fast drags), each via openEvidence, so ch3 door sfx/LED/chat
+  fire on crossing 1:12. Device cards show door/lights/doorbell/thermostat
+  state at the slider from the log.
+
+### Objectives (2.5)
+- Every ObjectiveDef has `counter: { of: Counter, target }`; counters:
+  opened / seen (opened or tagged) / closed / flags / tagged / keptPhotos.
+  New flags: reportFiled (any report Ch5+), handedOver (finishAttempt
+  handover). Ch3 smart-home task counts `hearth:<device>` opens (device
+  tabs). Ch6 "Stay inside the Catalog: review every folder" = catalog_*.
+
+### Route script
+- Epilogue loop: clicks on "Continue →" now time out after 1.5 s and the
+  loop re-checks; previously a click could target a button that unmounted
+  as the sequence auto-advanced into a button-less step (dawn/title card)
+  and then wait the 30 s default — the likely Session 4 D-route timeout.

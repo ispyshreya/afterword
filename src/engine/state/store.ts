@@ -21,6 +21,7 @@ import {
   ObjectiveDef,
   objectivesFor,
   objectiveDone,
+  objectiveProgress,
 } from "../../content/rules";
 import {
   availableChoices,
@@ -29,7 +30,11 @@ import {
   Line,
   Pace,
 } from "../../content/chat";
-import { isToolAvailable, toolsForChapter } from "../systems/tools";
+import {
+  isToolAvailable,
+  toolsForChapter,
+  toolsLockingAt,
+} from "../systems/tools";
 import { evidenceById } from "../../content/evidence";
 import { contentById, revealedFlag, tagTargetApp } from "../../content";
 import {
@@ -100,6 +105,8 @@ export type GameData = {
   chatLog: ChatMessage[];
   corruption: number;
   endingsSeen: EndingId[];
+  /** Endings reached without asking Professor; kept across runs like endingsSeen. */
+  noHintEndings: EndingId[];
   playtimeSeconds: number;
   inGameClock: string;
   priyaNotes: string[];
@@ -114,6 +121,8 @@ export type GameData = {
   tags: Record<string, string>;
   settings: Settings;
   hintsUsed: number;
+  /** Deduction id -> the highest hint tier shown so far. */
+  hintTiers: Record<string, number>;
   lockdownAt: number | null;
   notebookNotes: string[];
   /** Snapshots of pinned items that are not authored content (chat bubbles, log rows). */
@@ -166,6 +175,7 @@ export const initialData = (): GameData => ({
   chatLog: [{ who: "Marcus", text: openingLine(), chapter: 0, at: 0 }],
   corruption: 0,
   endingsSeen: [],
+  noHintEndings: [],
   playtimeSeconds: 0,
   inGameClock: canon.dates.present,
   priyaNotes: [],
@@ -180,6 +190,7 @@ export const initialData = (): GameData => ({
   tags: {},
   settings: { ...defaultSettings },
   hintsUsed: 0,
+  hintTiers: {},
   lockdownAt: null,
   notebookNotes: [],
   pinCards: {},
@@ -357,14 +368,25 @@ export const useGame = create<Game>()(
         },
         perform: (actions) => actions.forEach(runAction),
         newGame: () => {
-          const { settings, endingsSeen } = get();
-          set({ ...initialData(), settings, endingsSeen, started: true });
+          const { settings, endingsSeen, noHintEndings } = get();
+          set({
+            ...initialData(),
+            settings,
+            endingsSeen,
+            noHintEndings,
+            started: true,
+          });
           triggers.emit("chatReset");
           get().fire({ type: "chapterStarted", id: "0" });
         },
         startAtChapter: async (chapter) => {
-          const { settings, endingsSeen } = get();
-          const base = { ...initialData(), settings, endingsSeen };
+          const { settings, endingsSeen, noHintEndings } = get();
+          const base = {
+            ...initialData(),
+            settings,
+            endingsSeen,
+            noHintEndings,
+          };
           set(chapterStartState(chapter, base));
           triggers.emit("chatSettle");
           if (chapter >= CHECKPOINT_CHAPTER) {
@@ -621,6 +643,8 @@ export const useGame = create<Game>()(
             else set({ wipeSeconds: s.wipeSeconds - 1 });
           }
           if (get().ending) return;
+          for (const tool of toolsLockingAt(s.lockdownAt, seconds))
+            get().fire({ type: "toolLocked", id: tool });
           get().fire({
             type: "timeInChapter",
             seconds: chapterSeconds,
@@ -669,8 +693,12 @@ export const useGame = create<Game>()(
           return true;
         },
         setEnding: (id) => {
-          if (get().hintsUsed === 0) get().flag("endingNoHints_" + id);
+          const clean = get().hintsUsed === 0;
           set((s) => ({
+            noHintEndings:
+              clean && !s.noHintEndings.includes(id)
+                ? [...s.noHintEndings, id]
+                : s.noHintEndings,
             ending: id,
             completedWith: id,
             endingsSeen: s.endingsSeen.includes(id)
@@ -718,6 +746,12 @@ export const useGame = create<Game>()(
                   ...(decoded.endingsSeen as EndingId[]),
                 ]),
               ],
+              noHintEndings: [
+                ...new Set([
+                  ...current.noHintEndings,
+                  ...noHintEndingsOf(decoded),
+                ]),
+              ],
               settings: current.settings,
               ending: null,
             } as GameData);
@@ -744,6 +778,7 @@ export const useGame = create<Game>()(
         ...current,
         ...initialData(),
         ...(persisted as Partial<GameData>),
+        noHintEndings: noHintEndingsOf((persisted ?? {}) as GameData),
         ending: null,
       }),
       storage: createJSONStorage(() => ({
@@ -765,11 +800,32 @@ export const useGame = create<Game>()(
     },
   ),
 );
+/**
+ * Badge list from a save. Older saves recorded the badge as a run flag,
+ * which a new run cleared; those are read here so no badge is lost.
+ */
+export function noHintEndingsOf(data: {
+  flags?: unknown;
+  noHintEndings?: unknown;
+}): EndingId[] {
+  const flags = Array.isArray(data.flags) ? (data.flags as string[]) : [];
+  const listed = Array.isArray(data.noHintEndings)
+    ? (data.noHintEndings as EndingId[])
+    : [];
+  const legacy = flags
+    .filter((f) => f.startsWith("endingNoHints_"))
+    .map((f) => f.slice("endingNoHints_".length) as EndingId);
+  return [...new Set([...listed, ...legacy])];
+}
 export function pickData(state: GameData): GameData {
   const keys = Object.keys(initialData()) as (keyof GameData)[];
   return Object.fromEntries(keys.map((key) => [key, state[key]])) as GameData;
 }
 /** Marcus's queue for the current chapter, with what is done. */
 export function currentObjectives(s: GameData) {
-  return objectivesFor(s).map((o) => ({ ...o, done: objectiveDone(o, s) }));
+  return objectivesFor(s).map((o) => ({
+    ...o,
+    done: objectiveDone(o, s),
+    progress: objectiveProgress(o, s),
+  }));
 }

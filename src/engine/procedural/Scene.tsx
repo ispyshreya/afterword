@@ -1,5 +1,8 @@
 import { useEffect, useRef } from "react";
 import { paintBeach } from "./Wallpaper";
+import { drawPortrait } from "./portrait";
+import { portraitSpec } from "../../content/portraits";
+/** Draws the portrait for a seed name at (x, y). */
 export function portrait(
   ctx: CanvasRenderingContext2D,
   name: string,
@@ -10,67 +13,7 @@ export function portrait(
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
-  const tess = /Tess|Callie|AGEPROG|1980/.test(name),
-    marcus = /Marcus|Dunleavy|BANGOR|AVATAR/.test(name),
-    wren = /Wren|hi/.test(name);
-  const seed = hash(name);
-  const skin = tess
-      ? "#d8a98c"
-      : marcus
-        ? "#d9b5a2"
-        : wren
-          ? "#bd8c77"
-          : ["#bd8c77", "#925f4f", "#e2b49b", "#a47c65"][seed % 4],
-    hair = tess
-      ? "#684536"
-      : marcus
-        ? name.includes("Dunleavy")
-          ? "#4e4144"
-          : "#79747f"
-        : wren
-          ? "#744636"
-          : ["#49415b", "#6e4a38", "#c29666", "#312c36", "#88727c"][seed % 5];
-  ctx.fillStyle = tess ? "#9696b3" : marcus ? "#90bca7" : "#bb7d91";
-  ctx.fillRect(5, 31, 30, 17);
-  ctx.fillStyle = hair;
-  ctx.fillRect(9, 5, 23, 30);
-  ctx.fillStyle = skin;
-  ctx.fillRect(11, 11, 19, 23);
-  ctx.fillRect(8, 18, 25, 10);
-  ctx.fillRect(17, 31, 8, 5);
-  ctx.fillStyle = hair;
-  ctx.fillRect(9, 5, 23, 9);
-  if (marcus) {
-    ctx.fillStyle = skin;
-    ctx.fillRect(13, 6, 16, 9);
-  }
-  ctx.fillStyle = "#3b2e4a";
-  ctx.fillRect(14, 20, 3, 3);
-  ctx.fillRect(25, 20, 3, 3);
-  ctx.fillRect(14, 17, 5, 1);
-  ctx.fillRect(24, 17, 5, 1);
-  ctx.fillStyle = name === "MarcusAfter" ? "#3b2e4a" : "#fff6ec";
-  ctx.fillRect(15, 20, 1, 1);
-  ctx.fillRect(26, 20, 1, 1);
-  ctx.fillStyle = "#9c625d";
-  ctx.fillRect(19, 28, 6, 1);
-  if (marcus) {
-    ctx.fillStyle = "#b0a5ae";
-    ctx.fillRect(16, 26, 12, 2);
-  }
-  if (tess) {
-    ctx.fillStyle = "#e8a0a8";
-    ctx.fillRect(14, 16, 1, 3);
-    ctx.fillRect(15, 17, 1, 3);
-  }
-  if (!tess && !marcus && seed % 3 === 0) {
-    ctx.strokeStyle = "#3b2e4a";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(12, 19, 7, 5);
-    ctx.strokeRect(23, 19, 7, 5);
-    ctx.fillStyle = "#3b2e4a";
-    ctx.fillRect(19, 21, 4, 1);
-  }
+  drawPortrait(ctx, portraitSpec(name));
   ctx.restore();
 }
 function hash(seed: string) {

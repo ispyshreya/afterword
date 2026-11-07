@@ -3379,3 +3379,287 @@ button.saved-frame:focus-visible {
   border-radius: 17px;
   box-shadow: 0 8px 35px #6b4e7a25;
 }
+
+/* --- Session 5: console counters and lockdown tiles --- */
+.task-count {
+  margin-left: auto;
+  font-family: "VT323";
+  font-size: 13px;
+  color: var(--plum);
+  white-space: nowrap;
+}
+.objectives p.task-done {
+  opacity: 0.65;
+}
+.tools-grid button.padlocked {
+  position: relative;
+  overflow: hidden;
+}
+.tools-grid button.padlocked::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  width: 10px;
+  height: 8px;
+  margin-top: -2px;
+  background: var(--plum);
+  border-radius: 2px;
+  box-shadow: inset 0 3px 0 -2px #fff6ec66;
+  animation: padlock-slide 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.tools-grid button.padlocked::before {
+  content: "";
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  width: 4px;
+  height: 5px;
+  margin-top: -7px;
+  border: 2px solid var(--plum);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  animation: padlock-slide 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+@keyframes padlock-slide {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+[data-reduce-motion="true"] .tools-grid button.padlocked::after,
+[data-reduce-motion="true"] .tools-grid button.padlocked::before {
+  animation: none;
+}
+
+/* --- Pulse: the title bar greys after the final replay --- */
+.os-window.title-grey > .titlebar {
+  background: #9a949e !important;
+  color: #eeeaee !important;
+  transition: background 0.2s;
+}
+.health-chart button:disabled {
+  opacity: 0.85;
+}
+
+/* --- Hearth Home: device states follow the scrubber --- */
+.house-door {
+  display: inline-block;
+  transition: transform 0.4s ease;
+}
+.house-door.open {
+  color: var(--rose, #ff6fa3);
+}
+.house-door.swing {
+  animation: door-swing 0.9s ease;
+}
+@keyframes door-swing {
+  30% {
+    transform: perspective(60px) rotateY(-55deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+[data-reduce-motion="true"] .house-door.swing {
+  animation: none;
+}
+.device-cards button.device-active {
+  box-shadow: inset 0 0 0 2px var(--butter, #ffe7a3);
+}
+.device-sub {
+  display: block;
+  font-size: 9px;
+  opacity: 0.75;
+}
+.timeline-scrub [data-scrub-time] {
+  display: inline-block;
+  min-width: 130px;
+  font-family: "VT323";
+  font-size: 18px;
+}
+
+/* --- Waveline: playhead and synced transcript --- */
+.waveform-wrap {
+  position: relative;
+}
+.waveform-wrap .playhead {
+  position: absolute;
+  top: 0;
+  bottom: 4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--pink, #ff6fa3);
+  pointer-events: none;
+}
+.synced-transcript {
+  max-height: 260px;
+  overflow: auto;
+  position: relative;
+}
+.synced-transcript p {
+  margin: 0 0 8px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+.synced-transcript p.current-line {
+  background: #ffe7a3aa;
+  box-shadow: inset 3px 0 0 var(--plum);
+}
+
+/* --- Driftwood: lost at sea --- */
+.bobbing-boat {
+  width: 64px;
+  height: 48px;
+  margin: 0 auto 10px;
+  position: relative;
+  animation: boat-bob 2.4s ease-in-out infinite;
+}
+.bobbing-boat i,
+.bobbing-boat::before,
+.bobbing-boat::after {
+  content: "";
+  position: absolute;
+  display: block;
+}
+.bobbing-boat i {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  height: 10px;
+  background: var(--plum);
+  clip-path: polygon(0 0, 100% 0, 85% 100%, 15% 100%);
+}
+.bobbing-boat::before {
+  left: 30px;
+  bottom: 18px;
+  width: 2px;
+  height: 26px;
+  background: var(--ink);
+}
+.bobbing-boat::after {
+  left: 33px;
+  bottom: 20px;
+  width: 18px;
+  height: 22px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+@keyframes boat-bob {
+  50% {
+    transform: translateY(-5px) rotate(-4deg);
+  }
+}
+[data-reduce-motion="true"] .bobbing-boat {
+  animation: none;
+}
+
+/* --- Endings --- */
+.wipe-frozen.glitching {
+  animation: frozen-glitch 0.35s steps(2) 4;
+}
+@keyframes frozen-glitch {
+  50% {
+    transform: translateX(4px);
+    filter: hue-rotate(90deg);
+  }
+}
+[data-reduce-flashing="true"] .wipe-frozen.glitching {
+  animation: none;
+}
+.webcam-led.on.held {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+}
+.silent-card .ending-text {
+  color: #b9b3bf;
+}
+.ending-toast {
+  background: var(--cream);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 14px 22px;
+  box-shadow: 4px 4px 0 #2a1b3355;
+  animation: toast-in 0.6s;
+}
+.wipe-complete {
+  width: min(640px, 80%);
+  font-family: "VT323";
+  font-size: 20px;
+}
+.wipe-complete .progress-track i {
+  background: var(--danger, #c8243b);
+}
+.last-chat.fading {
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+.inbox-mail {
+  background: #fffdf8;
+  color: var(--ink);
+  border: 1px solid #d0bfd3;
+  padding: 18px 24px;
+  text-align: left;
+  font-size: 15px;
+}
+.credits-scroll.short {
+  height: 150px;
+}
+.episode-screen {
+  gap: 10px;
+}
+.episode-screen > h1 {
+  font-size: 40px;
+  margin: 0;
+}
+.episode-reel {
+  width: min(560px, 90%);
+}
+.episode-reel .reel-screen.dim canvas {
+  filter: brightness(0.45) saturate(0.7);
+}
+.episode-reel .video-caption b {
+  font-family: "Silkscreen";
+  font-size: 9px;
+  color: var(--lilac);
+}
+.episode-reel .transport {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--cream);
+}
+.episode-reel .transport .progress-track {
+  flex: 1;
+}
+.title-card {
+  background: #000;
+}
+.title-card > canvas,
+.title-card > div:first-child {
+  animation: dawn-in 3s ease forwards;
+}
+.final-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #fff6ecd9;
+  animation: dawn-in 4s ease forwards;
+}
+.final-title h1 {
+  font-family: "Pixelify Sans";
+  font-size: 64px;
+  color: var(--ink);
+}

@@ -154,13 +154,12 @@ export default function App() {
     setScreen("desktop");
     open("Chat");
   };
-  useEffect(() => {
-    if (g.ending !== "C" && g.ending !== "D") return;
-    const timers = wm.windows.map((w, i) =>
-      setTimeout(() => wm.close(w.id), i * 160),
-    );
-    return () => timers.forEach(clearTimeout);
-  }, [g.ending]);
+  /** The good endings close every window, one after another. */
+  const closeWindowsInSequence = (staggerMs: number) => {
+    const open = [...wm.windows].sort((a, b) => b.z - a.z);
+    open.forEach((w, i) => setTimeout(() => wm.close(w.id), i * staggerMs));
+    return open.length;
+  };
   const enter = () => {
     setScreen("desktop");
     open("Case File");
@@ -390,7 +389,7 @@ export default function App() {
                         : "????"}
                     </h2>
                     <p>{e.hint}</p>
-                    {g.flags.includes("endingNoHints_" + id) && (
+                    {g.noHintEndings.includes(id as EndingId) && (
                       <small>Without Professor</small>
                     )}
                     {g.endingsSeen.includes(id as EndingId) && (
@@ -466,6 +465,7 @@ export default function App() {
         {g.ending && !replay && (
           <EndingSequence
             id={g.ending}
+            onCloseWindows={closeWindowsInSequence}
             onDone={() => {
               // The run is finished: back to the portal, never into the run.
               const run = useGame.getState().run;

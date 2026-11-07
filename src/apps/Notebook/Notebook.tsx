@@ -4,6 +4,8 @@ import { useGame } from "../../engine/state/store";
 import {
   askHint,
   hintCounter,
+  hintsExhausted,
+  hintTierOf,
   hintShouldPulse,
   NO_HINT,
 } from "../../engine/systems/hints";
@@ -377,8 +379,9 @@ function DeductionPage({
   locked: boolean;
 }) {
   const g = useGame(),
-    [answers, setAnswers] = useState<string[]>(Array(d.slots.length).fill("")),
-    [hint, setHint] = useState(NO_HINT);
+    [answers, setAnswers] = useState<string[]>(Array(d.slots.length).fill(""));
+  // The tier shown is part of the save, so closing the Notebook keeps it.
+  const hint = hintTierOf(g, d.id);
   const solved = g.deductionsSolved.includes(d.id);
   const pause = Math.max(0, (g.cooldowns[d.id] ?? 0) - g.playtimeSeconds);
   const update = (i: number, v: string) =>
@@ -446,7 +449,8 @@ function DeductionPage({
                     ? "hint-pulse"
                     : ""
                 }
-                onClick={() => setHint(askHint(hint))}
+                disabled={hintsExhausted(hint)}
+                onClick={() => askHint(d.id)}
               >
                 Ask Professor {hintCounter(hint)}
               </button>

@@ -1,29 +1,35 @@
 import { chapterRules, ObjectiveDef } from "../rules";
+import { bankStatementIds, photographIds } from "./taskLists";
 
 // Chapter 1 — "Inventory".
 
 export const tasks: ObjectiveDef[] = [
-  { id: "ch1.photos", text: "Catalog 40 photographs" },
+  {
+    // A photograph counts once it has been opened or tagged.
+    id: "ch1.photos",
+    text: "Catalog 40 photographs",
+    counter: { of: { seen: photographIds }, target: 40 },
+  },
   {
     id: "ch1.accounts",
     text: "Close Tunebox, CorePDX Gym and Cloudnest Storage",
-    doneWhen: {
-      all: [
-        { closed: "Tunebox" },
-        { closed: "CorePDX Gym" },
-        { closed: "Cloudnest Storage" },
-      ],
+    counter: {
+      of: { closed: ["Tunebox", "CorePDX Gym", "Cloudnest Storage"] },
+      target: 3,
     },
   },
   {
     id: "ch1.lockbox",
     text: "Unlock Lockbox for financial closure",
-    doneWhen: { flag: "vaultUnlocked" },
+    counter: { of: { flags: ["vaultUnlocked"] }, target: 1 },
   },
   {
     id: "ch1.statements",
     text: "Tag 6 bank statements Financial",
-    doneWhen: { tagged: "Financial", min: 6 },
+    counter: {
+      of: { tagged: bankStatementIds, tag: "Financial" },
+      target: 6,
+    },
   },
 ];
 
@@ -43,7 +49,7 @@ export const rules = chapterRules(1, [
         addObjective: {
           id: "ch1.restore",
           text: "Restore family photos from the Recycle Bin",
-          doneWhen: { flag: "recovered" },
+          counter: { of: { flags: ["recovered"] }, target: 1 },
         },
       },
     ],

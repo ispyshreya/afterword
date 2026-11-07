@@ -29,7 +29,7 @@ export const setPieces: Record<string, SetPiece> = {
   sameScar: {
     kind: "reveal",
     eyebrow: "THE SAME SCAR. THE SAME HAND.",
-    left: { seed: "Tess", caption: "Callie Brandt, age-progressed" },
+    left: { seed: "CallieAged", caption: "Callie Brandt, age-progressed" },
     right: { seed: "Tess", caption: "Tess Albright" },
     title: "Tess Albright is Callie Brandt.",
     footer: "doodles",

@@ -128,11 +128,6 @@ const memoTexts = [
     "WREN: Moved the bowl from the cupboard to the shelf. Not a grand act of healing. Needed room for a pan. Still cried about it, which made the pan feel like an antagonist.\nWREN: He was the best boy. I wish I could say that without it sounding like something you say about every cat. Maybe that is fine. Maybe every cat gets to be the best boy to someone.",
   ],
   [
-    "2025-12-30",
-    "The parcel",
-    "WREN: I don’t keep anything in the house. Not even NyQuil. You know that.\nOKAFOR: I know. Have you contacted the pharmacy?\nWREN: I have the order number. They say it was from my account. I am looking at the box and I feel ridiculous for being frightened of a box.\nOKAFOR: You are not ridiculous. Write it down. Keep the packaging. Let someone stay with you tonight.",
-  ],
-  [
     "2026-01-19",
     "Two years",
     "WREN: Two years. I made a whole photograph of the chip like the chip did the hard part. I did the hard part. I am practicing saying that.\nWREN: Mom cried. I made a joke, then I stopped making a joke and told her I was proud too. That was harder.\nWREN: Tess brought soup. Sam brought a cake cat that looked like it had been assembled from second-hand triangles. Best cake I have ever had.",

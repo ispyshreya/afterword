@@ -158,7 +158,7 @@ function DraftComposer({
         className="primary"
         onClick={() => {
           const action = draftSendAction(draftId);
-          if (g.mounted && action)
+          if (action && g.gate("finalActions"))
             g.finish(action, value.includes(keyRecordingId));
           else
             g.toast(

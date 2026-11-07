@@ -1,45 +1,96 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { EvidenceReader } from "../AppRouter";
 import { audio } from "../../engine/audio/AudioEngine";
-import { healthByDate } from "../../content/health";
+import {
+  HealthDay,
+  healthByDate,
+  heartRateAt,
+  heartRateSpan,
+  minuteOf,
+  REPLAY_SPEED,
+} from "../../content/health";
 import { pulseSheet, PULSE_FINAL_DAY } from "../../content/visibility";
+
+const W = 680,
+  H = 180,
+  LEFT = 34,
+  RIGHT = 650,
+  TOP = 20,
+  BOTTOM = 150,
+  MAX_BPM = 120;
+const stageStyle = {
+  Awake: { height: 50, color: "#f7c6d0" },
+  REM: { height: 38, color: "#cdb8f0" },
+  Light: { height: 26, color: "#b9ddf5" },
+  Deep: { height: 14, color: "#bde8d4" },
+} as const;
+const clock = (minute: number) => {
+  const m = Math.round(minute);
+  return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+};
+/** Polyline points for a day's readings from `first` up to `upTo` minutes. */
+function linePoints(day: HealthDay, upTo: number) {
+  const { first, last } = heartRateSpan(day),
+    span = Math.max(1, last - first);
+  const x = (m: number) => LEFT + ((m - first) / span) * (RIGHT - LEFT),
+    y = (bpm: number) => BOTTOM - (bpm / MAX_BPM) * (BOTTOM - TOP);
+  const minutes = [
+    ...day.heartRate.map((p) => minuteOf(p.time)).filter((m) => m < upTo),
+    Math.min(upTo, last),
+  ];
+  return minutes.map((m) => `${x(m)},${y(heartRateAt(day, m))}`).join(" ");
+}
+
 export default function Pulse() {
   const g = useGame(),
     [day, setDay] = useState(PULSE_FINAL_DAY),
+    // The final night starts un-played; `progress` is the replayed minute.
+    [progress, setProgress] = useState<number | null>(null),
     [playing, setPlaying] = useState(false),
-    [frame, setFrame] = useState(0);
+    root = useRef<HTMLDivElement>(null);
   const record = healthByDate[day] || healthByDate[PULSE_FINAL_DAY];
   const final = day === PULSE_FINAL_DAY;
+  const { first, last } = heartRateSpan(record);
   // Every day opens the same kind of sheet; the final night has only its
   // heart-rate record once the investigation reaches it.
   const sheet = pulseSheet(record.date, g);
   useEffect(() => {
     if (!playing) return;
-    audio.duck("music", 1, 12000);
-    const timer = setInterval(() => {
-      setFrame((f) => {
-        if (f >= 10) {
-          setPlaying(false);
-          return 10;
-        }
+    // Silence except the monitor: the replay runs at 60x, the beeps in real time.
+    audio.duck("music", 1, 16000);
+    const started = performance.now();
+    let nextBeep = started,
+      frame = 0;
+    const loop = (now: number) => {
+      const minute = Math.min(
+        last,
+        first + ((now - started) / 60000) * REPLAY_SPEED,
+      );
+      setProgress(minute);
+      const bpm = heartRateAt(record, minute);
+      if (bpm > 0 && now >= nextBeep) {
         audio.sfx("beep");
-        return f + 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [playing]);
-  const points = Array.from({ length: 100 }, (_, i) => {
-    const y =
-      final && i > 45
-        ? 150
-        : final && i > 35
-          ? 75 + (i - 35) * 7
-          : 65 + Math.sin(i * 0.6) * 9 + Math.sin(i * 1.7) * 6;
-    return `${20 + i * 6.3},${y}`;
-  }).join(" ");
+        nextBeep = now + 60000 / bpm;
+      }
+      if (minute >= last) {
+        setPlaying(false);
+        // The window's title bar greys out for two seconds.
+        const win = root.current?.closest(".os-window");
+        win?.classList.add("title-grey");
+        setTimeout(() => win?.classList.remove("title-grey"), 2000);
+        return;
+      }
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, day]);
+  const shownUpTo = final ? progress : last;
+  const points = shownUpTo === null ? "" : linePoints(record, shownUpTo);
+  const ticks = [first, (first + last) / 2, last];
   return (
-    <div className="pulse padded">
+    <div className="pulse padded" ref={root}>
       <header className="pulse-header">
         <h1>Pulse</h1>
         <span>LISTEN TO YOUR BODY.</span>
@@ -51,7 +102,8 @@ export default function Pulse() {
           value={day}
           onChange={(e) => {
             setDay(e.target.value);
-            setFrame(0);
+            setPlaying(false);
+            setProgress(null);
           }}
         />
       </header>
@@ -74,62 +126,78 @@ export default function Pulse() {
           <strong>{record.steps.toLocaleString()}</strong>
         </article>
       </div>
-      <section className="health-chart">
-        <h3>{final ? "February 7 · 01:20–01:30 AM" : "Heart rate · " + day}</h3>
+      <section className="health-chart" data-day={record.date}>
+        <h3>
+          Heart rate · {record.date} · {clock(first)}–{clock(last)}
+        </h3>
         <svg
-          viewBox="0 0 680 180"
+          viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label={
-            final ? "Heart rate falls to zero at 1:30 AM" : "Daily heart rate"
-          }
+          aria-label={`Heart rate, ${record.date}`}
         >
           <path
-            d="M20 30H650M20 90H650M20 150H650"
+            d={`M${LEFT} ${TOP}H${RIGHT}M${LEFT} ${(TOP + BOTTOM) / 2}H${RIGHT}M${LEFT} ${BOTTOM}H${RIGHT}`}
             stroke="#d8c6db"
             strokeDasharray="3 4"
             fill="none"
           />
-          <polyline
-            points={points}
-            fill="none"
-            stroke={final && frame >= 10 ? "#9c4467" : "#a56c8e"}
-            strokeWidth="2.5"
-          />
-          <text x="22" y="174">
-            01:20
+          <text x="2" y={TOP + 4}>
+            {MAX_BPM}
           </text>
-          <text x="285" y="174">
-            01:30
+          <text x="10" y={BOTTOM + 4}>
+            0
           </text>
-          <text x="590" y="174">
-            01:40
-          </text>
+          {points && (
+            <polyline
+              data-series="heart-rate"
+              points={points}
+              fill="none"
+              stroke={
+                final && progress !== null && progress >= last
+                  ? "#9c4467"
+                  : "#a56c8e"
+              }
+              strokeWidth="2.5"
+            />
+          )}
+          {ticks.map((m, i) => (
+            <text
+              key={i}
+              x={LEFT + (i * (RIGHT - LEFT)) / 2 - (i ? 18 : 0)}
+              y="174"
+            >
+              {clock(m)}
+            </text>
+          ))}
         </svg>
         {final && (
           <button
+            disabled={playing}
             onClick={() => {
+              setProgress(first);
               setPlaying(true);
-              setFrame(0);
               if (sheet) g.openEvidence(sheet.id);
             }}
           >
-            {playing
-              ? `01:${20 + frame} AM · replaying`
-              : "Replay last ten minutes · 60×"}
+            {playing && progress !== null
+              ? `${clock(progress)} AM · replaying`
+              : progress === null
+                ? "Replay last ten minutes · 60×"
+                : "Replay again · 60×"}
           </button>
         )}
       </section>
       <section className="sleep-chart">
-        <h3>Sleep stages</h3>
-        <div className="sleep-bars">
-          {Array.from({ length: 36 }, (_, i) => (
+        <h3>Sleep stages · {record.date}</h3>
+        <div className="sleep-bars" data-series="sleep">
+          {record.sleepStages.map((stage, i) => (
             <i
               key={i}
+              title={stage}
+              data-stage={stage}
               style={{
-                height: [18, 35, 50, 28][(i * 7 + 3) % 4],
-                background: ["#cdb8f0", "#b9ddf5", "#bde8d4", "#f7c6d0"][
-                  (i * 7 + 3) % 4
-                ],
+                height: stageStyle[stage].height,
+                background: stageStyle[stage].color,
               }}
             />
           ))}

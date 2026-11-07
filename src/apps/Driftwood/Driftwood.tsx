@@ -6,7 +6,7 @@ import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 import { browserHistory } from "../../content/browser";
 import AttachPicker from "../../engine/os/AttachPicker";
 import { keyRecordingId } from "../../content";
-import { pageUrl } from "../../content/media";
+import { pageAt, pageUrl } from "../../content/media";
 import { useSearchReport } from "../../engine/os/useSearchReport";
 export default function Driftwood({
   initialPage = "web_lowtide",
@@ -17,6 +17,11 @@ export default function Driftwood({
     [query, setQuery] = useState(""),
     [url, setUrl] = useState("lowtidepod.com"),
     [selected, setSelected] = useState(initialPage),
+    // Back/Forward: visited page ids ("offline" for the lost-at-sea page).
+    [trail, setTrail] = useState<{ ids: string[]; at: number }>({
+      ids: [initialPage],
+      at: 0,
+    }),
     [mode, setMode] = useState("Bookmarks"),
     [attached, setAttached] = useState<string[]>([]),
     [tip, setTip] = useState("");
@@ -26,18 +31,29 @@ export default function Driftwood({
     ),
     current = pages.find((i) => i.id === selected);
   useSearchReport("Driftwood", query);
+  /** Show a page (or the offline page) and remember it for Back/Forward. */
+  function show(id: string, address: string) {
+    setSelected(id);
+    setUrl(address);
+    setTrail((t) => {
+      const ids = [...t.ids.slice(0, t.at + 1), id];
+      return { ids, at: ids.length - 1 };
+    });
+    if (id !== "offline") g.openEvidence(id);
+  }
+  /** The address bar loads exact cached addresses only. */
   function navigate(value: string) {
-    setUrl(value);
-    const q = value
-      .replace(/^https?:\/\//, "")
-      .replace(/\/$/, "")
-      .toLowerCase();
-    const page = pages.find(
-      (i) =>
-        i.title.toLowerCase().includes(q) || i.body.toLowerCase().includes(q),
-    );
-    setSelected(page?.id || "offline");
-    if (page) g.openEvidence(page.id);
+    const page = pageAt(pages, value);
+    show(page?.id || "offline", value);
+  }
+  function step(by: number) {
+    const at = trail.at + by;
+    if (at < 0 || at >= trail.ids.length) return;
+    const id = trail.ids[at],
+      page = pages.find((p) => p.id === id);
+    setTrail({ ...trail, at });
+    setSelected(id);
+    if (page) setUrl(pageUrl(page));
   }
   return (
     <div className="app-list-layout">
@@ -50,12 +66,21 @@ export default function Driftwood({
       >
         <button
           type="button"
-          onClick={() => {
-            setSelected("web_lowtide");
-            setUrl("lowtidepod.com");
-          }}
+          title="Back"
+          aria-label="Back"
+          disabled={trail.at === 0}
+          onClick={() => step(-1)}
         >
           ←
+        </button>
+        <button
+          type="button"
+          title="Forward"
+          aria-label="Forward"
+          disabled={trail.at >= trail.ids.length - 1}
+          onClick={() => step(1)}
+        >
+          →
         </button>
         <span className="local-label">DRIFTWOOD</span>
         <input
@@ -88,11 +113,7 @@ export default function Driftwood({
               draggable
               onDragStart={(e) => startPinDrag(e, page)}
               onContextMenu={(e) => openContext(e, page)}
-              onClick={() => {
-                setSelected(page.id);
-                setUrl(pageUrl(page));
-                g.openEvidence(page.id);
-              }}
+              onClick={() => show(page.id, pageUrl(page))}
             >
               {page.title}
               <small>{page.date.slice(0, 10)}</small>
@@ -108,13 +129,7 @@ export default function Driftwood({
                     v.url.toLowerCase().includes(query.toLowerCase()),
                 )
                 .map((v) => (
-                  <button
-                    key={v.id}
-                    onClick={() => {
-                      setSelected(v.contentId);
-                      setUrl(v.url);
-                    }}
-                  >
+                  <button key={v.id} onClick={() => show(v.contentId, v.url)}>
                     {v.date.slice(0, 10)} · {v.url}
                   </button>
                 ))}
@@ -133,7 +148,7 @@ export default function Driftwood({
                   className="tips-form"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (g.mounted && attached.length)
+                    if (g.gate("finalActions") && attached.length)
                       g.finish("press", attached.includes(keyRecordingId));
                     else if (!tip.trim())
                       g.toast("Tell the newsroom what you found first.");
@@ -160,6 +175,9 @@ export default function Driftwood({
             </>
           ) : (
             <div className="app-empty">
+              <div className="bobbing-boat" aria-hidden="true">
+                <i />
+              </div>
               <h1>Driftwood is lost at sea.</h1>
               <p>This page isn’t in Wren’s offline cache.</p>
               <button onClick={() => navigate("lowtidepod.com")}>

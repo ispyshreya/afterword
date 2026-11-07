@@ -84,7 +84,7 @@ export function decodeSave(input: unknown): SaveShape {
       ["E0", "A", "B", "C", "D"].includes(id),
     ) ||
     // Fields added after 1.0 saves were written are optional.
-    !["pinCards", "cooldowns"].every(
+    !["pinCards", "cooldowns", "hintTiers"].every(
       (key) =>
         data[key] === undefined ||
         (data[key] &&
@@ -96,6 +96,13 @@ export function decodeSave(input: unknown): SaveShape {
         data[key] === undefined ||
         (Array.isArray(data[key]) &&
           data[key].every((v: unknown) => typeof v === "string")),
+    ) ||
+    !(
+      data.noHintEndings === undefined ||
+      (Array.isArray(data.noHintEndings) &&
+        data.noHintEndings.every((id: unknown) =>
+          ["E0", "A", "B", "C", "D"].includes(id as string),
+        ))
     ) ||
     !(data.run === undefined || ["main", "select"].includes(data.run)) ||
     !(

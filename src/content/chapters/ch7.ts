@@ -4,7 +4,11 @@ import { HI_VIDEO_SECONDS } from "../media";
 // Chapter 7 — "TIDEPOOL".
 
 export const tasks: ObjectiveDef[] = [
-  { id: "ch7.submit", text: "Submit recovered materials to Trust & Safety" },
+  {
+    id: "ch7.submit",
+    text: "Submit recovered materials to Trust & Safety",
+    counter: { of: { flags: ["handedOver"] }, target: 1 },
+  },
 ];
 
 export const notebookIntro = {
@@ -53,6 +57,11 @@ export const rules = chapterRules(7, [
     id: "ch7.wipeStarted",
     when: { event: "wipeStarted" },
     do: [{ chat: "ch7.wipe" }],
+  },
+  {
+    id: "ch7.handedOver",
+    when: { event: "finishAttempt", id: "handover" },
+    do: [{ setFlag: "handedOver" }],
   },
   {
     id: "ch7.tipAttached",
