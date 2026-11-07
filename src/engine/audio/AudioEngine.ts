@@ -130,9 +130,6 @@ export class AudioEngine {
     this.musicFilter.type = "lowpass";
     this.musicFilter.Q.value = 0.4;
     this.musicFilter.connect(this.buses.music);
-    this.voiceReverb = ctx.createConvolver();
-    this.voiceReverb.buffer = impulse(ctx, 1.4, 21);
-    this.voiceReverb.connect(this.buses.voice);
     this.setVolumes(this.volumes, 0);
     this.ambience = new AmbienceRunner(
       ctx,
@@ -316,6 +313,12 @@ export class AudioEngine {
     if (!ctx) return;
     const v = blipVoice(character),
       f = v.base * (opts.pitch ?? 1) * (1 + (this.rng() - 0.5) * 2 * v.jitter);
+    // The voice reverb only exists once a voice that uses it speaks.
+    if (v.reverb && !this.voiceReverb) {
+      this.voiceReverb = ctx.createConvolver();
+      this.voiceReverb.buffer = impulse(ctx, 1.4, 21);
+      this.voiceReverb.connect(this.buses.voice);
+    }
     playBlip(
       ctx,
       this.buses.voice,

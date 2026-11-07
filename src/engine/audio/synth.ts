@@ -106,12 +106,15 @@ function loopNoise(ctx: Ctx, color: NoiseColor, at: number, rng: Rng) {
   return src;
 }
 
-/** Exponentially decaying stereo noise: a reverb impulse response. */
-export function impulse(ctx: Ctx, seconds: number, seed = 3) {
+/**
+ * Exponentially decaying noise: a reverb impulse response. Mono by
+ * default, which halves the convolution work.
+ */
+export function impulse(ctx: Ctx, seconds: number, seed = 3, channels = 1) {
   const rng = mulberry32(seed);
   const length = Math.max(1, Math.floor(ctx.sampleRate * seconds));
-  const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) {
+  const buffer = ctx.createBuffer(channels, length, ctx.sampleRate);
+  for (let ch = 0; ch < channels; ch++) {
     const d = buffer.getChannelData(ch);
     for (let i = 0; i < length; i++)
       d[i] = (rng() * 2 - 1) * Math.pow(1 - i / length, 3) * 0.5;
@@ -669,10 +672,13 @@ export class MusicPlayer implements Pumpable {
 /** The five ambience layers, scheduled ahead from `pump`. */
 export class AmbienceRunner implements Pumpable {
   private out: GainNode;
-  private room: GainNode;
-  private fan: GainNode;
-  private rain: GainNode;
-  private sources: AudioBufferSourceNode[] = [];
+  /** The continuous noise layers that are running (started on demand). */
+  private beds: Partial<
+    Record<
+      "room" | "fan" | "rain",
+      { gain: GainNode; src: AudioBufferSourceNode }
+    >
+  > = {};
   private nextBird = Infinity;
   private nextFog = Infinity;
   private nextDrop = Infinity;
@@ -695,27 +701,55 @@ export class AmbienceRunner implements Pumpable {
     this.out.gain.setValueAtTime(0, at);
     this.out.gain.linearRampToValueAtTime(level, at + 1.2);
     this.out.connect(dest);
-    const chain = (
-      color: NoiseColor,
-      type: BiquadFilterType,
-      freq: number,
-      q = 0.7,
-    ) => {
-      const src = loopNoise(ctx, color, at, this.rng),
-        filter = ctx.createBiquadFilter(),
-        g = ctx.createGain();
-      filter.type = type;
-      filter.frequency.value = freq;
-      filter.Q.value = q;
-      g.gain.value = 0;
-      src.connect(filter).connect(g).connect(this.out);
-      this.sources.push(src);
-      return g;
-    };
-    this.room = chain("brown", "lowpass", ROOM_TONE_CUTOFF);
-    this.fan = chain("white", "bandpass", FAN_HZ, 2.5);
-    this.rain = chain("pink", "highpass", RAIN_HIGHPASS);
     this.setMix(mix, at, 0.01);
+  }
+  /** Start a continuous layer the first time it is needed. */
+  private bed(name: "room" | "fan" | "rain", at: number) {
+    const existing = this.beds[name];
+    if (existing) return existing.gain;
+    const [color, type, freq, q]: [
+      NoiseColor,
+      BiquadFilterType,
+      number,
+      number,
+    ] =
+      name === "room"
+        ? ["brown", "lowpass", ROOM_TONE_CUTOFF, 0.7]
+        : name === "fan"
+          ? ["white", "bandpass", FAN_HZ, 2.5]
+          : ["pink", "highpass", RAIN_HIGHPASS, 0.7];
+    const ctx = this.ctx,
+      src = loopNoise(ctx, color, at, this.rng),
+      filter = ctx.createBiquadFilter(),
+      gain = ctx.createGain();
+    filter.type = type;
+    filter.frequency.value = freq;
+    filter.Q.value = q;
+    gain.gain.value = 0;
+    src.connect(filter).connect(gain).connect(this.out);
+    cleanup(src, [filter, gain]);
+    this.beds[name] = { gain, src };
+    return gain;
+  }
+  /** Fade a continuous layer to `value`; a silent layer stops running. */
+  private setBed(
+    name: "room" | "fan" | "rain",
+    value: number,
+    at: number,
+    ramp: number,
+  ) {
+    if (value <= 0) {
+      const bed = this.beds[name];
+      if (!bed) return;
+      bed.gain.gain.cancelScheduledValues(at);
+      bed.gain.gain.setTargetAtTime(0, at, ramp / 3);
+      bed.src.stop(at + ramp * 2 + 0.1);
+      delete this.beds[name];
+      return;
+    }
+    const gain = this.bed(name, at);
+    gain.gain.cancelScheduledValues(at);
+    gain.gain.setTargetAtTime(value, at, ramp / 3);
   }
   /** Change level-dependent layers smoothly over `ramp` seconds. */
   setMix(mix: AmbienceMix, at = this.ctx.currentTime, ramp = 3) {
@@ -723,13 +757,9 @@ export class AmbienceRunner implements Pumpable {
       wasFog = this.mix.foghorn,
       wasRain = this.mix.rain;
     this.mix = mix;
-    const set = (g: GainNode, value: number) => {
-      g.gain.cancelScheduledValues(at);
-      g.gain.setTargetAtTime(value, at, ramp / 3);
-    };
-    set(this.room, dbToGain(ROOM_TONE_DB) * 2 * mix.room);
-    set(this.fan, 0.05 * mix.fan);
-    set(this.rain, 0.045 * mix.rain);
+    this.setBed("room", dbToGain(ROOM_TONE_DB) * 2 * mix.room, at, ramp);
+    this.setBed("fan", 0.05 * mix.fan, at, ramp);
+    this.setBed("rain", 0.045 * mix.rain, at, ramp);
     if (mix.birds && (!wasBirds || this.nextBird === Infinity))
       this.nextBird = at + (this.soon ? 0.3 : 0.4 + this.rng() * 2);
     if (!mix.birds) this.nextBird = Infinity;
@@ -748,7 +778,7 @@ export class AmbienceRunner implements Pumpable {
     // The fan drifts slowly.
     while (this.nextFan < until) {
       const at = Math.max(now, this.nextFan);
-      this.fan.gain.setTargetAtTime(
+      this.beds.fan?.gain.gain.setTargetAtTime(
         0.05 * this.mix.fan * (0.6 + rng() * 0.8),
         at,
         1.2,
@@ -856,8 +886,8 @@ export class AmbienceRunner implements Pumpable {
     this.out.gain.cancelScheduledValues(at);
     this.out.gain.setValueAtTime(this.out.gain.value, at);
     this.out.gain.linearRampToValueAtTime(0, at + fade);
-    for (const s of this.sources) s.stop(at + fade + 0.05);
-    cleanup(this.sources[0], [this.out, this.room, this.fan, this.rain]);
+    for (const bed of Object.values(this.beds)) bed.src.stop(at + fade + 0.05);
+    this.beds = {};
   }
 }
 

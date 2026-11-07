@@ -108,6 +108,7 @@ async function run() {
       `  ${label}: peak ${f1(l.peakDb)} dBFS, rms ${f1(l.rmsDb)} dBFS`,
     );
     check(l.peak < 1 && l.rmsDb > -80, `${label} plays and stays below 0 dBFS`);
+    check(l.peakDb < -15, `${label} stays a quiet bed with no start-up burst`);
   }
   for (const [name, l] of Object.entries(group("sfx")))
     check(
