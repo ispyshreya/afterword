@@ -24,23 +24,42 @@
 - Nothing new is a clue. Story-adjacent placement notes are in
   `audit/SPOILERS_DEV_NOTES.md` (spoilers).
 
+### Continuation: ordinary correspondence made clue-free
+
+- A manager content review found ordinary lines that echoed investigation
+  material. Fixed by rewriting each into ordinary content of the same tone,
+  length and dates (evidence items untouched):
+  - Postbox: 12 ordinary mail threads rewritten in part or whole (the six
+    named in the review plus six found in the sweep), 2 small wording fixes,
+    and 2 ordinary timestamps moved.
+  - Relay: 11 ordinary text bursts reworded.
+  - Notes: 4 lines in the new ordinary notes reworded.
+  - Driftwood history: 4 uncached ordinary addresses replaced. Research
+    visits that open existing cached pages were kept and their dates checked.
+- New regression test: ordinary Relay, Postbox, Notes and Driftwood text, the
+  mail and text source threads, and uncached history addresses are checked
+  against a reserved-vocabulary list. Older authored research items are
+  exempt by ID.
+- Change details (spoilers) are in `audit/SPOILERS_DEV_NOTES.md`.
+
 ### Word counts (distinct readable ordinary-life text, evidence excluded)
 
 | App | Before | After |
 | --- | ---: | ---: |
-| Relay (messages) | 3,014 (400 messages) | 6,207 (633 messages) |
-| Postbox (mail, drafts, rules) | 5,249 (184 items) | 10,254 (317 items) |
-| Notes | 1,353 (25 notes) | 2,883 (40 notes) |
+| Relay (messages) | 3,014 (400 messages) | 6,236 (633 messages) |
+| Postbox (mail, drafts, rules) | 5,249 (184 items) | 10,300 (317 items) |
+| Notes | 1,353 (25 notes) | 2,888 (40 notes) |
 | Driftwood cached pages | 1,067 (20 pages) | 1,651 (28 pages) |
-| Driftwood history addresses | ~60 (20 distinct of 150) | 1,071 (165 distinct of 165) |
-| **Total** | **~10,740** | **~22,070 (about 2.05×)** |
+| Driftwood history addresses | ~60 (20 distinct of 150) | 1,081 (165 distinct of 165) |
+| **Total** | **~10,740** | **~22,160 (about 2.06×)** |
 
 Postbox totals including reply quotations went from 10,962 to 19,250 words.
 "Distinct" counts each unique line once, so repeated template text is not counted.
 
 ## 2. Tests
 
-- Unit tests: **346 → 352** (21 files), all passing. This includes the leak,
+- Unit tests: **346 → 352** (21 files) in the first commit, **353** after the
+  continuation (21 files), all passing. This includes the leak,
   reachability, fidelity, timezone and preservation suites, which were re-run after
   each content batch.
 - `tests/repetition.test.ts` adds a correspondence and browsing block:
@@ -53,6 +72,7 @@ Postbox totals including reply quotations went from 10,962 to 19,250 words.
   - Wren's replies are casual
   - notes and history are distinct, history entries end before the cut-off date, and uncached history addresses contain no gated names
   - a word-count floor holds the roughly 2× gain
+  - ordinary content avoids reserved clue vocabulary (continuation)
 - `tests/content.test.ts`: collection sizes updated. A speaker/thread integrity
   check and a folder/chronology check replace the old fixed-alternation check.
 - `npm run build`: passing.
