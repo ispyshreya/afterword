@@ -40,6 +40,8 @@ export function useWindows() {
   };
 }
 export type WindowSystem = ReturnType<typeof useWindows>;
+/** Opens an app window (and reports appOpened to the rule bus). */
+export type OpenApp = (app: string, id?: string, title?: string) => void;
 export function Windows({
   wm,
   children,

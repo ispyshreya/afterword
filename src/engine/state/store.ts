@@ -1,4 +1,4 @@
-import { addSeconds, clockLabel } from "../../content/dates";
+import { clockLabel } from "../../content/dates";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { canon } from "../../content/canon";
@@ -44,6 +44,7 @@ import { ContentItem } from "../../content/types";
 import { EndingId, chooseEnding, sendRefusal } from "../../content/endings";
 import { audio } from "../audio/AudioEngine";
 import { triggers } from "../systems/triggers";
+import { gameClock, WIPE_TOTAL_SECONDS } from "../systems/clock";
 import { runRules, RuleHost } from "../systems/rules";
 import { readSaves, writeSave, decodeSave } from "./saves";
 import { chapterStartState } from "./startAtChapter";
@@ -610,7 +611,7 @@ export const useGame = create<Game>()(
           set({
             playtimeSeconds: seconds,
             chapterSeconds,
-            inGameClock: addSeconds(canon.dates.present, seconds),
+            inGameClock: gameClock(seconds),
             mountSeconds: s.mounted ? s.mountSeconds + 1 : 0,
           });
           for (const p of s.pendingChats)
@@ -640,7 +641,7 @@ export const useGame = create<Game>()(
         },
         startWipe: () => {
           if (get().wipeSeconds !== null) return;
-          set({ wipeSeconds: 300 });
+          set({ wipeSeconds: WIPE_TOTAL_SECONDS });
           audio.sfx("lockdown");
           get().fire({ type: "wipeStarted" });
           void get().save("autosave");

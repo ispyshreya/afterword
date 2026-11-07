@@ -1,6 +1,12 @@
 import { KeyboardEvent, useEffect, useRef, useState } from "react";
 import { notebookIntro } from "../../content/chapters";
 import { useGame } from "../../engine/state/store";
+import {
+  askHint,
+  hintCounter,
+  hintShouldPulse,
+  NO_HINT,
+} from "../../engine/systems/hints";
 import { deductions, pageRevealed } from "../../content/deductions";
 import {
   MAX_PINS,
@@ -372,7 +378,7 @@ function DeductionPage({
 }) {
   const g = useGame(),
     [answers, setAnswers] = useState<string[]>(Array(d.slots.length).fill("")),
-    [hint, setHint] = useState(-1);
+    [hint, setHint] = useState(NO_HINT);
   const solved = g.deductionsSolved.includes(d.id);
   const pause = Math.max(0, (g.cooldowns[d.id] ?? 0) - g.playtimeSeconds);
   const update = (i: number, v: string) =>
@@ -436,14 +442,13 @@ function DeductionPage({
               </button>
               <button
                 className={
-                  pause > 0 || (g.attempts[d.id] || 0) >= 3 ? "hint-pulse" : ""
+                  hintShouldPulse(g.attempts[d.id] || 0, pause)
+                    ? "hint-pulse"
+                    : ""
                 }
-                onClick={() => {
-                  setHint(Math.min(2, hint + 1));
-                  useGame.setState((s) => ({ hintsUsed: s.hintsUsed + 1 }));
-                }}
+                onClick={() => setHint(askHint(hint))}
               >
-                Ask Professor {hint >= 0 ? `${Math.min(3, hint + 2)}/3` : ""}
+                Ask Professor {hintCounter(hint)}
               </button>
             </div>
           )}

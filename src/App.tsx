@@ -1,23 +1,16 @@
 import { useEffect, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import Wallpaper from "./engine/procedural/Wallpaper";
-import { Icon, PixelSprite, appNames } from "./engine/sprites/PixelSprite";
+import { PixelSprite } from "./engine/sprites/PixelSprite";
 import { useWindows, Windows } from "./engine/os/WindowManager";
 import { audio, Track } from "./engine/audio/AudioEngine";
 import { useGame, slotKey, GameData } from "./engine/state/store";
 import { readSaves } from "./engine/state/saves";
-import {
-  chapterNames,
-  CHECKPOINT_CHAPTER,
-  musicFor,
-  toolUnlocks,
-} from "./content/chapters";
+import { chapterNames, CHECKPOINT_CHAPTER, musicFor } from "./content/chapters";
 import { persona } from "./content/chat";
-import { settleChat, startChatPacer } from "./engine/systems/chatPacer";
+import { startChatPacer } from "./engine/systems/chatPacer";
+import { startClock } from "./engine/systems/clock";
 import { endings, EndingId } from "./content/endings";
-import { canon } from "./content/canon";
-import { addSeconds, clockLabel, weekdayLabel } from "./content/dates";
-import { triggers } from "./engine/systems/triggers";
 import ExecutorConsole from "./console/ExecutorConsole";
 import AppRouter from "./apps/AppRouter";
 import Settings from "./apps/Settings/Settings";
@@ -28,9 +21,13 @@ import {
 } from "./engine/os/shortcuts";
 import StoryEffects from "./engine/vfx/StoryEffects";
 import EndingSequence from "./apps/Endings/EndingSequence";
-import ContextMenu, { pinDropped } from "./engine/os/ContextMenu";
-import { chatLineEvidence } from "./content/pins";
-import { deductions } from "./content/deductions";
+import ContextMenu from "./engine/os/ContextMenu";
+import Desktop from "./engine/os/Desktop";
+import StartMenu from "./engine/os/StartMenu";
+import Taskbar from "./engine/os/Taskbar";
+import Dialog from "./engine/os/Dialog";
+import DebugPanel from "./engine/os/DebugPanel";
+import { Toast, WipeBar } from "./engine/os/Notifications";
 type SavedRun = { state?: Partial<GameData> } | null | undefined;
 /** True when a main assignment is in progress, in memory or on disk. */
 function startedSave(g: GameData, saves: Record<string, unknown>) {
@@ -75,13 +72,14 @@ export default function App() {
           settings: { ...g.settings, ...(s.settings as object) },
         });
     });
-    const timer = setInterval(() => {
-      if (screen === "desktop") useGame.getState().tick();
-    }, 1000);
+    const stopClock = startClock(
+      () => useGame.getState().tick(),
+      () => screen === "desktop",
+    );
     return () => {
       window.removeEventListener("resize", resize);
       window.removeEventListener("afterword-quit", quit);
-      clearInterval(timer);
+      stopClock();
     };
   }, [screen]);
   useEffect(() => {
@@ -194,138 +192,24 @@ export default function App() {
         <div className="webcam-led" />
         {screen === "desktop" && !g.ending && (
           <>
-            <div className="desktop-brand">
-              <span>bramble</span> OS 3.1 <small>make yourself at home.</small>
-            </div>
-            <div className="desktop-icons">
-              {appNames
-                .slice(0, 16)
-                .filter(
-                  (name, i) =>
-                    g.wipeSeconds === null ||
-                    name === "Postbox" ||
-                    i < 16 - Math.floor((300 - g.wipeSeconds) / 20),
-                )
-                .map((name) => (
-                  <button
-                    key={name}
-                    className="desktop-icon"
-                    onDoubleClick={() => open(name)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") open(name);
-                    }}
-                  >
-                    <Icon name={name} size={40} />
-                    <span>{name}</span>
-                  </button>
-                ))}
-              {g.gate("listenerOnDesktop") &&
-                ["READ_ME_LISTENER.txt", "TIDEPOOL"].map((name) => (
-                  <button
-                    key={name}
-                    className="desktop-icon listener-icon"
-                    onDoubleClick={() => open(name)}
-                  >
-                    <Icon name={name} size={40} />
-                    <span>{name}</span>
-                  </button>
-                ))}
-            </div>
-            <aside className="sticky">
-              ep 9 — DON'T let T<br />
-              talk you out of it.<small>— w.</small>
-            </aside>
+            <Desktop open={open} />
             <ExecutorConsole open={open} />
-            {g.wipeSeconds !== null && (
-              <div className="wipe-bar">
-                <span>REMOTE WIPE IN PROGRESS</span>
-                <progress max={300} value={300 - g.wipeSeconds} />
-                <strong>
-                  {Math.floor(g.wipeSeconds / 60)}:
-                  {String(g.wipeSeconds % 60).padStart(2, "0")}
-                </strong>
-                <small>
-                  Local files are being removed. Drive T: remains mounted.
-                </small>
-              </div>
-            )}
+            <WipeBar />
             {start && (
-              <div className="start-menu">
-                <h2>Wren Castellano</h2>
-                <p>Bramble OS · WREN-MBP</p>
-                {[
-                  ...appNames.filter(
-                    (n) => n !== "TIDEPOOL" || g.gate("tidepoolInStartMenu"),
-                  ),
-                  "Chat",
-                  "Case File",
-                ].map((name) => (
-                  <button
-                    key={name}
-                    onClick={() => {
-                      open(name);
-                      setStart(false);
-                    }}
-                  >
-                    <Icon name={name} size={24} />
-                    {name}
-                  </button>
-                ))}
-                <button
-                  onClick={() => {
-                    setScreen("menu");
-                    setStart(false);
-                    void g.save("autosave");
-                  }}
-                >
-                  Contractor portal
-                </button>
-                <button onClick={() => g.requestQuit(true)}>
-                  Save & Quit…
-                </button>
-              </div>
+              <StartMenu
+                open={open}
+                onClose={() => setStart(false)}
+                onPortal={() => {
+                  setScreen("menu");
+                  void g.save("autosave");
+                }}
+              />
             )}
-            <footer className="taskbar">
-              <button className="start" onClick={() => setStart(!start)}>
-                ✦ bramble
-              </button>
-              <button
-                title="Ctrl+N"
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={pinDropped}
-                onClick={() => open("Notebook")}
-              >
-                <Icon name="Notebook" size={23} /> Notebook
-              </button>
-              <div className="task-tabs">
-                {wm.windows.map((w) => (
-                  <button
-                    className="task-tab"
-                    key={w.id}
-                    onClick={() => {
-                      if (w.minimized) wm.toggle(w.id, "minimized");
-                      else wm.focus(w.id);
-                    }}
-                  >
-                    <Icon name={w.app} size={21} />
-                    {w.app}
-                  </button>
-                ))}
-              </div>
-              <button
-                className="tray-volume"
-                title="Sound settings"
-                onClick={() => open("Settings")}
-              >
-                ◌
-              </button>
-              <span className="tray">
-                {weekdayLabel(
-                  addSeconds(canon.dates.present, g.playtimeSeconds),
-                )}{" "}
-                {clockLabel(addSeconds(canon.dates.present, g.playtimeSeconds))}
-              </span>
-            </footer>
+            <Taskbar
+              wm={wm}
+              open={open}
+              onToggleStart={() => setStart(!start)}
+            />
           </>
         )}
         {screen === "menu" && (
@@ -613,58 +497,35 @@ export default function App() {
           />
         )}
         {confirmChapter !== null && (
-          <div className="modal-overlay">
-            <section
-              className="dialog"
-              role="dialog"
-              aria-label="Start chapter"
-            >
-              <PixelSprite size={64} />
-              <h2>
-                Start Chapter {confirmChapter} · {chapterNames[confirmChapter]}?
-              </h2>
-              <p>
-                This starts a separate run. Your assignment save stays as it is.
-              </p>
-              <button onClick={() => setConfirmChapter(null)}>Cancel</button>
-              <button
-                className="primary"
-                onClick={() => {
-                  const i = confirmChapter;
-                  setConfirmChapter(null);
-                  void startChapter(i);
-                }}
-              >
-                Start chapter
-              </button>
-            </section>
-          </div>
+          <Dialog
+            label="Start chapter"
+            title={`Start Chapter ${confirmChapter} · ${chapterNames[confirmChapter]}?`}
+            body="This starts a separate run. Your assignment save stays as it is."
+            cancel={{ label: "Cancel", onClick: () => setConfirmChapter(null) }}
+            confirm={{
+              label: "Start chapter",
+              onClick: () => {
+                const i = confirmChapter;
+                setConfirmChapter(null);
+                void startChapter(i);
+              },
+            }}
+          />
         )}
         {confirmNew && (
-          <div className="modal-overlay">
-            <section
-              className="dialog"
-              role="dialog"
-              aria-label="New assignment"
-            >
-              <PixelSprite size={64} />
-              <h2>Start a new assignment?</h2>
-              <p>
-                Your assignment in progress will be replaced. Endings you have
-                found stay in the gallery.
-              </p>
-              <button onClick={() => setConfirmNew(false)}>Keep it</button>
-              <button
-                className="primary"
-                onClick={() => {
-                  setConfirmNew(false);
-                  setScreen("warning");
-                }}
-              >
-                Start over
-              </button>
-            </section>
-          </div>
+          <Dialog
+            label="New assignment"
+            title="Start a new assignment?"
+            body="Your assignment in progress will be replaced. Endings you have found stay in the gallery."
+            cancel={{ label: "Keep it", onClick: () => setConfirmNew(false) }}
+            confirm={{
+              label: "Start over",
+              onClick: () => {
+                setConfirmNew(false);
+                setScreen("warning");
+              },
+            }}
+          />
         )}
         {screen === "desktop" && !g.ending && (
           <>
@@ -672,138 +533,28 @@ export default function App() {
             <ContextMenu />
           </>
         )}
-        {g.toastText && (
-          <div className="toast">
-            <PixelSprite size={30} />
-            <span>{g.toastText}</span>
-          </div>
-        )}
+        <Toast />
         {g.quitRequested && (
-          <div className="modal-overlay">
-            <section className="dialog">
-              <PixelSprite size={64} />
-              <h2>Are you sure?</h2>
-              <p>Progress is saved.</p>
-              <button onClick={() => g.requestQuit(false)}>Keep working</button>
-              <button
-                className="primary"
-                onClick={() => {
-                  void g.save("autosave").then(() => window.afterword?.quit());
-                }}
-              >
-                Save & Quit
-              </button>
-            </section>
-          </div>
+          <Dialog
+            title="Are you sure?"
+            body="Progress is saved."
+            cancel={{
+              label: "Keep working",
+              onClick: () => g.requestQuit(false),
+            }}
+            confirm={{
+              label: "Save & Quit",
+              onClick: () => {
+                void g.save("autosave").then(() => window.afterword?.quit());
+              },
+            }}
+          />
         )}
         {debug && g.debug && (
-          <div className="debug-panel">
-            <h2>Executor debug</h2>
-            <button onClick={() => setDebug(false)}>Close</button>
-            {chapterNames.map((n, i) => (
-              <button
-                key={n}
-                onClick={() => {
-                  void startChapter(i);
-                }}
-              >
-                {i} {n}
-              </button>
-            ))}
-            <button
-              onClick={() => {
-                const d = deductions.find(
-                  (d) =>
-                    d.chapter === g.chapter &&
-                    !g.deductionsSolved.includes(d.id),
-                );
-                if (d) {
-                  d.slots
-                    .filter((s) => s.type === "card")
-                    .forEach((s) => {
-                      if (chatLineEvidence.has(s.answer))
-                        g.sayEvidence(s.answer);
-                      g.pin(s.answer);
-                    });
-                  g.solve(
-                    d.id,
-                    d.slots.map((s) => s.answer),
-                  );
-                }
-              }}
-            >
-              Solve current deduction
-            </button>
-            <button
-              onClick={() =>
-                useGame.setState({ toolsUnlocked: Object.keys(toolUnlocks) })
-              }
-            >
-              Unlock all tools
-            </button>
-            <label>
-              Corruption
-              <input
-                type="range"
-                min="0"
-                max="5"
-                value={g.corruption}
-                onChange={(e) =>
-                  useGame.setState({ corruption: Number(e.target.value) })
-                }
-              />
-            </label>
-            <label>
-              Toggle flag
-              <input
-                aria-label="Debug toggle flag"
-                placeholder="flag name + Enter"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    const value = e.currentTarget.value;
-                    useGame.setState((s) => ({
-                      flags: s.flags.includes(value)
-                        ? s.flags.filter((f) => f !== value)
-                        : [...s.flags, value],
-                    }));
-                    e.currentTarget.value = "";
-                  }
-                }}
-              />
-            </label>
-            <button
-              onClick={() => {
-                useGame.setState({
-                  chapterSeconds: 21,
-                  mountSeconds: 181,
-                  playtimeSeconds: g.playtimeSeconds + 900,
-                  wipeSeconds: g.wipeSeconds !== null ? 1 : null,
-                });
-                settleChat();
-              }}
-            >
-              Skip timers
-            </button>
-            <button onClick={() => g.mount()}>Mount T:</button>
-            <button onClick={() => g.startWipe()}>Wipe</button>
-            {Object.keys(endings).map((id) => (
-              <button key={id} onClick={() => g.setEnding(id as EndingId)}>
-                Ending {id}
-              </button>
-            ))}
-            <h3>Trigger log</h3>
-            <pre aria-label="Trigger log">
-              {triggers.log
-                .filter((e) => e.type !== "chat")
-                .slice(-14)
-                .map((e) =>
-                  e.type === "rule"
-                    ? `▸ rule ${e.id} (on ${e.value})`
-                    : `${e.type}: ${e.id || ""}${e.value ? " · " + e.value : ""}`,
-                )
-                .join("\n")}
-            </pre>
-          </div>
+          <DebugPanel
+            onClose={() => setDebug(false)}
+            startChapter={startChapter}
+          />
         )}
       </main>
     </MotionConfig>

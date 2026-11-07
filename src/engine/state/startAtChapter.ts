@@ -14,7 +14,8 @@ import { evidenceById } from "../../content/evidence";
 import { content, revealedFlag } from "../../content";
 import { toolsForChapter } from "../systems/tools";
 import { runRules, RuleHost } from "../systems/rules";
-import { addSeconds, clockLabel } from "../../content/dates";
+import { gameClock } from "../systems/clock";
+import { clockLabel } from "../../content/dates";
 
 export { flagsEarnedIn } from "../../content/chapters";
 
@@ -77,7 +78,7 @@ export function chapterStartState(chapter: number, base: GameData): GameData {
   };
   const sayLines = (lines: Line[], vars: Record<string, string> = {}) => {
     const all = {
-      clock: clockLabel(addSeconds(canon.dates.present, t)),
+      clock: clockLabel(gameClock(t)),
       ...vars,
     };
     for (const line of lines) {
@@ -207,7 +208,7 @@ export function chapterStartState(chapter: number, base: GameData): GameData {
     attempts: {},
     corruption: corruptionLevels[target],
     playtimeSeconds,
-    inGameClock: addSeconds(canon.dates.present, playtimeSeconds),
+    inGameClock: gameClock(playtimeSeconds),
     priyaNotes: [],
     killedOwnAfterglow: false,
     mounted: false,
