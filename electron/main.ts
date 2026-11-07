@@ -1,10 +1,11 @@
 import { app, BrowserWindow, clipboard, ipcMain, session } from "electron";
 import { join } from "node:path";
 import { homedir } from "node:os";
-import { mkdir, readFile, writeFile, rename, copyFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 import { decodeSave } from "../src/engine/state/saves";
 import { navigationRules } from "./navigation";
 import { createCrashLog } from "./crashLog";
+import { renameWithRetry } from "./atomicRename";
 let win: BrowserWindow;
 let quitting = false;
 const saveQueues = new Map<string, Promise<unknown>>();
@@ -152,7 +153,7 @@ app.whenReady().then(() => {
           await copyFile(path, join(root(), data.key + ".previous.json"));
         } catch {}
         await writeFile(path + ".tmp", JSON.stringify(data.value), "utf8");
-        await rename(path + ".tmp", path);
+        await renameWithRetry(path + ".tmp", path);
         return true;
       });
     saveQueues.set(data.key, task);
