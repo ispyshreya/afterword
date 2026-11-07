@@ -13,6 +13,7 @@
   - audit/screenshots/desktop-ch0-1280x720.png
   - audit/screenshots/desktop-ch0-2560x1440.png
 - Next: Session 9 helper, then manager verification, push, CI check.
+- Manager check runs must set AFTERWORD_ROUTE_SCREENSHOTS and AFTERWORD_DESKTOP_SCREENSHOTS to a scratchpad folder so route and window checks never write the protected files; pass the same rule to every helper.
 - Per-session verification also includes: npm run test:environment (keeps Session 7's photo, calendar and health work protected), a scan of the session diff for placeholders, TODOs and emoji, and a manager read-through of changed code and content for quality.
 
 ## Log
@@ -21,3 +22,5 @@
 - Session 8 CI: a08a9c0 pushed; Tests and Windows builds workflows both success.
 - Session 9: PC restarted mid-helper. No commits after a08a9c0; 33 tracked source/script/test files modified and 10 new files uncommitted. A restart-recovery helper started to check that work and finish or reset it. Owner ruled the reboot (Windows Update) does not count toward the continuation limit; up to 2 continuations remain if checks fail.
 - Session 9: restart-recovery helper found the leftover work sound and finished it (767b2c0 boot, 7a79eb9 set pieces/VFX/frame budget, 54f6407 report). Manager verification of 54f6407: unit 386/386 (was 353), build, shell, windows (drag fps with 8 windows 58.1), environment, routes E0/A/B/C/D pass with no renderer errors; protected files unchanged and never staged; diff scan clean; read-through of clock-tick and window memoization changes found no stale-display risk. Continuations used: 0. PASS. Noted for later: drip cursor idle cost at corruption 4+.
+- Owner: added the high-corruption animated-cursor idle cost to Session 11 step 5 in FIX_PLAN.md (measure idle CPU and frame time vs corruption 0, fix if noticeably worse, report numbers). Manager verification of Session 11 must check those numbers are reported.
+- Incident: the manager's own Session 9 check runs overwrote the six protected files (screenshot env vars not set). All six were restored from the earlier backup copy; full SHA-256 hashes match the values recorded at session start.

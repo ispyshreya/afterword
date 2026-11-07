@@ -373,7 +373,10 @@ Task: roadmap Phase 4 items 4.1 to 4.6, plus release packaging polish.
    audit/test-results/offline.log. Expect zero outbound connections.
 5. Performance (4.5): cold start time, drag fps with 8 windows (target p95 >= 55),
    and memory over a 2-hour scripted session (growth < 20%). Fix anything that
-   misses.
+   misses. Also measure idle CPU and frame time with many windows open at
+   corruption level 4+ (animated cursor) against the same setup at
+   corruption 0 (noted in Session 9's report). Fix it if level 4+ is
+   noticeably worse, and report both sets of numbers.
 6. Accessibility (4.6): compute WCAG contrast ratios for every text/background
    pair at corruption 0-5 and fix anything under AA. Keyboard-only pass through
    every app (all controls reachable, visible focus, proper roles/labels). Check
