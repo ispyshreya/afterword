@@ -1,0 +1,225 @@
+// Normal-UI checks in the production app. All captures remain private.
+import { _electron as electron } from "@playwright/test";
+import assert from "node:assert/strict";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+export async function verifyGameEnvironment() {
+  delete process.env.ELECTRON_RUN_AS_NODE;
+  const privateDir = "audit/screenshots/SPOILERS/session-7";
+  const profile = await mkdtemp(join(tmpdir(), "afterword-environment-ui-"));
+  const app = await electron.launch({
+    args: ["."],
+    env: { ...process.env, AFTERWORD_TEST_PROFILE: profile } as Record<
+      string,
+      string
+    >,
+  });
+  try {
+    const page = await app.firstWindow();
+    page.setDefaultTimeout(15000);
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    const readyCanvas = async (selector: string) => {
+      await page.waitForFunction((selector) => {
+        const c = document.querySelector<HTMLCanvasElement>(selector);
+        return c
+          ?.getContext("2d")
+          ?.getImageData(0, 0, c.width, c.height)
+          .data.some((v, i) => i % 4 === 3 && v > 0);
+      }, selector);
+    };
+    const closeAll = async () => {
+      while (await page.locator(".os-window").count()) {
+        await page
+          .locator('.os-window.active button[title="Close"]')
+          .last()
+          .click();
+        await page.waitForTimeout(180);
+      }
+    };
+    const open = async (name: string) => {
+      await closeAll();
+      await page.locator(".taskbar .start").click();
+      await page
+        .locator(".start-menu")
+        .getByRole("button", { name, exact: true })
+        .click();
+      await page.locator(`.os-window[data-window-id="${name}"]`).waitFor();
+    };
+    await page
+      .getByRole("button", { name: "New assignment", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "I’m ready →", exact: true })
+      .click();
+    await readyCanvas(".login-tile canvas");
+    const login = await page
+      .locator(".login-tile canvas")
+      .evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+    await page
+      .locator(".login-tile")
+      .screenshot({ path: join(privateDir, "login-portrait.png") });
+    await page
+      .getByRole("button", { name: "Enter Bramble OS →", exact: true })
+      .click();
+    await readyCanvas(".case-person canvas");
+    const casePortrait = await page
+      .locator(".case-person canvas")
+      .evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+    assert.equal(casePortrait, login);
+    console.log("PASS login and case portraits use identical generated pixels");
+    const faceSamples = await page
+      .locator(".case-person canvas")
+      .evaluate((c) => {
+        const ctx = (c as HTMLCanvasElement).getContext("2d")!;
+        return [
+          [20, 18],
+          [20, 29],
+          [10, 9],
+          [20, 42],
+        ].map(([x, y]) => [...ctx.getImageData(x + 4, y, 1, 1).data]);
+      });
+    await open("Notebook");
+    await page.getByRole("tab", { name: "People", exact: true }).click();
+    await readyCanvas('[data-person="wren"] canvas');
+    const notebookSamples = await page
+      .locator('[data-person="wren"] canvas')
+      .evaluate((c) => {
+        const ctx = (c as HTMLCanvasElement).getContext("2d")!;
+        return [
+          [20, 18],
+          [20, 29],
+          [10, 9],
+          [20, 42],
+        ].map(([x, y]) => [
+          ...ctx.getImageData(
+            Math.floor(60 + (x + 0.5) * 1.5),
+            Math.floor(35 + (y + 0.5) * 1.5),
+            1,
+            1,
+          ).data,
+        ]);
+      });
+    assert.deepEqual(notebookSamples, faceSamples);
+    console.log("PASS notebook uses the same owner portrait features");
+    await page
+      .locator('[data-person="wren"]')
+      .screenshot({ path: join(privateDir, "notebook-portrait.png") });
+
+    const opened = performance.now();
+    await open("Snapshots");
+    await page.waitForFunction(
+      () => document.querySelectorAll(".photo-grid canvas").length >= 137,
+    );
+    await readyCanvas(".photo-grid canvas");
+    const galleryOpenMs = performance.now() - opened;
+    await page.bringToFront();
+    const scrolling = await page.evaluate(async () => {
+      const pane = document.querySelector<HTMLElement>(".gallery-pane")!,
+        samples: number[] = [];
+      let previous = performance.now();
+      for (let i = 0; i < 90; i++) {
+        pane.scrollTop = i * 40;
+        const now = await new Promise<number>((resolve) =>
+          requestAnimationFrame(resolve),
+        );
+        if (i > 3) samples.push(now - previous);
+        previous = now;
+      }
+      pane.scrollTop = 0;
+      return {
+        frameP95Ms: samples.sort((a, b) => a - b)[
+          Math.floor(samples.length * 0.95)
+        ],
+        frames: samples.length,
+      };
+    });
+    await page
+      .locator(".app-sidebar")
+      .getByRole("button", { name: "Screenshots", exact: true })
+      .click();
+    assert.equal(await page.locator(".photo-grid .polaroid").count(), 9);
+    console.log("PASS Screenshots album displays nine ordinary captures");
+    await page.locator(".photo-open").first().click();
+    await page
+      .getByRole("button", { name: "Info / EXIF", exact: true })
+      .click();
+    assert.match(
+      await page.locator(".photo-info").innerText(),
+      /Screen capture/,
+    );
+    console.log("PASS photograph selection and metadata display");
+    await page
+      .locator('.os-window[data-window-id="Snapshots"]')
+      .screenshot({ path: join(privateDir, "screenshots-album.png") });
+
+    await open("My Files");
+    await page
+      .getByRole("textbox", { name: "Folder address", exact: true })
+      .fill("C:\\Users\\wren\\Pictures\\Screenshots");
+    await page
+      .getByRole("textbox", { name: "Folder address", exact: true })
+      .press("Enter");
+    assert.equal(await page.locator(".file-grid .file-icon").count(), 9);
+    console.log(
+      "PASS Screenshots files are navigable through the canonical filesystem",
+    );
+
+    await open("Calendar");
+    await page
+      .getByRole("button", { name: "Previous month", exact: true })
+      .click();
+    await page
+      .locator(".calendar-grid")
+      .getByRole("button", { name: "Desk reset" })
+      .click();
+    assert.match(
+      await page.locator(".reader").innerText(),
+      /Scheduled 09:30, 90 minutes/,
+    );
+    console.log(
+      "PASS calendar month navigation, event selection and scheduled times",
+    );
+    const own = await page.locator(".calendar-grid button").count();
+    await page.locator('.calendar-app input[type="checkbox"]').check();
+    assert.ok((await page.locator(".calendar-grid button").count()) > own);
+    console.log("PASS shared calendar layer remains functional");
+    await page
+      .locator('.os-window[data-window-id="Calendar"]')
+      .screenshot({ path: join(privateDir, "calendar-ordinary.png") });
+
+    await open("Pulse");
+    const day = page.getByLabel("Health day", { exact: true });
+    await day.fill("2026-01-10");
+    const firstLine = await page
+      .locator('[data-series="heart-rate"]')
+      .getAttribute("points");
+    const firstSleep = await page.locator('[data-series="sleep"]').innerHTML();
+    await page
+      .locator('.os-window[data-window-id="Pulse"]')
+      .screenshot({ path: join(privateDir, "health-ordinary.png") });
+    await day.fill("2026-01-11");
+    assert.notEqual(
+      await page.locator('[data-series="heart-rate"]').getAttribute("points"),
+      firstLine,
+    );
+    assert.notEqual(
+      await page.locator('[data-series="sleep"]').innerHTML(),
+      firstSleep,
+    );
+    console.log(
+      "PASS ordinary health days display distinct heart-rate and sleep-stage charts",
+    );
+    assert.equal(errors.length, 0);
+    console.log("PASS no renderer errors in environment UI checks");
+    await writeFile(
+      join(privateDir, "environment-ui-metrics.json"),
+      JSON.stringify({ galleryOpenMs, scrolling, errors }, null, 2),
+    );
+    console.log(JSON.stringify({ galleryOpenMs, scrolling }));
+  } finally {
+    await app.evaluate(({ app }) => app.exit());
+  }
+}

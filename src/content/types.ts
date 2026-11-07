@@ -12,6 +12,14 @@ export type ContentItem = {
   event?: CanonEvent;
   kind?: "text" | "image" | "audio" | "video" | "pdf" | "sheet";
   scene?: string;
+  sceneVariant?: string;
+  sizeBytes?: number;
+  schedule?: {
+    start: string;
+    durationMinutes: number;
+    recurring?: boolean;
+    category: string;
+  };
   hidden?: boolean;
   deleted?: boolean;
   path?: string;

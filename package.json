@@ -16,6 +16,7 @@
     "test:ui": "tsx scripts/playthrough.ts",
     "test:shell": "tsx scripts/verify-shell.ts",
     "test:windows": "tsx scripts/verify-windows.ts",
+    "test:environment": "tsx scripts/verify-environment.ts",
     "test:ipc": "tsx scripts/verify-ipc.ts"
   },
   "dependencies": {

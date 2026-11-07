@@ -1,4 +1,5 @@
-import { addDays } from "./dates";
+import { addDays, weekday } from "./dates";
+import { seededRandom } from "../engine/procedural/random";
 import { ContentItem } from "./types";
 import { canon } from "./canon";
 export type HealthDay = {
@@ -9,10 +10,103 @@ export type HealthDay = {
   deepSleep: string;
   heartRate: { time: string; bpm: number }[];
   sleepStages: ("Awake" | "REM" | "Light" | "Deep")[];
+  sleepStart?: number;
+  sleepEnd?: number;
+  activity?: "Rest day" | "Walking" | "Exercise";
 };
+/** Five-minute sleep epochs, with early deep sleep and longer late REM bouts. */
+export function ordinaryHealthDay(date: string): HealthDay {
+  const random = seededRandom("health:" + date),
+    between = (a: number, b: number) => a + Math.floor(random() * (b - a + 1));
+  const weekend = [0, 6].includes(weekday(date));
+  const activity =
+    random() < 0.32 ? "Exercise" : random() < 0.7 ? "Walking" : "Rest day";
+  const interrupted = random() < 0.24;
+  const sleepStart = 22 * 60 + 25 + (weekend ? 55 : 0) + between(0, 55);
+  const epochCount =
+    between(80, 99) + (weekend ? 5 : 0) - (interrupted ? 6 : 0);
+  const cycles = Array.from({ length: 7 }, (_, i) => ({
+    length: between(17, 21),
+    deepStart: between(3, 5),
+    deepLength: i < 3 ? between(5, 8) - i * 2 : 0,
+    remLength: i < 2 ? between(3, 5) : between(6, 9),
+  }));
+  const wakingAt = between(27, Math.max(28, epochCount - 12));
+  const sleepStages: HealthDay["sleepStages"] = Array.from(
+    { length: epochCount },
+    (_, i) => {
+      let cycleIndex = 0,
+        phase = i;
+      while (phase >= cycles[cycleIndex].length)
+        phase -= cycles[cycleIndex++].length;
+      const cycle = cycles[cycleIndex];
+      if (
+        i < 2 ||
+        (interrupted && i >= wakingAt && i < wakingAt + 3) ||
+        (i > 12 && random() < 0.012)
+      )
+        return "Awake";
+      if (
+        phase >= cycle.deepStart &&
+        phase < cycle.deepStart + cycle.deepLength
+      )
+        return "Deep";
+      if (phase >= cycle.length - cycle.remLength) return "REM";
+      return "Light";
+    },
+  );
+  let bestStart = 0,
+    bestLength = 0,
+    runStart = 0,
+    runLength = 0;
+  sleepStages.forEach((stage, i) => {
+    if (stage === "Deep") {
+      if (!runLength) runStart = i;
+      runLength++;
+    } else runLength = 0;
+    if (runLength > bestLength) {
+      bestStart = runStart;
+      bestLength = runLength;
+    }
+  });
+  const sleepEnd = sleepStart + epochCount * 5;
+  const resting = between(56, 64) + (interrupted ? 2 : 0);
+  const exerciseHour = weekend ? between(11, 13) : between(16, 18);
+  const wakeHour = (sleepEnd % 1440) / 60;
+  const heartRate = Array.from({ length: 24 }, (_, hour) => {
+    const asleep = hour < wakeHour || hour >= sleepStart / 60;
+    let bpm = asleep
+      ? resting - 6 + between(-2, 3)
+      : resting + 10 + between(-3, 9);
+    if (!asleep && (hour === 9 || hour === 18)) bpm += between(5, 13);
+    if (activity === "Exercise" && hour === exerciseHour)
+      bpm = between(101, 118);
+    if (activity === "Walking" && hour === exerciseHour) bpm += between(10, 19);
+    return { time: String(hour).padStart(2, "0") + ":00", bpm };
+  });
+  return {
+    date,
+    resting,
+    steps:
+      activity === "Exercise"
+        ? between(9100, 14300)
+        : activity === "Walking"
+          ? between(5300, 8900)
+          : between(2100, 4600),
+    sleepMinutes: sleepStages.filter((s) => s !== "Awake").length * 5,
+    deepSleep: `${clock(sleepStart + bestStart * 5)}–${clock(sleepStart + (bestStart + bestLength) * 5)}`,
+    heartRate,
+    sleepStages,
+    sleepStart,
+    sleepEnd,
+    activity,
+  };
+}
 export const health: HealthDay[] = Array.from({ length: 69 }, (_, i) => {
   const date = addDays("2025-12-01", i),
     last = date === canon.dates.heartZero.slice(0, 10);
+  // These authored records retain every original field and sample exactly.
+  if (!last && date !== "2025-12-14") return ordinaryHealthDay(date);
   return {
     date,
     resting: last ? 0 : 56 + ((i * 7) % 9),
@@ -55,8 +149,13 @@ export function healthDayItem(date: string): ContentItem | null {
   if (index < 0) return null;
   const day = health[index],
     bed =
-      date === "2025-12-14" ? 23 * 60 + 46 : 22 * 60 + 40 + ((index * 17) % 70),
-    wake = date === "2025-12-14" ? 7 * 60 + 13 : bed + day.sleepMinutes;
+      day.sleepStart ??
+      (date === "2025-12-14"
+        ? 23 * 60 + 46
+        : 22 * 60 + 40 + ((index * 17) % 70)),
+    wake =
+      day.sleepEnd ??
+      (date === "2025-12-14" ? 7 * 60 + 13 : bed + day.sleepMinutes);
   const label = new Date(date + "T12:00:00Z").toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",

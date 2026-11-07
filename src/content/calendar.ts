@@ -1,34 +1,36 @@
-import { addDays, dateRange, weekday } from "./dates";
+import { dateRange, weekday } from "./dates";
 import { item } from "./library";
 import { ContentItem } from "./types";
+import { everydayEvents, meetingNotes } from "./calendarCollection";
 const events: ContentItem[] = [];
+let meetingIndex = 0;
 for (const date of dateRange("2025-06-01", "2026-02-06")) {
-  if (weekday(date) === 2 || weekday(date) === 4)
-    events.push(
-      item(
-        "meeting_" + date,
-        "Recovery meeting · 7 PM",
-        "Calendar",
-        "Community room, east entrance. Bring the key if chairing. Coffee on. You can just sit.",
-        "Wren",
-        date,
-      ),
-    );
+  if (weekday(date) !== 2 && weekday(date) !== 4) continue;
+  const edition = (meetingIndex++ * 29) % 72;
+  const [title, note] = meetingNotes[edition] ?? [
+    "Recovery meeting",
+    "Community room, east entrance. Coffee on. You can just sit.",
+  ];
+  events.push(
+    item(
+      "meeting_" + date,
+      title + " · 7 PM",
+      "Calendar",
+      note + "\n7:00-8:00 PM. Weekly recovery group.",
+      "Wren",
+      date,
+      0,
+      {
+        schedule: {
+          start: "19:00",
+          durationMinutes: 60,
+          recurring: true,
+          category: "recovery",
+        },
+      },
+    ),
+  );
 }
-const errands = [
-  [
-    "Studio with Tess",
-    "Bring spare recorder batteries. Leave the fridge off only while recording.",
-  ],
-  ["Call Mom", "Ask about the lemon tree. Tell her something ordinary."],
-  ["Invoice Jules", "Pay the full hours. Get the headphone receipt."],
-  ["Library holds", "Return the gardening book. Pick up oral history guide."],
-  [
-    "Groceries & actual dinner",
-    "Lemons. Chickpeas. Things that go in a fridge instead of an inbox.",
-  ],
-  ["Karaoke with Sam", "Moon Rabbit. Water, fries, no ironic singing."],
-];
 events.push(
   item(
     "event_ep9_release",
@@ -39,11 +41,24 @@ events.push(
     "2026-02-10",
   ),
 );
-for (let i = 0; events.length < 120; i++) {
-  const date = addDays("2025-06-03", i * 5);
-  const [title, body] = errands[i % errands.length];
-  events.push(item("event_" + i, title, "Calendar", body, "Wren", date));
-}
+everydayEvents.forEach(
+  ([date, start, durationMinutes, category, title, note], i) => {
+    events.push(
+      item(
+        "event_" + i,
+        title,
+        "Calendar",
+        `${note}\nScheduled ${start}, ${durationMinutes} minutes.`,
+        "Wren",
+        date,
+        0,
+        {
+          schedule: { start, durationMinutes, category },
+        },
+      ),
+    );
+  },
+);
 export const calendar = events;
 
 // Tess's calendar, shared with Wren. Ordinary production life; the layer is

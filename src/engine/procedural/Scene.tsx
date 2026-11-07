@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
+import { paintPhoto } from "./photoPainter";
 import { paintBeach } from "./Wallpaper";
 import { drawPortrait } from "./portrait";
 import { portraitSpec } from "../../content/portraits";
@@ -42,7 +43,11 @@ export function paintScene(
   ctx: CanvasRenderingContext2D,
   scene: string,
   seed: string,
+  variant = "",
 ) {
+  // Shared app illustrations retain the original painter. Camera-roll artwork
+  // opts in through content/media, so matching scene names cannot alter them.
+  if (variant && paintPhoto(ctx, scene, seed, variant)) return;
   const n = hash(seed);
   ctx.fillStyle = ["#e4c9d6", "#c5d7d3", "#d6cbe7", "#e7d5bd"][n % 4];
   ctx.fillRect(0, 0, 160, 120);
@@ -183,19 +188,48 @@ export function paintScene(
     }
   }
 }
-export default function Scene({
+const sceneCache = new Map<string, HTMLCanvasElement>();
+const CACHE_LIMIT = 192;
+let renderCount = 0;
+export const sceneCacheStats = () => ({
+  entries: sceneCache.size,
+  renders: renderCount,
+  limit: CACHE_LIMIT,
+});
+/** Small fixed-resolution canvases, bounded to about 15 MB of pixel storage. */
+function cachedScene(scene: string, seed: string, variant: string) {
+  const key = JSON.stringify([scene, seed, variant]);
+  let canvas = sceneCache.get(key);
+  if (canvas) sceneCache.delete(key);
+  else {
+    canvas = document.createElement("canvas");
+    canvas.width = 160;
+    canvas.height = 120;
+    paintScene(canvas.getContext("2d")!, scene, seed, variant);
+    renderCount++;
+  }
+  sceneCache.set(key, canvas);
+  if (sceneCache.size > CACHE_LIMIT)
+    sceneCache.delete(sceneCache.keys().next().value!);
+  return canvas;
+}
+export default memo(function Scene({
   scene = "coffee",
   seed = "Wren",
   width = 320,
+  variant = "",
 }: {
   scene?: string;
   seed?: string;
   width?: number;
+  variant?: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    paintScene(ref.current!.getContext("2d")!, scene, seed);
-  }, [scene, seed]);
+    ref
+      .current!.getContext("2d")!
+      .drawImage(cachedScene(scene, seed, variant), 0, 0);
+  }, [scene, seed, variant]);
   return (
     <canvas
       className="scene"
@@ -205,4 +239,4 @@ export default function Scene({
       style={{ width, maxWidth: "100%", imageRendering: "pixelated" }}
     />
   );
-}
+});

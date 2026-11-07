@@ -11,7 +11,7 @@ import {
   ElectronApplication,
   Page,
 } from "@playwright/test";
-import { mkdtemp } from "node:fs/promises";
+import { mkdir, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -95,6 +95,8 @@ async function run() {
   await page.waitForTimeout(1200);
 
   // The first desktop, at both display sizes (Chapter 0, nothing spoiled).
+  const shots = process.env.AFTERWORD_DESKTOP_SCREENSHOTS || "audit/screenshots";
+  await mkdir(shots, { recursive: true });
   for (const [width, height] of [
     [1280, 720],
     [2560, 1440],
@@ -106,7 +108,7 @@ async function run() {
     );
     await page.waitForTimeout(600);
     await page.screenshot({
-      path: `audit/screenshots/desktop-ch0-${width}x${height}.png`,
+      path: join(shots, `desktop-ch0-${width}x${height}.png`),
       scale: "css",
     });
   }

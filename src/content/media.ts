@@ -32,7 +32,7 @@ export function readerIllustration(
 }
 
 /** How Snapshots paints a photo. */
-export function photoArt(item: ContentItem): { scene: string; seed: string } {
+export function photoArt(item: ContentItem): { scene: string; seed: string; variant?: string } {
   const scene =
     item.scene ||
     (/CHIP/.test(item.id)
@@ -42,7 +42,8 @@ export function photoArt(item: ContentItem): { scene: string; seed: string } {
         : /DOODLE/.test(item.id)
           ? "doodle"
           : "coffee");
-  return { scene, seed: item.id === "E_TESS_PHOTO" ? "Tess" : item.id };
+  const variant = item.sceneVariant ?? (/^photo_\d+$/.test(item.id) ? "photo" : undefined);
+  return { scene, seed: item.id === "E_TESS_PHOTO" ? "Tess" : item.id, ...(variant ? { variant } : {}) };
 }
 
 /** How a saved doorbell frame is painted, and whether a figure stands in it. */

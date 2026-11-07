@@ -1,64 +1,107 @@
 import { item } from "./library";
 import { ContentItem } from "./types";
 import { canon } from "./canon";
-const captions = [
-  ["coffee", "a coffee I finished while it was still warm. personal growth."],
-  [
-    "cat",
-    "Professor, from the old camera roll. not a thought behind those eyes. except crimes.",
+import { addDays } from "./dates";
+import { photoCollection, screenshotKinds } from "./photoCollection";
+
+const entries = photoCollection.flatMap(({ scene, captions }) =>
+  captions.map((caption, variant) => ({ scene, caption, variant })),
+);
+const outdoor = new Set(["rain", "beach", "night", "sunset", "group"]);
+const locations: Record<string, string[]> = {
+  rain: [
+    "45.52231, -122.67742",
+    "45.51622, -122.65971",
+    "45.52911, -122.67503",
   ],
-  ["mic", "the studio. “studio” is doing a lot of work here."],
-  [
-    "food",
-    "dinner from the person who owns three cookbooks and no matching forks.",
-  ],
-  ["beach", "low tide. everything looks different when the water goes out."],
-  ["rain", "Portland doing its one trick."],
-  [
-    "group",
-    "we all look like we’re in a band that only plays songs about rent.",
-  ],
-  ["chip", "a little circle that weighs more than you’d think."],
-  ["sunset", "put the phone away after this. promise."],
-  ["doodle", "Tess’s notes are much prettier than mine. deeply unfair."],
-];
-export const photos: ContentItem[] = Array.from({ length: 137 }, (_, i) => {
-  const [scene, caption] = captions[i % captions.length];
-  const date =
-    scene === "cat"
-      ? `2023-${String(1 + (i % 9)).padStart(2, "0")}-${String(1 + (i % 27)).padStart(2, "0")}`
-      : `2025-${String(6 + (Math.floor(i / 20) % 7)).padStart(2, "0")}-${String(1 + (i % 27)).padStart(2, "0")}`;
-  return item(
-    "photo_" + i,
-    `IMG_${2300 + i}.png`,
-    "Snapshots",
-    caption,
-    [
-      "All",
-      "Professor",
-      "Low Tide",
-      "Favorites",
-      "Low Tide",
-      "All",
-      "Favorites",
-      "Favorites",
-      "All",
-      "Low Tide",
-    ][i % 10],
-    date,
-    0,
-    {
-      kind: "image",
-      scene,
-      meta: {
-        Camera: "BramblePhone 8",
-        Date: date,
-        GPS: scene === "beach" ? canon.gps : "45.52310, -122.67650",
-        Exposure: "1/125 s · f/2.8",
+  night: ["45.52003, -122.68122", "45.51786, -122.65384"],
+  beach: ["45.89112, -123.96281", "45.99103, -123.92961"],
+  sunset: ["45.89203, -123.96115", "45.53302, -122.67410"],
+  group: ["45.51421, -122.65471", "45.54101, -122.66638"],
+};
+export const photos: ContentItem[] = entries.map(
+  ({ scene, caption, variant }, i) => {
+    const screenshot = scene === "screenshot";
+    let date =
+      scene === "cat"
+        ? addDays("2023-01-10", variant * 18 + (variant % 4))
+        : scene === "sunset" || scene === "beach"
+          ? addDays("2025-06-08", variant * 8 + (scene === "sunset" ? 2 : 0))
+          : scene === "rain"
+            ? addDays("2025-10-02", variant * 6)
+            : addDays("2025-06-04", (i * 31 + variant * 7) % 235);
+    if (scene === "apartment" && variant === 0) date = "2025-06-08";
+    const hour =
+      scene === "night"
+        ? 22
+        : scene === "karaoke"
+          ? 20
+          : scene === "sunset"
+            ? 20
+            : scene === "mic" || scene === "group"
+              ? 14
+              : scene === "food"
+                ? variant === 2
+                  ? 19
+                  : 12
+                : 9 + (variant % 8);
+    const time = `${String(hour).padStart(2, "0")}:${String((variant * 13 + i * 7) % 60).padStart(2, "0")}:${String((i * 19) % 60).padStart(2, "0")}`;
+    const folder = screenshot
+      ? "Screenshots"
+      : scene === "cat"
+        ? "Professor"
+        : scene === "mic"
+          ? "Low Tide"
+          : i % 4 === 0
+            ? "Favorites"
+            : "All";
+    const dimensions = screenshot
+      ? "1280 × 960"
+      : i % 5 === 0
+        ? "4032 × 2268"
+        : "4032 × 3024";
+    const sizeKB = screenshot ? 184 + variant * 83 : 1480 + ((i * 173) % 3800);
+    const meta: Record<string, string> = {
+      Camera: screenshot
+        ? "Screen capture"
+        : scene === "cat"
+          ? "BramblePhone 6"
+          : i % 7 === 0
+            ? "PocketCam C2"
+            : "BramblePhone 8",
+      Date: date,
+      Time: time,
+      Dimensions: dimensions,
+      "File size": `${sizeKB} KB`,
+      Album: folder,
+    };
+    if (!screenshot)
+      meta.Exposure =
+        scene === "night" || scene === "karaoke"
+          ? "1/30 s · f/1.8 · ISO 800"
+          : outdoor.has(scene)
+            ? "1/500 s · f/4 · ISO 100"
+            : "1/125 s · f/2.8 · ISO 320";
+    if (outdoor.has(scene) && variant % 3 !== 1)
+      meta.GPS = locations[scene][variant % locations[scene].length];
+    return item(
+      "photo_" + i,
+      `IMG_${2300 + i}.png`,
+      "Snapshots",
+      caption,
+      folder,
+      date,
+      0,
+      {
+        kind: "image",
+        sizeBytes: sizeKB * 1024,
+        scene,
+        meta,
+        ...(screenshot ? { sceneVariant: screenshotKinds[variant] } : {}),
       },
-    },
-  );
-});
+    );
+  },
+);
 photos.push(
   item(
     "photo_jetty",

@@ -63,12 +63,14 @@ export default function Calendar() {
                   <button
                     key={e.id}
                     className={e.folder === "Tess" ? "shared-event" : ""}
+                    title={e.schedule ? `${e.schedule.start} · ${e.schedule.durationMinutes} min` : undefined}
                     draggable
                     onDragStart={(ev) => startPinDrag(ev, e)}
                     onContextMenu={(ev) => openContext(ev, e, clickTarget(ev))}
                     onClick={() => setSelected(e.id)}
                   >
                     {e.title}
+                    {e.schedule && <small style={{ display: "block" }}>{e.schedule.start}</small>}
                   </button>
                 ))}
             </div>

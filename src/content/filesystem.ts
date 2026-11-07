@@ -102,6 +102,7 @@ export const folderDefs: FolderDef[] = [
   { path: `${HOME}\\Pictures` },
   { path: `${HOME}\\Pictures\\Camera Roll` },
   { path: `${HOME}\\Pictures\\Favorites` },
+  { path: `${HOME}\\Pictures\\Screenshots` },
   { path: `${HOME}\\Pictures\\Low Tide` },
   { path: `${HOME}\\Pictures\\Professor` },
   { path: `${HOME}\\Pictures\\Port Ellery Research`, whenNonEmpty: true },
@@ -244,6 +245,7 @@ function seededSize(id: string, min: number, max: number) {
 }
 /** A believable size for an authored file. */
 export function sizeOf(i: ContentItem, kind: FsKind): number {
+  if (i.sizeBytes !== undefined) return i.sizeBytes;
   if (kind === "text") return Math.max(KB, new Blob([i.body]).size);
   if (kind === "audio")
     return seededSize(i.id, 1800 * KB, 4.2 * 1024 * KB) *

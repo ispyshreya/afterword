@@ -9,8 +9,8 @@ import { chatClock } from "../src/content/pins";
 
 export function dateFingerprint() {
   const lines = [
-    ...content.map((i) => `${i.id}|${i.date}|${i.title}`),
-    ...health.map((h) => h.date),
+    ...content.map((i) => JSON.stringify(i)),
+    ...health.map((h) => JSON.stringify(h)),
     ...lockEvents.map((e) => e.date),
     ...browserHistory.map((v) => v.date),
     ...[0, 59, 3600, 86399].map(chatClock),

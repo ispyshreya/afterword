@@ -11,7 +11,7 @@ import { evidenceById } from "../src/content/evidence";
 import { contentById, keyRecordingId } from "../src/content";
 let page: Page, app: ElectronApplication;
 // Route screenshots show story content, so they live only in the spoiler folder.
-const shots = "audit/screenshots/SPOILERS/routes/";
+const shots = (process.env.AFTERWORD_ROUTE_SCREENSHOTS || "audit/screenshots/SPOILERS/routes").replace(/[\\/]+$/, "") + "/";
 const errors: string[] = [];
 const target = process.env.AFTERWORD_ENDING || "C";
 async function closeAll() {

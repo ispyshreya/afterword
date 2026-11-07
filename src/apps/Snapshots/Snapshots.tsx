@@ -46,6 +46,7 @@ export default function Snapshots() {
             "Low Tide",
             "Professor",
             "Port Ellery Research",
+            "Screenshots",
           ].map((a) => (
             <button
               key={a}
