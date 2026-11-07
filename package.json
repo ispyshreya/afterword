@@ -21,7 +21,8 @@
     "test:audio": "tsx scripts/verify-audio.ts",
     "record:setpieces": "tsx scripts/record-setpieces.ts",
     "measure:perf": "tsx scripts/measure-performance.ts",
-    "test:a11y": "tsx scripts/verify-accessibility.ts"
+    "test:a11y": "tsx scripts/verify-accessibility.ts",
+    "test:probe": "tsx audit/scripts/probe.ts"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.1.0",

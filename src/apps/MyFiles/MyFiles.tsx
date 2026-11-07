@@ -284,7 +284,7 @@ function Explorer({ open, start = HOME }: { open: OpenApp; start?: string }) {
                 key={n.path}
                 data-path={n.path}
                 className={`${details ? "file-row" : "file-icon"} ${n.path === selected ? "selected" : ""} ${n.hidden ? "ghost" : ""} ${justRestored(n.id) ? "just-restored" : ""} ${nodeVanishing(n, g.wipeSeconds) ? "wipe-vanish" : ""}`}
-                title={q ? n.parent : undefined}
+                title={q ? n.parent : details ? undefined : n.name}
                 onClick={() => setSelected(n.path)}
                 onDoubleClick={() => {
                   audio.sfx("doubleClick");
@@ -356,7 +356,7 @@ function FolderTree({
     const kids = subfolders(f.path),
       isOpen = expanded.includes(f.path);
     return (
-      <div key={f.path} role="treeitem" aria-expanded={kids.length ? isOpen : undefined}>
+      <div key={f.path} className="tree-node">
         <div
           className={`tree-row ${f.path === here ? "selected" : ""} ${f.hidden ? "ghost" : ""}`}
           style={{ paddingLeft: 4 + depth * 12 }}
@@ -365,6 +365,7 @@ function FolderTree({
           <button
             className="tree-arrow"
             aria-label={isOpen ? `Collapse ${f.name}` : `Expand ${f.name}`}
+            aria-expanded={kids.length ? isOpen : undefined}
             disabled={!kids.length}
             onClick={() =>
               setExpanded((e) =>
@@ -376,6 +377,7 @@ function FolderTree({
           </button>
           <button
             className="tree-label"
+            aria-current={f.path === here ? "location" : undefined}
             onClick={() => go(f.path)}
             onContextMenu={(e) =>
               openPlainContext(e, nodeProperties(f), () => go(f.path))
@@ -400,7 +402,7 @@ function FolderTree({
   }
   const home = fs.folders.find((f) => f.path === HOME);
   return (
-    <nav className="app-sidebar folder-tree" role="tree" aria-label="Folders">
+    <nav className="app-sidebar folder-tree" aria-label="Folders">
       <small>QUICK ACCESS</small>
       {home && (
         <div
@@ -408,7 +410,11 @@ function FolderTree({
           data-tree-path={HOME}
         >
           <span className="tree-arrow" />
-          <button className="tree-label" onClick={() => go(HOME)}>
+          <button
+            className="tree-label"
+            aria-current={here === HOME ? "location" : undefined}
+            onClick={() => go(HOME)}
+          >
             <Icon name="Folder Open" size={16} />
             <span>wren</span>
           </button>
@@ -603,6 +609,7 @@ function RecycleBin() {
                   key={r.id}
                   data-bin-id={r.id}
                   className={`${details ? "file-row bin-row" : "file-icon"} ${r.id === selected ? "selected" : ""} ${r.restored ? "restored" : ""}`}
+                  title={details ? undefined : r.name}
                   onClick={() => {
                     setSelected(r.id);
                     if (r.item) g.openEvidence(r.item.id);

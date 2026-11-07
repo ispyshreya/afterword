@@ -72,7 +72,7 @@ describe("canon regression (4.2)", () => {
       // Shift the minute by 7: never another canonical or supporting time.
       const wrongMinute = String((Number(m) + 7) % 60).padStart(2, "0");
       const iso = new RegExp(`T${time}`);
-      const clock = new RegExp(`(?<![\d:])0?${h}:${m}(?!\d)`);
+      const clock = new RegExp(`(?<![\\d:])0?${h}:${m}(?!\\d)`);
       const wrong = corpus
         .filter((e) => iso.test(e.text) || clock.test(e.text))
         .map((e) =>

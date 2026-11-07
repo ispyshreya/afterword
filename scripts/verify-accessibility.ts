@@ -1,0 +1,532 @@
+// Accessibility pass for release QA (roadmap 4.6), in the built app:
+//
+//   1. WCAG 2.1 contrast of every visible text element against what is
+//      really behind it, in every app and the shell, at corruption 0-5.
+//      AA: 4.5:1, or 3:1 for large text (24px, or 18.66px bold).
+//   2. Keyboard: every control in every app is in the tab order, has an
+//      accessible name and shows a visible focus indicator; nothing is
+//      clickable by mouse only.
+//   3. Text size 115% and 130%: no text is clipped in any app.
+//
+// Prints component selectors, colours and counts only (never the text).
+// Run after `npm run build`:  npm run test:a11y
+// AFTERWORD_A11Y_LEVELS=0,5 limits the corruption levels.
+import { _electron as electron, ElectronApplication, Page } from "@playwright/test";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { PNG } from "pngjs";
+import { initialData, pickData } from "../src/engine/state/store";
+import { captureDir } from "./capture-dirs";
+import { passBoot } from "./boot";
+
+const levels = (process.env.AFTERWORD_A11Y_LEVELS || "0,1,2,3,4,5")
+  .split(",")
+  .map(Number);
+/** Chapter for the sweep: every console tool up to the last is unlocked. */
+const CHAPTER = 5;
+
+async function profileAt(corruption: number, textSize = 100) {
+  const profile = await mkdtemp(join(tmpdir(), "afterword-a11y-"));
+  const state = {
+    ...pickData({ ...initialData(), started: true }),
+    chapter: CHAPTER,
+    corruption,
+  };
+  await mkdir(join(profile, "saves"), { recursive: true });
+  await writeFile(
+    join(profile, "saves", "autosave.json"),
+    JSON.stringify({ state, version: 1, savedAt: "2026-11-06T00:00:00Z" }),
+  );
+  await writeFile(
+    join(profile, "saves", "settings.json"),
+    JSON.stringify({ bootSeen: true, textSize, reduceMotion: true, reduceFlashing: true }),
+  );
+  return profile;
+}
+
+async function launch(profile: string) {
+  const app = await electron.launch({
+    args: ["."],
+    env: { ...process.env, AFTERWORD_TEST_PROFILE: profile } as Record<string, string>,
+  });
+  const page = await app.firstWindow();
+  await page.getByRole("button", { name: "New assignment", exact: true }).waitFor();
+  await page.waitForTimeout(600);
+  return { app, page };
+}
+
+async function toDesktop(page: Page) {
+  await page.getByRole("button", { name: "Continue assignment →", exact: true }).click();
+  await passBoot(page);
+  await page.locator(".taskbar").waitFor();
+  await page.waitForTimeout(1200);
+}
+
+async function closeAll(page: Page) {
+  for (let i = 0; i < 30 && (await page.locator(".os-window").count()); i++) {
+    await page
+      .locator('.os-window.active .window-controls button[title="Close"]')
+      .last()
+      .click()
+      .catch(() => {});
+    await page.waitForTimeout(250);
+  }
+}
+
+/** Every program in the Start menu plus every console tool that opens. */
+async function surfaces(page: Page) {
+  await page.locator(".taskbar .start").click();
+  const programs = await page
+    .locator(".start-menu .start-grid button")
+    .allInnerTexts();
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  const tools = await page
+    .locator(".executor .tools-grid button:not([disabled])")
+    .evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") || ""));
+  return {
+    programs: programs.map((p) => p.trim()).filter(Boolean),
+    tools: tools.filter(Boolean),
+  };
+}
+
+async function openSurface(page: Page, kind: "program" | "tool", name: string) {
+  await closeAll(page);
+  if (kind === "program") {
+    await page.locator(".taskbar .start").click();
+    await page
+      .locator(".start-menu .start-grid")
+      .getByRole("button", { name, exact: true })
+      .click();
+  } else {
+    await page
+      .locator(".executor .tools-grid")
+      .getByRole("button", { name, exact: true })
+      .click();
+  }
+  await page.waitForTimeout(900);
+  return (await page.locator(".os-window.active").count()) > 0;
+}
+
+// ------------------------------------------------------------ contrast
+
+interface TextSample {
+  selector: string;
+  fg: number[];
+  /** Resolved background colours (one per gradient stop), or null when the
+   * background is a picture and must be sampled from pixels. */
+  bg: number[][] | null;
+  rect: { x: number; y: number; w: number; h: number };
+  large: boolean;
+}
+
+/** Runs in the page: every visible text element with its colours. */
+const collectText = `(() => {
+  const parse = (c) => {
+    const m = c.match(/rgba?\\(([^)]+)\\)/);
+    if (!m) return [0, 0, 0, 0];
+    const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+    return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+  };
+  const over = (top, under) => {
+    const a = top[3] + under[3] * (1 - top[3]);
+    if (!a) return [0, 0, 0, 0];
+    return [0, 1, 2].map((i) => (top[i] * top[3] + under[i] * under[3] * (1 - top[3])) / a).concat(a);
+  };
+  const path = (el) => {
+    const parts = [];
+    for (let e = el; e && parts.length < 4 && !e.classList?.contains("stage"); e = e.parentElement) {
+      const cls = [...(e.classList || [])].filter((c) => !/^(active|focused|selected|open)$/.test(c)).slice(0, 2).join(".");
+      parts.unshift(e.tagName.toLowerCase() + (cls ? "." + cls : ""));
+    }
+    const win = el.closest(".os-window");
+    // The app's ID, never its window title (titles can name people).
+    const app = win ? win.getAttribute("data-app") || "window" : "shell";
+    return app + " :: " + parts.join(" > ");
+  };
+  const out = [];
+  const seen = new Set();
+  for (const el of document.querySelectorAll(".stage *")) {
+    if (!(el instanceof HTMLElement)) continue;
+    const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!own) continue;
+    if (el.closest("[aria-hidden='true'], :disabled, [aria-disabled='true'], .drag-shield")) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility !== "visible" || cs.display === "none") continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) continue;
+    // Is it actually on top at its centre (not covered by another window)?
+    const hit = document.elementFromPoint(Math.min(innerWidth - 1, r.left + Math.min(r.width / 2, 8)), r.top + r.height / 2);
+    if (hit && hit !== el && !el.contains(hit) && !hit.contains(el)) continue;
+    // Background layers from the text down to the first opaque one. A CSS
+    // gradient counts as each of its colour stops; a real picture (url or
+    // nothing opaque behind, e.g. the painted wallpaper) is sampled later.
+    let opacity = 1;
+    let layers = [[0, 0, 0, 0]];
+    let image = false;
+    let opaque = false;
+    for (let e = el; e; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      opacity *= Number(s.opacity);
+      if (opaque || image) continue;
+      const bi = s.backgroundImage;
+      const stops = [];
+      if (bi && bi !== "none") {
+        if (/url\\(/.test(bi) || !/gradient/.test(bi)) { image = true; continue; }
+        for (const m of bi.matchAll(/rgba?\\([^)]+\\)/g)) stops.push(parse(m[0]));
+      }
+      const solid = parse(s.backgroundColor);
+      const under = stops.length ? stops.map((c) => over(c, solid)) : [solid];
+      // Everything above sits on each of these colours.
+      layers = layers.flatMap((top) => under.map((u) => over(top, u))).slice(0, 16);
+      if (layers.every((c) => c[3] >= 0.999)) opaque = true;
+    }
+    if (opacity < 0.15) continue;
+    const bgs = image || !opaque ? null : layers;
+    const fg = parse(cs.color);
+    fg[3] *= opacity;
+    const size = parseFloat(cs.fontSize);
+    const bold = Number(cs.fontWeight) >= 700;
+    const key = path(el) + fg.join() + (bgs ? bgs.join(";") : "img");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      selector: path(el),
+      fg,
+      bg: bgs,
+      rect: { x: r.left, y: r.top, w: r.width, h: r.height },
+      large: size >= 24 || (bold && size >= 18.66),
+    });
+  }
+  return out;
+})()`;
+
+const lin = (v: number) => {
+  const c = v / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+const luminance = (c: number[]) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+export const contrast = (a: number[], b: number[]) => {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+const blend = (fg: number[], bg: number[]) =>
+  [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3]));
+
+/**
+ * For text over a picture (the painted wallpaper, images): the background
+ * is read from a ring of pixels just outside the text box (inside it,
+ * antialiased glyph edges would read as background). The 10th-percentile
+ * contrast against those pixels is taken.
+ */
+function sampledRatio(png: PNG, s: TextSample, scale: number) {
+  const ratios: number[] = [];
+  const fg = s.fg;
+  const x0 = Math.floor((s.rect.x - 3) * scale),
+    y0 = Math.floor((s.rect.y - 3) * scale);
+  const x1 = Math.ceil((s.rect.x + s.rect.w + 3) * scale),
+    y1 = Math.ceil((s.rect.y + s.rect.h + 3) * scale);
+  const inner = (x: number, y: number) =>
+    x > x0 + 2 * scale && x < x1 - 2 * scale && y > y0 + 2 * scale && y < y1 - 2 * scale;
+  for (let y = Math.max(0, y0); y < Math.min(png.height, y1); y++)
+    for (let x = Math.max(0, x0); x < Math.min(png.width, x1); x++) {
+      if (inner(x, y)) continue;
+      const i = (y * png.width + x) * 4;
+      const px = [png.data[i], png.data[i + 1], png.data[i + 2]];
+      ratios.push(contrast(blend(fg, px), px));
+    }
+  if (!ratios.length) return null;
+  ratios.sort((a, b) => a - b);
+  return ratios[Math.floor(ratios.length * 0.1)];
+}
+
+interface Failure {
+  level: number;
+  selector: string;
+  ratio: number;
+  needed: number;
+  fg: string;
+  bg: string;
+}
+const hex = (c: number[]) =>
+  "#" + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+
+/** Per corruption level: text pairs checked and the lowest ratio met. */
+const perLevel: Record<number, { pairs: number; lowest: number; lowestLarge: number }> = {};
+
+async function contrastPass(page: Page, level: number, failures: Failure[], counts: { pairs: number }) {
+  const stats = (perLevel[level] ??= { pairs: 0, lowest: Infinity, lowestLarge: Infinity });
+  const samples = (await page.evaluate(collectText)) as TextSample[];
+  const scale = await page.evaluate(() => devicePixelRatio);
+  let png: PNG | null = null;
+  for (const s of samples) {
+    counts.pairs++;
+    const needed = s.large ? 3 : 4.5;
+    let ratio: number | null;
+    let bgHex = "picture";
+    if (s.bg) {
+      // The worst stop of a gradient.
+      let worst = Infinity;
+      for (const bg of s.bg) {
+        const r = contrast(blend(s.fg, bg), bg);
+        if (r < worst) {
+          worst = r;
+          bgHex = hex(bg);
+        }
+      }
+      ratio = worst;
+    } else {
+      png ??= PNG.sync.read(await page.screenshot());
+      ratio = sampledRatio(png, s, scale);
+    }
+    if (ratio !== null) {
+      stats.pairs++;
+      if (s.large) stats.lowestLarge = Math.min(stats.lowestLarge, ratio);
+      else stats.lowest = Math.min(stats.lowest, ratio);
+    }
+    if (ratio !== null && ratio < needed)
+      failures.push({ level, selector: s.selector, ratio: Number(ratio.toFixed(2)), needed, fg: hex(s.fg) + (s.fg[3] < 1 ? `@${s.fg[3].toFixed(2)}` : ""), bg: bgHex });
+  }
+}
+
+// ------------------------------------------------------------ keyboard
+
+const collectControls = `(() => {
+  const win = document.querySelector(".os-window.active");
+  if (!win) return [];
+  const body = win.querySelector(".window-body") || win;
+  const path = (el) => {
+    const parts = [];
+    for (let e = el; e && e !== win && parts.length < 3; e = e.parentElement) {
+      const cls = [...(e.classList || [])].slice(0, 2).join(".");
+      parts.unshift(e.tagName.toLowerCase() + (cls ? "." + cls : "") + (e.getAttribute("role") ? "[role=" + e.getAttribute("role") + "]" : ""));
+    }
+    return parts.join(" > ");
+  };
+  const name = (el) => {
+    const by = el.getAttribute("aria-labelledby");
+    const labelled = by ? by.split(" ").map((id) => document.getElementById(id)?.textContent || "").join(" ") : "";
+    const label = el.id ? document.querySelector('label[for="' + el.id + '"]')?.textContent || "" : "";
+    const wrap = el.closest("label")?.textContent || "";
+    const alt = [...el.querySelectorAll("img[alt]")].map((i) => i.alt).join(" ");
+    return (el.getAttribute("aria-label") || labelled || label || wrap || el.getAttribute("title") || alt || el.textContent || (el.tagName === "INPUT" ? el.getAttribute("placeholder") : "") || "").trim();
+  };
+  const interactive = 'button, a[href], input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="checkbox"], [role="switch"], [role="slider"], [role="link"], [role="treeitem"], [tabindex]:not([tabindex="-1"])';
+  const out = [];
+  for (const el of body.querySelectorAll("*")) {
+    if (!(el instanceof HTMLElement)) continue;
+    const cs = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    if (cs.visibility !== "visible" || r.width < 1 || r.height < 1) continue;
+    if (el.closest("[aria-hidden='true'], :disabled, [inert]")) continue;
+    const isControl = el.matches(interactive);
+    // Clickable by mouse only: a pointer cursor with no control semantics
+    // anywhere above it.
+    const mouseOnly = !isControl && cs.cursor === "pointer" && !el.closest(interactive) && !(el.parentElement && getComputedStyle(el.parentElement).cursor === "pointer");
+    if (!isControl && !mouseOnly) continue;
+    out.push({
+      path: path(el),
+      index: out.length,
+      mouseOnly,
+      tabbable: el.tabIndex >= 0,
+      named: !!name(el),
+    });
+    el.setAttribute("data-a11y-probe", String(out.length - 1));
+  }
+  return out;
+})()`;
+
+const focusStyle = (i: number) => `(() => {
+  const el = document.querySelector('[data-a11y-probe="${i}"]');
+  if (!el) return null;
+  const snap = () => {
+    const s = getComputedStyle(el);
+    return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.borderColor, s.backgroundColor, s.textDecorationLine].join("|");
+  };
+  el.blur();
+  const before = snap();
+  el.focus();
+  const focused = document.activeElement === el;
+  const after = snap();
+  // A focused descendant ring (e.g. a styled wrapper) also counts.
+  const parent = el.parentElement ? getComputedStyle(el.parentElement).outlineStyle : "none";
+  el.blur();
+  return { focused, visible: before !== after || (parent !== "none" && parent !== ""), };
+})()`;
+
+interface KeyboardIssue {
+  app: string;
+  path: string;
+  issue: string;
+}
+
+async function keyboardPass(page: Page, app: string, issues: KeyboardIssue[], totals: { controls: number }) {
+  // Keyboard modality, so :focus-visible styles apply to programmatic focus.
+  await page.keyboard.press("Shift");
+  await page.keyboard.press("Tab");
+  const controls = (await page.evaluate(collectControls)) as {
+    path: string;
+    index: number;
+    mouseOnly: boolean;
+    tabbable: boolean;
+    named: boolean;
+  }[];
+  const seen = new Set<string>();
+  for (const c of controls) {
+    totals.controls++;
+    const key = c.path;
+    const add = (issue: string) => {
+      if (seen.has(key + issue)) return;
+      seen.add(key + issue);
+      issues.push({ app, path: c.path, issue });
+    };
+    if (c.mouseOnly) {
+      add("clickable without keyboard support");
+      continue;
+    }
+    if (!c.tabbable) add("not in the tab order");
+    if (!c.named) add("no accessible name");
+    const f = (await page.evaluate(focusStyle(c.index))) as { focused: boolean; visible: boolean } | null;
+    if (f && !f.focused && c.tabbable) add("cannot take focus");
+    else if (f && !f.visible) add("no visible focus indicator");
+  }
+}
+
+// ------------------------------------------------------------ clipping
+
+const collectClipping = `(() => {
+  const win = document.querySelector(".os-window.active");
+  if (!win) return [];
+  const out = [];
+  for (const el of win.querySelectorAll("*")) {
+    if (!(el instanceof HTMLElement)) continue;
+    const text = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!text) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility !== "visible" || cs.display === "none") continue;
+    if (cs.textOverflow === "ellipsis" || cs.webkitLineClamp !== "none") continue;
+    const clipsX = /hidden|clip/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1;
+    const clipsY = /hidden|clip/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1;
+    // Text that spills past a clipping ancestor.
+    let cut = false;
+    const r = el.getBoundingClientRect();
+    for (let a = el.parentElement; a && a !== win.parentElement; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if (/hidden|clip/.test(s.overflowX + s.overflowY) && !/auto|scroll/.test(s.overflowY)) {
+        const ar = a.getBoundingClientRect();
+        if (r.right > ar.right + 2 || r.bottom > ar.bottom + 2) cut = true;
+        break;
+      }
+      if (/auto|scroll/.test(s.overflowX + s.overflowY)) break;
+    }
+    if (clipsX || clipsY || cut) {
+      const name = (e) => e.tagName.toLowerCase() + ([...e.classList].slice(0, 2).map((c) => "." + c).join(""));
+      out.push((el.parentElement ? name(el.parentElement) + " > " : "") + name(el) + (clipsX ? " [x]" : "") + (clipsY ? " [y]" : "") + (cut ? " [cut]" : ""));
+    }
+  }
+  return [...new Set(out)];
+})()`;
+
+// ------------------------------------------------------------ driver
+
+async function main() {
+  delete process.env.ELECTRON_RUN_AS_NODE;
+  const out = captureDir("build");
+  await mkdir(out, { recursive: true });
+  const failures: Failure[] = [];
+  const counts = { pairs: 0 };
+  const keyboard: KeyboardIssue[] = [];
+  const totals = { controls: 0 };
+  const clipping: Record<string, string[]> = {};
+  let surfaceCount = 0;
+  let app: ElectronApplication | undefined;
+
+  for (const level of levels) {
+    ({ app } = await launch(await profileAt(level)));
+    const page = await app.firstWindow();
+    try {
+      await contrastPass(page, level, failures, counts); // portal
+      await toDesktop(page);
+      await contrastPass(page, level, failures, counts); // empty desktop
+      const { programs, tools } = await surfaces(page);
+      const all = [
+        ...programs.map((n) => ["program", n] as const),
+        ...tools.map((n) => ["tool", n] as const),
+      ];
+      surfaceCount = Math.max(surfaceCount, all.length);
+      for (const [kind, name] of all) {
+        if (!(await openSurface(page, kind, name))) continue;
+        await contrastPass(page, level, failures, counts);
+        if (level === levels[0]) await keyboardPass(page, name, keyboard, totals);
+      }
+      await closeAll(page);
+    } finally {
+      await app.evaluate(({ app }) => app.exit()).catch(() => {});
+    }
+    console.log(`corruption ${level}: ${failures.filter((f) => f.level === level).length} contrast failures`);
+  }
+
+  for (const size of [115, 130]) {
+    ({ app } = await launch(await profileAt(0, size)));
+    const page = await app.firstWindow();
+    try {
+      await toDesktop(page);
+      const { programs, tools } = await surfaces(page);
+      for (const [kind, name] of [
+        ...programs.map((n) => ["program", n] as const),
+        ...tools.map((n) => ["tool", n] as const),
+      ]) {
+        if (!(await openSurface(page, kind, name))) continue;
+        const clipped = (await page.evaluate(collectClipping)) as string[];
+        if (clipped.length) clipping[`${size}% ${name}`] = clipped;
+      }
+    } finally {
+      await app.evaluate(({ app }) => app.exit()).catch(() => {});
+    }
+  }
+
+  // Unique failures (one line per selector and colour pair).
+  const unique = new Map<string, Failure & { levels: number[] }>();
+  for (const f of failures) {
+    const k = `${f.selector}|${f.fg}|${f.bg}`;
+    const u = unique.get(k);
+    if (u) {
+      u.levels.push(f.level);
+      u.ratio = Math.min(u.ratio, f.ratio);
+    } else unique.set(k, { ...f, levels: [f.level] });
+  }
+  for (const u of unique.values())
+    console.log(`CONTRAST ${u.ratio}:1 < ${u.needed}:1  ${u.fg} on ${u.bg}  ${u.selector}  (levels ${[...new Set(u.levels)].join(",")})`);
+  for (const k of keyboard) console.log(`KEYBOARD ${k.app} :: ${k.path} — ${k.issue}`);
+  for (const [k, v] of Object.entries(clipping)) console.log(`CLIPPED ${k}: ${v.join(", ")}`);
+  const summary = {
+    levels,
+    surfaces: surfaceCount,
+    textPairsChecked: counts.pairs,
+    contrastFailures: unique.size,
+    controlsChecked: totals.controls,
+    keyboardIssues: keyboard.length,
+    clippedSurfaces: Object.keys(clipping).length,
+    perLevel: Object.fromEntries(
+      Object.entries(perLevel).map(([k, v]) => [
+        k,
+        { pairs: v.pairs, lowestNormal: Number(v.lowest.toFixed(2)), lowestLarge: Number(v.lowestLarge.toFixed(2)) },
+      ]),
+    ),
+  };
+  console.log(JSON.stringify(summary));
+  await writeFile(
+    join(out, "accessibility-report.json"),
+    JSON.stringify({ summary, contrast: [...unique.values()], keyboard, clipping }, null, 2),
+  );
+  if (unique.size || keyboard.length || Object.keys(clipping).length) {
+    console.log("FAIL accessibility checks");
+    process.exitCode = 1;
+  } else console.log("ALL ACCESSIBILITY CHECKS PASSED");
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

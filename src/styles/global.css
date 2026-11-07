@@ -461,7 +461,7 @@ h3 {
   margin: 20px 0 10px;
 }
 .portal-story h1 span {
-  color: #bd738d;
+  color: #a3506f;
 }
 .portal-story > p {
   font-family: "Caveat";
@@ -2231,7 +2231,7 @@ textarea {
 }
 .sheet th:last-child,
 .sheet td:last-child {
-  color: #a7678a;
+  color: #85405f;
   text-align: center;
 }
 .sheet .last-day {
@@ -2689,7 +2689,7 @@ button.process-row:focus-visible {
 }
 [data-corruption="4"] .active > .titlebar,
 [data-corruption="5"] .active > .titlebar {
-  background: linear-gradient(90deg, #bdabbc, #a495b2);
+  background: linear-gradient(90deg, #bdabbc, #a999b6);
 }
 /* Chromatic aberration on the supervisor's text only (level 4+). */
 [data-corruption="4"] .chat-bubble:not(.outgoing) p,
@@ -4016,10 +4016,14 @@ button.saved-frame:focus-visible {
   padding: 6px 4px;
   translate: none !important;
 }
+/* Long names show two lines and an ellipsis; the full name is the
+   button's tooltip and accessible name. */
 .file-icon span {
   font-size: 10px;
   line-height: 1.25;
-  max-height: 2.6em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
 }
 .file-icon.selected,
