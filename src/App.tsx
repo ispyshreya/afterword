@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import Wallpaper from "./engine/procedural/Wallpaper";
+import { Portrait } from "./engine/procedural/Scene";
 import { PixelSprite } from "./engine/sprites/PixelSprite";
 import {
   notePress,
@@ -357,7 +358,7 @@ export default function App() {
               <small>Afterword · Executor onboarding</small>
             </div>
             <div className="login-tile">
-              <span>WC</span>
+              <span><Portrait name="Wren" size={48} /></span>
               <div>
                 Wren Castellano<small>Password reset by Afterword</small>
               </div>

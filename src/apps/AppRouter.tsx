@@ -61,7 +61,7 @@ const Processes = lazyApp(() => import("./Processes/Processes"));
 const MedDrop = lazyApp(() => import("./MedDrop/MedDrop"));
 import { contentById } from "../content";
 import { appItems, viewOf } from "../content/visibility";
-import Scene from "../engine/procedural/Scene";
+import Scene, { Portrait } from "../engine/procedural/Scene";
 import {
   clickTarget,
   openContext,
@@ -325,7 +325,7 @@ function Route({
         <div className="eyebrow">AFTERWORD · COMPLIMENTARY GRIEF SERVICE</div>
         <h1>Every life leaves a little behind.</h1>
         <div className="case-person">
-          <div className="portrait-large">WC</div>
+          <div className="portrait-large"><Portrait name="Wren" size={96} /></div>
           <div>
             <h2>Wren Castellano</h2>
             <p>
