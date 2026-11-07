@@ -2,8 +2,8 @@
 
 - Scope: run Sessions 8, 9, 10, 11 from audit/FIX_PLAN.md in order. Session 12 is skipped (run separately in Codex).
 - Current session: 11
-- Current step: Session 11 helper running (started after the manager commit recording this step)
-- Last verified commit: fec1bed (Session 10 final)
+- Current step: RUN COMPLETE. Sessions 8-11 passed. Session 12 (independent re-audit) is to be run separately in Codex.
+- Last verified commit: f9582aa (Session 11 final)
 - Continuations used this session: 0 of 2
 - Protected files (never stage, commit, revert or overwrite):
   - audit/screenshots/SPOILERS/routes/hearth-scrubbed.png
@@ -32,3 +32,5 @@
 - Session 11 helper must also run npm run test:audio as part of its checks.
 - Session 10 CI: 82bf1c2 pushed; Tests and Windows builds workflows both success.
 - Session 11: helper started. Continuations used: 0 of 2.
+- Session 11: helper commits b1dcc1c..f9582aa (12 commits, pushed; CI Tests, Windows builds and new UI routes workflow all success on f9582aa). Manager verification of f9582aa with DEFAULT screenshot settings (no env vars): unit 452/452 (was 418), build, audio, shell, windows (drag fps 56.7), environment, a11y, probe, routes E0/A/B/C/D pass with no renderer errors; afterwards git status shows only the six protected files and all six hashes unchanged (step 9 proven). Owner additions confirmed: cursor idle numbers reported before/after (frame p95 at corruption 4 from 115.8 ms to 17.1 ms); audit/session-reports/SUMMARY.md lists paths only and recommends restore; no root SUMMARY.md. Diff scan clean; CHANGELOG and reports free of story terms. Continuations used: 0. PASS.
+- Open owner items: restore-vs-commit decision for the six screenshots (SUMMARY.md recommends restore); Sound Test listening (E11); optional standard-account installer test; optional code signing.
