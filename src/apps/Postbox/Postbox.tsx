@@ -24,11 +24,14 @@ export default function Postbox({
     [selected, setSelected] = useState(initialSelected),
     [attachments, setAttachments] = useState<Record<string, string[]>>({});
   const all = postboxItems(viewOf(g)),
-    items = all.filter(
-      (i) =>
-        (query || i.folder === folder) &&
-        `${i.title} ${i.body}`.toLowerCase().includes(query.toLowerCase()),
-    );
+    // Newest first, like any mail client.
+    items = all
+      .filter(
+        (i) =>
+          (query || i.folder === folder) &&
+          `${i.title} ${i.body}`.toLowerCase().includes(query.toLowerCase()),
+      )
+      .sort((a, b) => b.date.localeCompare(a.date));
   const current = all.find((i) => i.id === selected);
   useSearchReport("Postbox", query);
   return (

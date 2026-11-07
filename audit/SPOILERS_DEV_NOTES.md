@@ -310,3 +310,25 @@ filenames from `mountedDriveFiles(true)`. Mutation-checked: re-gating
   loop re-checks; previously a click could target a button that unmounted
   as the sequence auto-advanced into a button-less step (dawn/title card)
   and then wait the 30 s default — the likely Session 4 D-route timeout.
+
+## Session 8 (correspondence rewrite, AW-016/AW-017)
+- Relay data lives in `src/content/relayThreads.ts` (bursts), mail in
+  `src/content/mailThreads.ts`; builders in messages.ts / emails.ts.
+- Ordinary Devan texts end Dec 8, before the forged 3:04 AM Dec 14 reply, so
+  nothing ordinary contradicts the forged-stalker timeline. The old template
+  thread ran cordial Devan texts to Dec 26.
+- No ordinary Wren activity (texts, mail, browsing) between ~1 AM and 5 AM,
+  so the 3:04/3:11 AM and 2:40 AM laptop events stay anomalous.
+- Existing foreshadowing lines kept near their original dates: Lena "a friend
+  told me something hard" (Sep 15), Tess "stop recording" (Dec 9), Tess
+  lantern-drawing scan (Nov 22), crew backups/originals offline (Dec 9).
+- Story-adjacent mail kept verbatim in meaning: unwanted parcel (Dec 30),
+  Episode 9 logistics (now all Feb 4, last reply 3:58 PM, before the 4:15 PM
+  scheduling), Cloudnest remote-deletion line, press-photo scar line,
+  archive lantern-notebook line.
+- Browser history: only research pages with an obvious reason (town site,
+  2009/2010 articles, forum, union archive, MedDrop after the parcel) are
+  visited; Afterword, Hearth support and the tips page are never in history.
+  Uncached history addresses avoid every gated name (tested).
+- Trip dates used across apps: Tucson Jul 10–14, Maine Aug 15–19 (archive
+  Tue Aug 19, flight home that night), Devan breakup Sep 7 (bench).

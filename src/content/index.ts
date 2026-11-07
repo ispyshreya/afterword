@@ -5,6 +5,7 @@ import {
   specialFiles,
   documents,
   drafts,
+  mailRules,
 } from "./library";
 import { photos } from "./photos";
 import { ContentItem } from "./types";
@@ -21,6 +22,7 @@ export const content: ContentItem[] = [
   ...documents,
   ...homeFiles,
   ...drafts,
+  ...mailRules,
   ...photos,
   ...emails,
   ...messages,

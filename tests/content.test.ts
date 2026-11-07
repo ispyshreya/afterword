@@ -7,10 +7,10 @@ import { notes } from "../src/content/library";
 import { calendar } from "../src/content/calendar";
 import { episodes, voiceMemos } from "../src/content/audio";
 test("the ordinary-life archive meets its collection sizes", () => {
-  expect(emails).toHaveLength(180);
-  expect(messages).toHaveLength(400);
+  expect(emails).toHaveLength(306);
+  expect(messages).toHaveLength(633);
   expect(photos).toHaveLength(140);
-  expect(notes).toHaveLength(25);
+  expect(notes).toHaveLength(40);
   expect(calendar).toHaveLength(120);
   expect(episodes).toHaveLength(8);
   // Ten voice memos in Waveline: the ordinary ones plus the one that is evidence.
@@ -45,18 +45,44 @@ test("recovery meetings remain Tuesday or Thursday at seven", () => {
     expect(e.title).toContain("7 PM");
   }
 });
-test("message speakers alternate correctly in Wren’s personal threads", () => {
-  expect(messages.find((m) => m.id === "message_Tess_0")!.body).toMatch(
-    /^TESS:/,
-  );
-  expect(messages.find((m) => m.id === "message_Tess_1")!.body).toMatch(
-    /^WREN:/,
-  );
-  expect(messages.find((m) => m.id === "message_Tess_66")!.body).toMatch(
-    /^WREN:/,
-  );
-  expect(messages.find((m) => m.id === "message_Mom_0")!.body).toMatch(/^MOM:/);
-  expect(messages.find((m) => m.id === "message_Devan_1")!.body).toMatch(
-    /^WREN:/,
-  );
+test("every text in Wren’s personal threads names a speaker from that thread", () => {
+  const speakers: Record<string, string[]> = {
+    Tess: ["TESS"],
+    Devan: ["DEVAN"],
+    Mom: ["MOM"],
+    "Dr. Lena Okafor": ["LENA"],
+    Sam: ["SAM"],
+    "low tide crew": ["TESS", "JULES"],
+  };
+  for (const m of messages.filter((m) => m.folder !== "unknown number")) {
+    const who = m.body.split(":")[0];
+    expect(["WREN", ...speakers[m.folder]], m.id).toContain(who);
+  }
+  for (const thread of Object.keys(speakers)) {
+    const bodies = messages.filter((m) => m.folder === thread);
+    expect(
+      bodies.some((m) => m.body.startsWith("WREN:")),
+      thread,
+    ).toBe(true);
+    expect(
+      bodies.some((m) => !m.body.startsWith("WREN:")),
+      thread,
+    ).toBe(true);
+  }
+});
+test("threads read in order and mail stays in its folders", () => {
+  const sorted = (xs: string[]) => [...xs].sort();
+  for (const thread of new Set(messages.map((m) => m.folder))) {
+    const dates = messages
+      .filter((m) => m.folder === thread)
+      .map((m) => m.date);
+    expect(dates, thread).toEqual(sorted(dates));
+  }
+  for (const mail of emails) {
+    const fromWren = mail.body.startsWith("From: Wren Castellano");
+    expect(mail.folder === "Sent", mail.id).toBe(fromWren);
+    expect(["Inbox", "Sent", "Archive", "Junk"]).toContain(mail.folder);
+  }
+  // Spam reaches Junk; Wren never replies from it.
+  expect(emails.filter((m) => m.folder === "Junk").length).toBeGreaterThan(5);
 });

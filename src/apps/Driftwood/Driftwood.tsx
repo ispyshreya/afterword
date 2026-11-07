@@ -33,7 +33,12 @@ export default function Driftwood({
     filtered = pages.filter((i) =>
       `${i.title} ${i.body}`.toLowerCase().includes(query.toLowerCase()),
     ),
-    current = pages.find((i) => i.id === selected);
+    current = pages.find((i) => i.id === selected),
+    // History, newest first. A visit to a page the player can't see yet is
+    // left out; visits with no cached copy open the offline page.
+    visits = browserHistory
+      .filter((v) => !v.contentId || pages.some((p) => p.id === v.contentId))
+      .reverse();
   useSearchReport("Driftwood", query);
   /** Show a page (or the offline page) and remember it for Back/Forward. */
   function show(id: string, address: string) {
@@ -125,16 +130,17 @@ export default function Driftwood({
           ))}
           {mode === "History" && (
             <details className="history-visits">
-              <summary>150 cached visits · Jun 2025–Feb 2026</summary>
-              {browserHistory
-                .filter(
-                  (v) =>
-                    pages.some((p) => p.id === v.contentId) &&
-                    v.url.toLowerCase().includes(query.toLowerCase()),
+              <summary>{visits.length} visits · Jun 2025–Feb 2026</summary>
+              {visits
+                .filter((v) =>
+                  v.url.toLowerCase().includes(query.toLowerCase()),
                 )
                 .map((v) => (
-                  <button key={v.id} onClick={() => show(v.contentId, v.url)}>
-                    {v.date.slice(0, 10)} · {v.url}
+                  <button
+                    key={v.id}
+                    onClick={() => show(v.contentId ?? "offline", v.url)}
+                  >
+                    {v.date.slice(0, 16).replace("T", " ")} · {v.url}
                   </button>
                 ))}
             </details>

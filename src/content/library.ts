@@ -132,6 +132,97 @@ export const notes: ContentItem[] = notesData.map(([title, body], i) =>
     noteSchedule[i]?.chapter ?? (i >= 16 ? 3 : 0),
   ),
 );
+// More of Wren's ordinary notes, each with the day she wrote it.
+const moreNotes: [title: string, date: string, body: string][] = [
+  [
+    "Tucson packing",
+    "2025-07-08",
+    "Sunscreen (Mom will have sunscreen, bring sunscreen anyway, it's a ritual).\nThe hat. Not the cute hat. The hat that works.\nSandals for the pool at Mom's complex that nobody swims in.\nRecorder? NO. It's a visit, not a field trip.\nBooks: one I'll read, one I'll carry around to feel intelligent.\n\nThings to do there: let Mom drive. Eat the potatoes. Sit on the patio at 9 PM when it's finally only 95 degrees. Meet Pam and the lemon tree. Be polite to the lemon tree.\n\nThings NOT to do there: answer work email at the kitchen table. Explain the season to Pam. Fall asleep on the couch at 4 PM and wake up confused about what year it is.\n\n(I will do the last one.)",
+  ],
+  [
+    "Moon Rabbit songs (aspirational)",
+    "2025-07-17",
+    "Songs I will sing one day when I am brave:\n- the long one with the key change that Sam says \"belongs to the professionals\"\n- the duet, if Tess will do it (she won't)\n- anything by a woman with a guitar and a grudge\n\nSongs I actually sing:\n- the one with the spoken bit, because the spoken bit is all acting and I can act\n- the cowboy one, badly, with my whole heart\n\nRules for me: pick a song with a short intro. Long intros are where courage goes to die. Drink the water. Clap for the man who sings the same ballad every single Thursday, because he means it every single time and that's the whole point of karaoke.",
+  ],
+  [
+    "Breakup, kindly",
+    "2025-09-08",
+    "Things that are true at the same time:\nHe's a good person. I'm a good person. We were good at Sundays and bad at Tuesdays.\nI got narrow. He noticed before I did. That's not his fault and it's not entirely mine either.\nIt was a good bench.\n\nThings I'm going to do this week: go to both meetings. Eat breakfast. Not make this into a project. (Lena's words, but she's right.)\n\nThings I'm not going to do: re-read old messages at midnight. Listen to the sad playlist. Okay, listen to the sad playlist once.\n\nThe blue mug with the chip is coming home. That's something.",
+  ],
+  [
+    "Words I say too much on mic",
+    "2025-10-10",
+    'According to a listener with a spreadsheet (bless him):\n- okay (52 in episode 3, a personal best)\n- anyway\n- "which is wild"\n- "I want to be careful here" (fine, but not four times)\n- "so" at the start of every sentence, like I\'m about to tell a joke\n\nReplacements: silence. Silence is free and nobody can count it.\n\nTess says the okays are how listeners know I\'m thinking. Jules says he\'s started hearing them in his sleep. Both of these are reasons to keep two or three and lose the rest.',
+  ],
+  [
+    "Panel notes: Small Shows, Big Archives",
+    "2025-10-10",
+    "Ten minutes, max. They'll ask about process. Don't say \"vibes.\"\n\n1. Libraries first. The librarian knows where everything is and has been waiting for you to ask.\n2. Ordinary details are evidence. Who sold the boots. What the band played. What people ate.\n3. Keep the originals. Label the copies. Never trust a file called final.\n4. Ask people what name they want used. Ask them again before you publish.\n5. You are not the main character in anyone else's story. You're the person holding the recorder.\n\nIf someone asks about money: we have none and it's fine. If someone asks about the green microphone: change the subject.",
+  ],
+  [
+    "Gratitude: autumn",
+    "2025-10-26",
+    "Leaves on the bus floor that people brought in on their shoes. Apples from the market that were actually crisp. A cat in Ingrid's photo sitting on a speaker like a little producer.\n\nThe new person at Thursday's meeting stayed for the whole hour and took a second biscuit, which is how you know.\n\nSam reading on the other end of the couch and not needing anything from me.\n\nMom learning the word \"podcast\" and using it in sentences that don't need it.\n\nAnd, fine: the radiator coming on for the first time and clanking like it's apologizing. I forgive you, radiator.",
+  ],
+  [
+    "Mailbag episode ideas",
+    "2025-10-30",
+    "Questions people have actually sent us:\n- What's your favorite sandwich? (reuben, obviously)\n- Is the green microphone real? (yes)\n- How do you find people to interview? (libraries, letters, waiting)\n- Does Tess exist? (she does, she's watching me type this)\n- How do you stay calm doing this? (I don't, I make soup)\n- Can you do an episode about my neighbor's lemon tree? (that was my mom)\n\nFormat: twenty minutes, both of us, no music under it. Record it on a Sunday when nobody is allowed to work, which is technically breaking my own rule, which is the joke.",
+  ],
+  [
+    "Things Sam has baked, ranked",
+    "2025-11-09",
+    "1. Yesterday's loaf. Technically a loaf. Soft in the middle. A triumph.\n2. The banana muffins that were mostly banana. Wet, but kind.\n3. Cornbread that he called \"rustic\" because the bottom was black.\n4. The first loaf, which I refer to as the geological sample. Dense enough to have its own weather.\n5. The cookies he baked at midnight with salt instead of sugar. (Like Devan's new guy. Is this a curse? Is everyone in my life doing this?)\n\nHonorable mention: the cat cake he hasn't made yet but has threatened to make for January.\n\nNote: never tell him the ranking. Just say \"oh, this is a good one\" every time. It's always a good one in the way that matters.",
+  ],
+  [
+    "Green microphone: a defense",
+    "2025-11-12",
+    "Exhibit A: it was hand-painted by someone who loved it.\nExhibit B: it has survived three apartments, two falls and one attempted return.\nExhibit C: it sounds green. I know that isn't a measurement. Jules agrees it has \"a little hum around 120 Hz,\" which is basically the sound of green.\n\nCounterarguments from Tess: it's an old dynamic mic and it's not as good as the other one. True. Irrelevant.\n\nRuling: the green microphone stays. It may not be used for anything important. It may be used for voice memos, karaoke rehearsals and saying hello to the room before we start.",
+  ],
+  [
+    "JOUR 340 talk",
+    "2025-11-19",
+    "Room 214. Bring HDMI adapter. Projector is hostile.\n\nOpening: the porch. Start with Mrs. Vale sitting outside, then go backward.\n\nThree things:\n- Ask what name people want used.\n- Let silence be silence. Count to ten in your head before you say anything.\n- Nobody owes the microphone their worst day.\n\nOne practical thing they'll actually remember: label your files with the date first. Show them my old folder as a cautionary tale (FINAL_final_actuallyfinal.wav).\n\nIf they ask how to get started: borrow a recorder from the library. Interview your grandmother about her first job. That's a real episode.",
+  ],
+  [
+    "Thanksgiving: assignments",
+    "2025-11-20",
+    "Tess: pie (lidded, apparently).\nSam: \"a bread situation.\"\nMe: potatoes, Mom's recipe, with a fork, NOT the mixer.\nAlso me: roasted carrots, so there's something orange that isn't the pie.\nThe fancy ginger drinks. Two bottles. Put them in the fridge the night before.\n\nVideo call with Mom at 4. Clean the bit of kitchen the camera can see. Move the dish rack. Pam will be there, so have one interesting thing to say that isn't about work. (The terrier? The terrier is good material.)\n\nRemember to say one true thing out loud at dinner. Not a speech. Just one.",
+  ],
+  [
+    "Books for after the season",
+    "2025-11-15",
+    "The Peregrine (bought it, haven't opened it, it looks at me).\nA Field Guide to Getting Lost (Tess recommended, said it's \"about you, sort of\").\nSomething with a murder in it that I don't have to solve. A cozy one. A vicar. A village.\nA cookbook I'll read like a novel and never cook from.\nThe Sea Around Us, again, for the third time, because some books are a place you go back to.\n\nRule: no reading anything for work in bed. Bed books are for joy only.",
+  ],
+  [
+    "Christmas list (for other people)",
+    "2025-12-06",
+    "Mom: a nice photo of Professor, framed, the router one. And the good hand cream.\nTess: NOT a mug. She has my mug. A real scarf of her own so she stops wearing the one Mom sent until it's see-through.\nSam: an apron that says something better than KISS THE BAKER. Maybe just BAKER. Let him have it.\nJules: a label maker (done, for his birthday, Tess's idea).\nMarjorie: something for the dog.\nLena: a card. A real one. Write it properly.\n\nBudget: modest. Feelings: enormous. Wrapping paper: buy tape. There is never tape.",
+  ],
+  [
+    "Window draft, a war diary",
+    "2025-12-11",
+    "Day 1: Noticed the curtain moving. Assumed ghost. Was draft.\nDay 3: Sam brought weather strip. We applied it with great confidence and no instructions.\nDay 4: Curtain still dancing, slightly less. Progress.\nDay 6: Put a rolled towel on the sill. The towel is now a permanent part of the apartment. I've named it.\nDay 8: Electric company emailed me about drafts. I felt personally attacked.\n\nConclusion: I live with the draft now. It's a roommate. It doesn't pay rent but it keeps the coffee cool.",
+  ],
+  [
+    "Sunday reset",
+    "2026-01-11",
+    "Laundry. Change the sheets. Water the plant (it doesn't need it but it likes the attention).\nMeal plan: soup Monday, eggs Tuesday before the meeting, Wednesday is leftovers, Thursday eat BEFORE the meeting, Friday is a mystery.\nCall Mom. Ask about Pam's terrier and how it feels about the lemons.\nAnswer three listener emails. Only three. Pick the kind ones.\nTake a walk without headphones. Notice one thing.\n\nThing I noticed: a kid on the bus explaining to his dad that rain is \"just clouds being sad on purpose.\" Write that down. Done.",
+  ],
+];
+notes.push(
+  ...moreNotes.map(([title, date, body], i) =>
+    item(
+      "note_" + (notesData.length + i),
+      title,
+      "Notes",
+      body,
+      "Wren’s notes",
+      date,
+      0,
+    ),
+  ),
+);
 export const browserPages: ContentItem[] = [
   item(
     "web_lowtide",
@@ -282,6 +373,70 @@ export const browserPages: ContentItem[] = [
     "Driftwood",
     "YOUR HOLDS\n\nOral History and the Public Record — ready for pickup.\nThe Sea Around Us — due in seven days.\nA Beginner’s Guide to Balcony Gardening — returned.\n\nAccount note: library materials cannot be renewed indefinitely, even if the book has “become part of the room.”",
     "History",
+  ),
+  item(
+    "web_audioforum",
+    "audioforum.net/t/fridge-hum-help",
+    "Driftwood",
+    "AUDIOFORUM · Recording & Production\nThread: fridge hum in every take, help??\n\nlowtide_w: My fridge is in every recording. I've moved the mic, the chair, and my entire sense of self. Any tips?\nhumhunter: 60 Hz plus harmonics. Turn the fridge off while recording.\nlowtide_w: And then what, eat the milk?\nhumhunter: Put your car keys in the fridge. You can't leave without turning it back on.\nlowtide_w: This is the most useful thing anyone has ever told me.\ngrumpy_engineer: Or buy a better room.\nlowtide_w: I live in Portland. The rooms are spoken for.",
+    "History",
+    "2025-06-12",
+  ),
+  item(
+    "web_chair",
+    "pdxlistings.com/vintage-green-armchair",
+    "Driftwood",
+    'PDX LISTINGS · Furniture\nVintage armchair, green velvet, 1970s. Solid frame. Some fading on left arm. Smoke-free, pet-free home. Very comfortable for reading or "listening to records." Heavy, bring a friend.\n\n$60 or best offer. Cash only. Pickup in Sellwood.\n\nAlso available: brass floor lamp, works, shade has character.\n\nStatus: SOLD',
+    "History",
+    "2025-09-17",
+  ),
+  item(
+    "web_panel",
+    "nwaudiogathering.org/schedule",
+    "Driftwood",
+    "NORTHWEST AUDIO GATHERING · Saturday schedule\n\n10:00 Keynote: Radio That Listens Back (Main Hall)\n11:30 Workshop: Field Recording in the Rain\n1:00 Lunch (sandwiches)\n2:15 Panel: Small Shows, Big Archives. Independent research podcasting with Wren Castellano (Low Tide), produced with Tess Albright; Dee Aranda (Paper Route); and Kofi Mensah (The Long Way Home). Room C.\n3:30 Listening session: student work\n5:00 Closing remarks and raffle (prize: a really nice cable)",
+    "History",
+    "2025-09-29",
+  ),
+  item(
+    "web_bread",
+    "seriouslybread.com/no-knead-loaf",
+    "Driftwood",
+    "THE NO-KNEAD LOAF (for people who are scared of bread)\n\n3 cups flour, 1½ tsp salt, ¼ tsp yeast, 1½ cups warm water. Stir. Cover. Leave it alone for 18 hours. That's it. That's the secret: leaving it alone.\n\nShape gently. Bake in a hot covered pot at 450°F for 30 minutes, then uncovered for 15.\n\nComments (212)\nsam_bakes_badly: what if you leave it for 30 hours\nseriouslybread: please don't\nwren.c: sending this to my neighbor, who needs it, with love",
+    "History",
+    "2025-11-08",
+  ),
+  item(
+    "web_guesthouse",
+    "northcoastguesthouse.com/rooms",
+    "Driftwood",
+    "NORTH COAST GUESTHOUSE\nThree rooms, one garden, five minutes to the sea wall.\n\nThe Garden Room: ground floor, step-free, quiet. Queen bed and a window seat.\nThe Harbor Room: ground floor, twin beds, view of the street and a slice of sea.\nThe Attic: up two flights, for the brave and the young at heart.\n\nBreakfast is served at the big table at eight. We are happy to recommend a bench out of the wind.\nNo deposit until you confirm. Spring weekdays are usually available.",
+    "Bookmarks",
+    "2026-01-25",
+  ),
+  item(
+    "web_catrescue",
+    "pdxcatrescue.org/adopt",
+    "Driftwood",
+    "PDX CAT RESCUE · Meet our adults\n\nBiscuit (9): gray tabby, white chest. Prefers quiet homes and warm electronics. Will supervise your work.\nMarigold (4): orange, opinions about breakfast.\nOld Tom (12): has seen everything and is unimpressed by all of it. Loves laps.\n\nAdopting an older cat is a gift for both of you. Visiting hours Saturday and Sunday, 11–3. You don't have to decide today.",
+    "History",
+    "2026-01-21",
+  ),
+  item(
+    "web_motel",
+    "gullpointmotorinn.com",
+    "Driftwood",
+    "GULL POINT MOTOR INN · Route 1\nTwelve clean rooms. Free coffee from 6 AM. Ice machine (works). Cable TV (some channels).\n\nLate arrivals: your key will be in an envelope taped to the office door.\nPets welcome. Please meet our office dog, Admiral, who is very old and very friendly and will not get up.\n\nNearby: lobster pound, hardware store, two churches, a beach that is mostly rocks.",
+    "History",
+    "2025-07-27",
+  ),
+  item(
+    "web_transit",
+    "trimet.org/alerts",
+    "Driftwood",
+    "TRIMET SERVICE ALERTS\n\nLine 15: detour on Burnside due to construction. Use temporary stop at 11th Ave.\nLine 77: delays of up to 10 minutes during evening rush.\nMAX Green Line: trains every 15 minutes this weekend.\n\nRiding during the holidays? Plan ahead and allow extra time. Hop cards can be reloaded online or at any participating store.",
+    "History",
+    "2025-12-02",
   ),
 ];
 export const specialFiles: ContentItem[] = [
@@ -475,5 +630,65 @@ export const drafts: ContentItem[] = [
     "To: Thursday group\nSubject: coffee rota\n\nHi all, quick one. I'm happy to take coffee duty for February since I keep \"forgetting\" and drinking everyone else's. I'll bring the good decaf and the bad biscuits, as is tradition.\n\nIf anyone wants to swap a week, reply here and not in the group chat, which has become 90% photos of Marjorie's dog. (No complaints about the dog.)",
     "Drafts",
     "2026-01-29T19:52:00",
+  ),
+  item(
+    "draft_airline",
+    "Bag (a love story)",
+    "Postbox",
+    "To: Cascade Air Baggage Services\nSubject: Bag (a love story)\n\nHello,\n\nOn my flight home from Bangor on August 19 my bag went to a different city without me. It came back three days later smelling faintly of someone else's cologne, which I'm choosing to believe was the airport and not a personal journey.\n\nI'm not asking for much. Maybe a voucher. Maybe an apology. Maybe just the name of the city, so I know where it",
+    "Drafts",
+    "2025-08-24T11:37:00",
+  ),
+  item(
+    "draft_grandson",
+    "files, smaller",
+    "Postbox",
+    "To: Theo Vale\nSubject: files, smaller\n\nHi Theo,\n\nYour grandmother says the episode files still won't open on your phone, and I believe her, because she described the error message to me word for word, including the punctuation.\n\nI've made a version for phones (attached) and one for the computer at the library. If neither works, tell me what phone you've got and I'll stop guessing.\n\nAlso she says you fixed her porch light. She is very",
+    "Drafts",
+    "2025-06-13T16:02:00",
+  ),
+  item(
+    "draft_panel_bio",
+    "bio (too long, again)",
+    "Postbox",
+    "To: Priscilla Mendez\nSubject: bio (too long, again)\n\nWren Castellano is a reporter in Portland, Oregon, and the host of Low Tide, an independent podcast about what happens after the news crews leave. She has spent an embarrassing amount of her life in library basements. She owns one green microphone, which she will not discuss. She makes her producer, Tess Albright, read everything first, which is why",
+    "Drafts",
+    "2025-09-29T21:40:00",
+  ),
+  item(
+    "draft_pam",
+    "re: lemon tree episode",
+    "Postbox",
+    "To: Mom\nSubject: re: lemon tree episode\n\nMom, please print this and give it to Pam.\n\nDear Pam,\nThank you for your pitch. The Low Tide team has reviewed \"Episode: My Lemon Tree\" with great interest. While the story has drama (fourteen lemons), conflict (the branches on Mom's side), and a strong central character (the tree), we feel it isn't quite",
+    "Drafts",
+    "2025-11-13T20:26:00",
+  ),
+];
+
+// Ordinary mail rules, so the Rules page looks like anyone's settings.
+export const mailRules: ContentItem[] = [
+  item(
+    "rule_hosting",
+    "Mail rule · Hosting notices",
+    "Postbox",
+    "Rule: Move messages from Low Tide Hosting to Archive after reading\nEnabled: Yes\nCreated Jun 19, 2025 · 10:09 AM\nCreated from WREN-MBP.\nNotify on matching mail.",
+    "Rules",
+    "2025-06-19T10:09:00",
+  ),
+  item(
+    "rule_tess",
+    "Mail rule · Flag Tess",
+    "Postbox",
+    "Rule: Flag messages from Tess Albright\nEnabled: Yes\nCreated Jul 23, 2025 · 11:05 AM\nCreated from WREN-MBP.\nNotify on matching mail. Sound: Chime.",
+    "Rules",
+    "2025-07-23T11:05:00",
+  ),
+  item(
+    "rule_newsletters",
+    "Mail rule · Newsletters",
+    "Postbox",
+    'Rule: Mark messages from Roost Coffee and The Room Tone as read\nEnabled: No\nCreated Aug 7, 2025 · 2:41 PM\nCreated from WREN-MBP.\nDisabled Aug 9, 2025: "turns out I do read them"',
+    "Rules",
+    "2025-08-07T14:41:00",
   ),
 ];

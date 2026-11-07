@@ -19,6 +19,12 @@ import { seededRandom } from "../src/engine/procedural/random";
 import { sizeOf } from "../src/content/filesystem";
 import { weekday } from "../src/content/dates";
 import { paintScene } from "../src/engine/procedural/Scene";
+import { emails } from "../src/content/emails";
+import { messages } from "../src/content/messages";
+import { mailThreads } from "../src/content/mailThreads";
+import { relayThreads } from "../src/content/relayThreads";
+import { notes } from "../src/content/library";
+import { browserHistory } from "../src/content/browser";
 
 const digest = (v: unknown) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
@@ -288,5 +294,146 @@ describe("procedural determinism", () => {
     };
     expect(new Set(PHOTO_SCENES.map(draw)).size).toBe(PHOTO_SCENES.length);
     for (const scene of PHOTO_SCENES) expect(draw(scene)).toBe(draw(scene));
+  });
+});
+
+describe("correspondence and browsing variety (AW-016, AW-017)", () => {
+  const ordinaryIn = (app: string) =>
+    content.filter((c) => c.app === app && !c.evidenceId);
+  const minuteOf = (date: string) => /T\d\d:(\d\d)/.exec(date)?.[1];
+  const words = (s: string) =>
+    (s.match(/[A-Za-z0-9’'][A-Za-z0-9’'.-]*/g) || []).length;
+
+  test("no text message or email body appears more than once", () => {
+    for (const app of ["Relay", "Postbox"]) {
+      const seen = new Map<string, number>();
+      for (const item of content.filter((c) => c.app === app)) {
+        const key = normalize(item.body);
+        seen.set(key, (seen.get(key) || 0) + 1);
+      }
+      const repeated = [...seen].filter(([, n]) => n > 1);
+      expect(repeated.length, app).toBe(0);
+    }
+  });
+  test("every ordinary message and email carries its own time of day", () => {
+    const dated = [...ordinaryIn("Relay"), ...emails];
+    expect(dated.every((c) => minuteOf(c.date) !== undefined)).toBe(true);
+    const counts = new Map<string, number>();
+    for (const c of dated)
+      counts.set(minuteOf(c.date)!, (counts.get(minuteOf(c.date)!) || 0) + 1);
+    // Not dominated by any single minute value, and spread across the hour.
+    expect(Math.max(...counts.values()) / dated.length).toBeLessThan(0.06);
+    expect(counts.size).toBeGreaterThanOrEqual(55);
+    const hours = new Set(dated.map((c) => c.date.slice(11, 13)));
+    expect(hours.size).toBeGreaterThanOrEqual(18);
+    // Replies are not spaced on a fixed clock: no single gap between
+    // consecutive texts accounts for a large share of a thread.
+    for (const thread of Object.keys(relayThreads)) {
+      const gaps = new Map<number, number>();
+      const times = messages
+        .filter((m) => m.folder === thread)
+        .map((m) => Date.parse(m.date + "Z"));
+      for (let i = 1; i < times.length; i++)
+        gaps.set(
+          times[i] - times[i - 1],
+          (gaps.get(times[i] - times[i - 1]) || 0) + 1,
+        );
+      expect(gaps.size, thread).toBeGreaterThanOrEqual(
+        Math.min(10, times.length - 1),
+      );
+      expect(
+        Math.max(...gaps.values()) / Math.max(1, times.length - 1),
+        thread,
+      ).toBeLessThan(0.35);
+    }
+  });
+  test("mail threads vary in length, sender and folder", () => {
+    const lengths = mailThreads.map((t) => t.mail.length);
+    expect(Math.min(...lengths)).toBe(1);
+    expect(Math.max(...lengths)).toBeGreaterThanOrEqual(10);
+    expect(Math.max(...lengths)).toBeLessThanOrEqual(12);
+    expect(new Set(lengths).size).toBeGreaterThanOrEqual(8);
+    expect(new Set(mailThreads.map((t) => t.with)).size).toBeGreaterThanOrEqual(
+      45,
+    );
+    const postbox = ordinaryIn("Postbox");
+    for (const folder of [
+      "Inbox",
+      "Sent",
+      "Drafts",
+      "Junk",
+      "Archive",
+      "Rules",
+    ])
+      expect(
+        postbox.filter((m) => m.folder === folder).length,
+        folder,
+      ).toBeGreaterThanOrEqual(3);
+    // Wren writes like herself: contractions in nearly every reply.
+    const replies = mailThreads.flatMap((t) =>
+      t.mail.filter(([, who]) => who === "W").map(([, , body]) => body),
+    );
+    const casual = replies.filter((b) =>
+      /\b\w+['’](s|t|re|ll|ve|m|d)\b/i.test(b),
+    );
+    expect(casual.length / replies.length).toBeGreaterThan(0.7);
+  });
+  test("notes and browsing history are distinct and plentiful", () => {
+    expect(notes.length).toBeGreaterThanOrEqual(35);
+    expect(new Set(notes.map((n) => normalize(n.title))).size).toBe(
+      notes.length,
+    );
+    expect(browserHistory.length).toBeGreaterThanOrEqual(150);
+    expect(new Set(browserHistory.map((v) => v.url)).size).toBe(
+      browserHistory.length,
+    );
+    expect(new Set(browserHistory.map((v) => v.date)).size).toBe(
+      browserHistory.length,
+    );
+    const pages = new Set(content.map((c) => c.id));
+    for (const visit of browserHistory) {
+      expect(visit.date.slice(0, 10) <= "2026-02-06", visit.id).toBe(true);
+      if (visit.contentId) expect(pages.has(visit.contentId)).toBe(true);
+      // An address with no cached page can never be gated, so it must not
+      // name anyone the player has not met.
+      else
+        for (const key of [
+          "owen",
+          "callie",
+          "reyes",
+          "voss",
+          "kessler",
+          "dunleavy",
+          "priya",
+        ] as const)
+          for (const part of canon.names[key].toLowerCase().split(" "))
+            if (!["marcus", "eli"].includes(part))
+              expect(visit.url.toLowerCase(), visit.id).not.toContain(part);
+    }
+  });
+  test("readable ordinary-life text is roughly double the original archive", () => {
+    const unique = (app: string) => {
+      const seen = new Set<string>();
+      let total = 0;
+      for (const c of ordinaryIn(app))
+        for (const line of c.body.split("\n")) {
+          const key = line.trim();
+          if (key && !seen.has(key)) {
+            seen.add(key);
+            total += words(key);
+          }
+        }
+      return total;
+    };
+    const relay = unique("Relay"),
+      postbox = unique("Postbox"),
+      notesWords = unique("Notes"),
+      web = unique("Driftwood");
+    expect(relay).toBeGreaterThan(6000);
+    expect(postbox).toBeGreaterThan(10000);
+    expect(notesWords).toBeGreaterThan(2700);
+    expect(web).toBeGreaterThan(1600);
+    // The pre-rewrite archive held about 10,700 distinct words in these apps.
+    expect(relay + postbox + notesWords + web).toBeGreaterThan(20000);
   });
 });

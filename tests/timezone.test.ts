@@ -101,7 +101,7 @@ describe(`dates are zone-independent (running in ${zone})`, () => {
     expect(
       hearthLog.every((i) => /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(i.date)),
     ).toBe(true);
-    expect(browserHistory[0].date).toBe("2025-06-02T12:00:00");
+    expect(browserHistory[0].date).toBe("2025-06-02T08:14:00");
   });
 
   test("in-game clock starts at the canonical moment", () => {
