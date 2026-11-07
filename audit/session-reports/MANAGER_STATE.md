@@ -2,9 +2,9 @@
 
 - Scope: run Sessions 8, 9, 10, 11 from audit/FIX_PLAN.md in order. Session 12 is skipped (run separately in Codex).
 - Current session: 9
-- Current step: Session 8 passed; pushing and checking CI, then starting Session 9 helper
-- Last verified commit: 2daf242 (Session 8 final)
-- Continuations used this session: 0 of 2
+- Current step: Session 9 passed; pushing and checking CI, then starting Session 10 helper
+- Last verified commit: 54f6407 (Session 9 final)
+- Continuations used this session: 0 of 2 (the restart-recovery helper does not count; owner ruling: the restart was a Windows Update reboot, not a helper failure)
 - Protected files (never stage, commit, revert or overwrite):
   - audit/screenshots/SPOILERS/routes/hearth-scrubbed.png
   - audit/screenshots/SPOILERS/routes/pulse-grey.png
@@ -18,3 +18,6 @@
 ## Log
 - Setup: plan saved to audit/FIX_PLAN.md; state confirmed (master, HEAD e5b0ae0 = origin/master, reports for sessions 4-7 present, none report unfinished work).
 - Session 8: helper commit 78497ab passed all automated checks; manager content review found story-adjacent lines in ordinary content; continuation 1 (1105ca3, 2daf242) rewrote them and added a reserved-vocabulary test. Final verification of 2daf242: unit 353/353, build, shell, windows, environment, routes E0/A/B/C/D pass; protected files unchanged; scan clean. PASS.
+- Session 8 CI: a08a9c0 pushed; Tests and Windows builds workflows both success.
+- Session 9: PC restarted mid-helper. No commits after a08a9c0; 33 tracked source/script/test files modified and 10 new files uncommitted. A restart-recovery helper started to check that work and finish or reset it. Owner ruled the reboot (Windows Update) does not count toward the continuation limit; up to 2 continuations remain if checks fail.
+- Session 9: restart-recovery helper found the leftover work sound and finished it (767b2c0 boot, 7a79eb9 set pieces/VFX/frame budget, 54f6407 report). Manager verification of 54f6407: unit 386/386 (was 353), build, shell, windows (drag fps with 8 windows 58.1), environment, routes E0/A/B/C/D pass with no renderer errors; protected files unchanged and never staged; diff scan clean; read-through of clock-tick and window memoization changes found no stale-display risk. Continuations used: 0. PASS. Noted for later: drip cursor idle cost at corruption 4+.
