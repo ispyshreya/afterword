@@ -384,6 +384,22 @@ Task: roadmap Phase 4 items 4.1 to 4.6, plus release packaging polish.
 7. Add an in-game Credits/About screen and a local-only crash log
    (userData/logs, rotated, no network) with a "copy log" button in Settings.
 8. Write a spoiler-free CHANGELOG.md for 1.0.0.
+9. Make every script that captures screenshots (the route scripts, the audit
+   probe, the shell and window checks, layout and portable checks, set-piece
+   recording) write to a git-ignored scratch folder by default, so no check
+   run can ever overwrite tracked files. Writing into audit/screenshots/ must
+   need an explicit opt-in (an environment variable or flag). Add the scratch
+   folder to .gitignore. Then write SUMMARY.md at the project root
+   recommending what to do with these six protected screenshots: restore
+   them to their committed versions, or commit the current working copies.
+   Give the reason. List paths only, never describe their contents:
+   audit/screenshots/SPOILERS/routes/hearth-scrubbed.png,
+   audit/screenshots/SPOILERS/routes/pulse-grey.png,
+   audit/screenshots/SPOILERS/routes/pulse-replaying.png,
+   audit/screenshots/SPOILERS/routes/spectrogram-playtest.png,
+   audit/screenshots/desktop-ch0-1280x720.png,
+   audit/screenshots/desktop-ch0-2560x1440.png.
+   Do not act on the recommendation; the owner decides.
 
 Done when: committed, CI green, installers in release/ with fresh SHA256SUMS, and
 all measured numbers in the report.
