@@ -23,8 +23,11 @@ export type Line =
     }
   /** An evidence line: Marcus says that evidence item's text. */
   | { evidence: string }
-  /** The typing indicator shows for `ms`, then stops. Nothing is sent. */
-  | { ghost: number };
+  /**
+   * The typing indicator shows for `ghost` ms, then stops. Nothing is sent.
+   * `after` is a silence before the indicator appears.
+   */
+  | { ghost: number; after?: number };
 
 export type Choice = {
   id: string;

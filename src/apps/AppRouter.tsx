@@ -2,6 +2,7 @@ import {
   ComponentType,
   createElement,
   lazy,
+  memo,
   Suspense,
   useEffect,
   useRef,
@@ -267,7 +268,12 @@ export function EvidenceList({ app }: { app: string }) {
     </div>
   );
 }
-export default function AppRouter(props: {
+/**
+ * One window's app. Memoized: focusing, moving or opening another window
+ * re-renders the frames, not every app inside them (the `open` it is given
+ * is stable).
+ */
+export default memo(function AppRouter(props: {
   app: string;
   id: string;
   open: OpenApp;
@@ -284,7 +290,7 @@ export default function AppRouter(props: {
       <Route {...props} />
     </Suspense>
   );
-}
+});
 function Route({
   app,
   id,

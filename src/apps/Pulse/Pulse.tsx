@@ -11,6 +11,10 @@ import {
   REPLAY_SPEED,
 } from "../../content/health";
 import { pulseSheet, PULSE_FINAL_DAY } from "../../content/visibility";
+import { flashWindowClass } from "../../engine/vfx/fxStore";
+
+/** The title bar stays grey this long after the replay ends. */
+export const GREY_TITLE_MS = 2000;
 
 const W = 680,
   H = 180,
@@ -57,8 +61,10 @@ export default function Pulse() {
   const sheet = pulseSheet(record.date, g);
   useEffect(() => {
     if (!playing) return;
-    // Silence except the monitor: the replay runs at 60x, the beeps in real time.
-    audio.duck("music", 1, 16000);
+    // Silence except the monitor: the replay runs at 60x, the beeps in real
+    // time. Music, ambience and voices stay down until the grey title is over.
+    const replayMs = ((last - first) / REPLAY_SPEED) * 60000;
+    audio.silence(replayMs + GREY_TITLE_MS + 500, ["sfx"]);
     const started = performance.now();
     let nextBeep = started,
       frame = 0;
@@ -76,9 +82,9 @@ export default function Pulse() {
       if (minute >= last) {
         setPlaying(false);
         // The window's title bar greys out for two seconds.
-        const win = root.current?.closest(".os-window");
-        win?.classList.add("title-grey");
-        setTimeout(() => win?.classList.remove("title-grey"), 2000);
+        const win = root.current?.closest<HTMLElement>(".os-window");
+        if (win?.dataset.windowId)
+          flashWindowClass(win.dataset.windowId, "title-grey", GREY_TITLE_MS);
         return;
       }
       frame = requestAnimationFrame(loop);
@@ -176,6 +182,10 @@ export default function Pulse() {
             onClick={() => {
               setProgress(first);
               setPlaying(true);
+              // Keep the whole chart in view while it replays.
+              root.current
+                ?.querySelector(".health-chart")
+                ?.scrollIntoView({ block: "center" });
               if (sheet) g.openEvidence(sheet.id);
             }}
           >

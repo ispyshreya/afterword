@@ -1,4 +1,5 @@
 import type { Beat } from "./types";
+import { SILENT_TYPING_MS, TITLE_DONE_MS } from "../setpieces";
 
 // Chapter 6 — Executor. Marcus: proper capitals and full stops, no
 // emoticons, shorter. The shift is deliberate.
@@ -50,8 +51,9 @@ export const ch6: Beat[] = [
     closes: { chapter: 7 },
   },
   {
-    // After the last deduction of the chapter: he starts typing and stops.
+    // After the last deduction of the chapter: once his title bar has
+    // changed, he starts typing and stops (set piece 5).
     id: "ch6.silence",
-    lines: [{ ghost: 6000 }],
+    lines: [{ ghost: SILENT_TYPING_MS, after: TITLE_DONE_MS }],
   },
 ];

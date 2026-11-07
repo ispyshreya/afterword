@@ -29,7 +29,8 @@ export const rules = chapterRules(7, [
     do: [{ ledBlink: 1 }, { chat: "ch7.greeting" }],
   },
   {
-    // Twenty seconds in, a new file arrives on the Desktop.
+    // Twenty seconds in, a new file fades onto the Desktop. A soft chime
+    // is the only sound (set piece 7): no toast.
     id: "ch7.listener",
     when: { event: "timeInChapter", atLeast: 20 },
     if: { notFlag: "listenerAppeared" },
@@ -37,7 +38,6 @@ export const rules = chapterRules(7, [
       { setFlag: "listenerAppeared" },
       { revealFile: "listener" },
       { playSetPiece: "newFile" },
-      { toast: "A new file appeared on the Desktop." },
     ],
   },
   {

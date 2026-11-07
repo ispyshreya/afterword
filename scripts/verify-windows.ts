@@ -3,7 +3,8 @@
 // geometry through minimize/restore, maximize/restore and other windows
 // closing; resizing stops at 360x240; the 13th window evicts one with a
 // toast; new windows never stack on another; desktop icons never overlap and
-// the Case File opens clear of them. Also saves Chapter 0 desktop screenshots
+// the Case File opens clear of them; dragging with eight windows open stays
+// at 55+ fps. Also saves Chapter 0 desktop screenshots
 // at 1280x720 and 2560x1440. Run after `npm run build`:
 //   npm run test:windows
 import {
@@ -70,6 +71,46 @@ async function drag(from: { x: number; y: number }, dx: number, dy: number) {
     );
   await page.mouse.up();
   await settle();
+}
+
+/**
+ * Frames per second while the active window is dragged around for about
+ * three seconds: the page counts animation frames during the gesture.
+ */
+async function dragFps() {
+  const title = page.locator(".os-window.active .titlebar");
+  const box = (await title.boundingBox())!;
+  const x0 = box.x + box.width / 2,
+    y0 = box.y + box.height / 2;
+  // A string, so the bundler adds no helpers the page doesn't have.
+  await page.evaluate(`(() => {
+    window.__frames = [];
+    window.__counting = true;
+    const tick = (t) => {
+      window.__frames.push(t);
+      if (window.__counting) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  })()`);
+  await page.mouse.move(x0, y0);
+  await page.mouse.down();
+  const started = Date.now();
+  let i = 0;
+  while (Date.now() - started < 3000) {
+    i++;
+    await page.mouse.move(
+      x0 + Math.sin(i / 9) * 220,
+      y0 + 120 + Math.cos(i / 13) * 90,
+    );
+  }
+  await page.mouse.up();
+  const frames = await page.evaluate(() => {
+    const w = window as unknown as { __frames: number[]; __counting: boolean };
+    w.__counting = false;
+    return w.__frames;
+  });
+  await settle();
+  return ((frames.length - 1) * 1000) / (frames[frames.length - 1] - frames[0]);
 }
 
 async function run() {
@@ -301,6 +342,13 @@ async function run() {
     "Waveline",
     "Notes",
     "Driftwood",
+  ])
+    await openFromStart(name);
+  // Drag frame rate with eight windows open (spec section 12: 55+ fps).
+  const fps = await dragFps();
+  console.log(`drag fps with ${await page.locator(".os-window").count()} windows: ${fps.toFixed(1)}`);
+  check("dragging with eight windows open stays at 55+ fps", fps >= 55, fps.toFixed(1));
+  for (const name of [
     "Hearth Home",
     "Pulse",
     "Corkboard",

@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { PixelSprite } from "../engine/sprites/PixelSprite";
+import { useEffect, useRef, useState } from "react";
+import { AFTIE_LOOK, PixelSprite } from "../engine/sprites/PixelSprite";
+import { aftieMood, useFx } from "../engine/vfx/fxStore";
+import { audio } from "../engine/audio/AudioEngine";
 import { currentObjectives, useGame } from "../engine/state/store";
 import { toolUnlocks } from "../content/chapters";
 import { lockedByLockdown } from "../engine/systems/tools";
@@ -11,18 +13,45 @@ export default function ExecutorConsole({
   const g = useGame(),
     [collapsed, setCollapsed] = useState(false),
     [clicks, setClicks] = useState(0);
+  const mood = useFx((s) => s.aftie),
+    flipping = useFx((s) => s.flipping);
+  // A tool that becomes available flips its tile over and Aftie waves.
+  // Many tools changing at once is a load or a chapter jump, not an unlock.
+  const available = Object.keys(toolUnlocks).filter((t) => g.toolAvailable(t));
+  const before = useRef<string[] | null>(null);
+  useEffect(() => {
+    const prev = before.current;
+    before.current = available;
+    if (!prev) return;
+    const fresh = available.filter((t) => !prev.includes(t));
+    if (!fresh.length || fresh.length > 3) return;
+    useFx.setState((s) => ({ flipping: [...s.flipping, ...fresh] }));
+    audio.sfx("flip");
+    aftieMood("wave", 1400);
+    const t = setTimeout(
+      () =>
+        useFx.setState((s) => ({
+          flipping: s.flipping.filter((f) => !fresh.includes(f)),
+        })),
+      1100,
+    );
+    return () => clearTimeout(t);
+  }, [available.join("|")]);
   return (
     <aside className={`executor ${collapsed ? "collapsed" : ""}`}>
       <div className="console-heading">
         <button
-          className="mascot-button"
+          className={`mascot-button ${mood ?? ""}`}
           title="Aftie"
           onClick={() => {
             setClicks(clicks + 1);
             if (clicks + 1 >= 5 && g.gate("thisDevice")) open("This Device");
           }}
         >
-          <PixelSprite corrupt={g.corruption >= 4} />
+          <PixelSprite
+            sprite={mood === "look" ? AFTIE_LOOK : undefined}
+            corrupt={g.corruption >= 4}
+          />
         </button>
         <h2>afterword</h2>
         <button
@@ -76,7 +105,13 @@ export default function ExecutorConsole({
                       : "Permissions unavailable"
                 }
                 key={tool}
-                className={lockedByLockdown(tool, g) ? "padlocked" : undefined}
+                className={
+                  lockedByLockdown(tool, g)
+                    ? "padlocked"
+                    : flipping.includes(tool)
+                      ? "flipping"
+                      : undefined
+                }
                 disabled={!g.toolAvailable(tool)}
                 onClick={() => {
                   g.useTool(tool, tool === "Show Hidden" ? "on" : undefined);

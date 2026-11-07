@@ -8,6 +8,7 @@ import { availableChoices, persona } from "../../content/chat";
 import { Portrait } from "../../engine/procedural/Scene";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 import { chatIdle, useChatPace } from "../../engine/systems/chatPacer";
+import { useFx } from "../../engine/vfx/fxStore";
 
 /** Every chat bubble is an ordinary item: right-click or drag to pin it. */
 export function chatItem(message: ChatMessage, index: number): ContentItem {
@@ -62,7 +63,10 @@ export default function Chat() {
   const g = useGame(),
     pace = useChatPace(),
     bottom = useRef<HTMLDivElement>(null);
-  const who = persona(g.chapter);
+  // During set piece 5 the window keeps its old face until the title is retyped.
+  const photo = useFx((s) => s.chatPhoto),
+    retyping = useFx((s) => s.chatTitle !== null);
+  const who = persona(retyping ? Math.min(g.chapter, 6) : g.chapter);
   const shown = Math.min(pace.shown, g.chatLog.length);
   useEffect(() => {
     bottom.current?.scrollIntoView({
@@ -86,6 +90,11 @@ export default function Chat() {
         >
           <Portrait name={who.portrait} size={42} />
         </button>
+        {photo && (
+          <span className="chat-photo-in" aria-hidden="true">
+            <Portrait name={photo} size={42} />
+          </span>
+        )}
         <div>
           <h3>{who.name}</h3>
           <small>Head of Trust & Safety · {who.status}</small>

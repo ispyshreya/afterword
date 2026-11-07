@@ -22,6 +22,8 @@ import { revealedPeople } from "../../content/people";
 import { Knowledge } from "../../content/reveal";
 import { Deduction } from "../../content/types";
 import Scene from "../../engine/procedural/Scene";
+import { triggers } from "../../engine/systems/triggers";
+import { Confetti, SolvedStamp } from "../../engine/vfx/Pieces";
 
 /** Pinned cards in pin order, resolved for display. */
 function usePinnedCards(): PinCard[] {
@@ -383,12 +385,38 @@ function DeductionPage({
   // The tier shown is part of the save, so closing the Notebook keeps it.
   const hint = hintTierOf(g, d.id);
   const solved = g.deductionsSolved.includes(d.id);
-  const pause = Math.max(0, (g.cooldowns[d.id] ?? 0) - g.playtimeSeconds);
+  // Solved while the page is open: the stamp lands and confetti bursts.
+  // A page that was already solved just shows its stamp.
+  const [landed, setLanded] = useState(false),
+    [shake, setShake] = useState(0),
+    wasSolved = useRef(solved);
+  useEffect(() => {
+    if (solved && !wasSolved.current) setLanded(true);
+    wasSolved.current = solved;
+  }, [solved]);
+  useEffect(
+    () =>
+      triggers.subscribe((e) => {
+        if (e.type === "deductionWrong" && e.id === d.id) setShake((n) => n + 1);
+      }),
+    [d.id],
+  );
+  // The shake (or, with Reduce Motion, a rose tint) lasts a moment.
+  useEffect(() => {
+    if (!shake) return;
+    const t = setTimeout(() => setShake(0), 650);
+    return () => clearTimeout(t);
+  }, [shake]);
+  // A running countdown: read with a selector so it updates every second.
+  const pause = useGame((s) =>
+    Math.max(0, (s.cooldowns[d.id] ?? 0) - s.playtimeSeconds),
+  );
   const update = (i: number, v: string) =>
     setAnswers((a) => a.map((x, j) => (i === j ? v : x)));
   return (
     <article
-      className={`deduction-page ${solved ? "solved" : ""}`}
+      key={shake}
+      className={`deduction-page ${solved ? "solved" : ""} ${shake ? "wrong-shake" : ""}`}
       data-deduction={d.id}
     >
       <small>
@@ -459,7 +487,15 @@ function DeductionPage({
           {hint >= 0 && !solved && <p className="hint">{d.hints[hint]}</p>}
         </>
       )}
-      {solved && <strong className="stamp">SOLVED</strong>}
+      {solved &&
+        (landed ? (
+          <span className="stamp-burst">
+            <SolvedStamp />
+            {!g.settings.reduceMotion && <Confetti seed={d.id.length} />}
+          </span>
+        ) : (
+          <strong className="stamp">SOLVED</strong>
+        ))}
     </article>
   );
 }

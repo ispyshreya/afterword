@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon, appNames } from "../sprites/PixelSprite";
 import { useGame } from "../state/store";
 import { WIPE_TOTAL_SECONDS } from "../systems/clock";
 import { contentById } from "../../content";
 import { allocateIcons } from "./iconGrid";
 import { openAppContext, openContext } from "./ContextMenu";
-import { centerOf, type OpenApp } from "./WindowManager";
+import { centerOf, lastPressPoint, type OpenApp } from "./WindowManager";
+import { Rect } from "./windowGeometry";
+import { ICON_DRIFT_COOLDOWN_MS, pickDrift } from "../vfx/schedule";
 
 /** Desktop icons fade out one by one while the remote wipe runs. */
 const DESKTOP_APPS = 16;
@@ -23,6 +25,18 @@ export function visibleDesktopApps(wipeSeconds: number | null): string[] {
             Math.floor((WIPE_TOTAL_SECONDS - wipeSeconds) / SECONDS_PER_ICON),
     );
 }
+
+/** Icons the wipe takes in the coming second: they fade out now. */
+export function vanishingDesktopApps(wipeSeconds: number | null): string[] {
+  if (wipeSeconds === null || wipeSeconds <= 1) return [];
+  const next = visibleDesktopApps(wipeSeconds - 1);
+  return visibleDesktopApps(wipeSeconds).filter((n) => !next.includes(n));
+}
+
+/** How often the desktop considers letting an icon drift (level 4+). */
+const DRIFT_CHECK_MS = 45000;
+/** Chance per check, once the cooldown is over. */
+const DRIFT_CHANCE = 0.35;
 
 /** Shortcuts that appear on the desktop late in the story. */
 export const lateDesktopIcons = ["READ_ME_LISTENER.txt", "TIDEPOOL"];
@@ -45,11 +59,35 @@ export const desktopIconCells = allocateIcons(desktopIconOrder);
 /** The desktop surface: brand mark, app icons and the sticky note. */
 export default function Desktop({ open }: { open: OpenApp }) {
   const g = useGame(),
-    [selected, setSelected] = useState<string | null>(null);
+    [selected, setSelected] = useState<string | null>(null),
+    // Icon drift (level 4+): one icon sits one cell away until clicked.
+    [drift, setDrift] = useState<{ name: string; to: Rect } | null>(null);
   const shown = [
     ...visibleDesktopApps(g.wipeSeconds),
     ...(g.gate("listenerOnDesktop") ? lateDesktopIcons : []),
   ];
+  const vanishing = vanishingDesktopApps(g.wipeSeconds);
+  const drifting = g.corruption >= 4 && g.wipeSeconds === null;
+  useEffect(() => {
+    if (!drifting) {
+      setDrift(null);
+      return;
+    }
+    let last = Date.now();
+    const timer = setInterval(() => {
+      if (Date.now() - last < ICON_DRIFT_COOLDOWN_MS) return;
+      if (Math.random() > DRIFT_CHANCE) return;
+      const icons = shown.map((name) => ({
+        name,
+        cell: desktopIconCells[name],
+      }));
+      const pick = pickDrift(icons, lastPressPoint(60000));
+      if (!pick) return;
+      last = Date.now();
+      setDrift(pick);
+    }, DRIFT_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [drifting, shown.join("|")]);
   const launch = (name: string, el: Element | null) =>
     open(name, name, name, centerOf(el));
   return (
@@ -65,14 +103,28 @@ export default function Desktop({ open }: { open: OpenApp }) {
       >
         {shown.map((name) => {
           const cell = desktopIconCells[name],
+            moved = drift?.name === name ? drift.to : null,
             file = lateIconFile[name] ? contentById[lateIconFile[name]] : null;
           return (
             <button
               key={name}
               data-icon={name}
-              className={`desktop-icon ${lateDesktopIcons.includes(name) ? "listener-icon" : ""} ${selected === name ? "selected" : ""}`}
-              style={{ left: cell.x, top: cell.y }}
-              onClick={() => setSelected(name)}
+              className={`desktop-icon ${lateDesktopIcons.includes(name) ? "listener-icon" : ""} ${selected === name ? "selected" : ""} ${vanishing.includes(name) ? "wipe-vanish" : ""} ${drift?.name === name ? "drifted" : ""}`}
+              style={{
+                left: cell.x,
+                top: cell.y,
+                // A transform, so the drift is a compositor-only slide.
+                ...(moved
+                  ? {
+                      transform: `translate(${moved.x - cell.x}px, ${moved.y - cell.y}px)`,
+                    }
+                  : {}),
+              }}
+              onClick={() => {
+                setSelected(name);
+                // A drifted icon snaps back when the player clicks it.
+                if (drift?.name === name) setDrift(null);
+              }}
               onDoubleClick={(e) => launch(name, e.currentTarget)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") launch(name, e.currentTarget);

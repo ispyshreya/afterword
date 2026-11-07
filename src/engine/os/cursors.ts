@@ -36,8 +36,21 @@ export function showBusy(ms = 450) {
 export function setDragging(on: boolean) {
   const el = stage();
   if (!el) return;
-  if (on) el.dataset.dragging = "true";
-  else delete el.dataset.dragging;
+  // A shield over the whole stage shows the closed hand wherever the
+  // pointer goes, without restyling every element on the desktop.
+  let shield = el.querySelector<HTMLElement>(":scope > .drag-shield");
+  if (on) {
+    el.dataset.dragging = "true";
+    if (!shield) {
+      shield = document.createElement("div");
+      shield.className = "drag-shield";
+      shield.setAttribute("aria-hidden", "true");
+      el.appendChild(shield);
+    }
+  } else {
+    delete el.dataset.dragging;
+    shield?.remove();
+  }
 }
 
 /** Cycle the dripping arrow's frames while `on`. Returns a stop function. */

@@ -35,6 +35,12 @@ export const recipes: Record<
   lockdown: [120, 65, 0.18, "triangle"],
   wipe: [220, 110, 0.035],
   minimize: [880, 440, 0.12, "triangle"],
+  /** Set piece 7: one soft bell, the only sound at that moment. */
+  chime: [1568, 1568, 1.6],
+  /** The SOLVED stamp landing. */
+  thunk: [95, 48, 0.2, "triangle"],
+  /** A tool tile turning over. */
+  flip: [700, 1400, 0.12, "triangle"],
 };
 class AudioEngine {
   weatherStop: (() => void) | null = null;
@@ -132,10 +138,11 @@ class AudioEngine {
         "door",
         "glitch",
         "lockdown",
+        "thunk",
       ].includes(name)
     )
       this.noiseBurst(
-        name === "door" ? 4000 : name === "pin" ? 2000 : 3000,
+        name === "door" ? 4000 : name === "pin" ? 2000 : name === "thunk" ? 600 : 3000,
         name === "glitch" ? 0.2 : 0.045,
         name === "glitch" ? 0.025 : 0.012,
       );
@@ -150,7 +157,13 @@ class AudioEngine {
       r[2],
       name === "hover" || name === "click" ? "ui" : "sfx",
       r[3] || "sine",
-      name === "hover" ? 0.015 : name === "led" ? 0.001 : 0.09,
+      name === "hover"
+        ? 0.015
+        : name === "led"
+          ? 0.001
+          : name === "chime"
+            ? 0.035
+            : 0.09,
     );
     if (name === "notification" || name === "solved" || name === "unlock")
       for (let i = 1; i < 4; i++)
@@ -198,6 +211,18 @@ class AudioEngine {
       this.ctx.currentTime + ms / 1000,
       0.8,
     );
+  }
+  /** Silence every bus except `keep` for `ms` (set-piece holds). */
+  silence(ms: number, keep: Bus[] = []) {
+    for (const bus of ["sfx", "ui", "music", "ambience", "voice"] as Bus[])
+      if (!keep.includes(bus)) this.duck(bus, 1, ms);
+  }
+  /** Bring a ducked bus straight back (a set piece's own sound is next). */
+  restore(bus: Bus) {
+    if (!this.ctx) return;
+    const gain = this.buses[bus].gain;
+    gain.cancelScheduledValues(this.ctx.currentTime);
+    gain.setTargetAtTime(this.volumes[bus] / 100, this.ctx.currentTime, 0.02);
   }
   voice(character = "Wren") {
     const pitch: Record<string, number> = {

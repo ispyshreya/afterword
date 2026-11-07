@@ -1,3 +1,4 @@
+import { SILENT_TYPING_MS, TITLE_DONE_MS } from "../src/content/setpieces";
 // Supervisor chat scripts, replies and delivery pacing (AW-022).
 // Beats are looked up by id; no story prose in this file.
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -186,7 +187,13 @@ describe("replies", () => {
     fireRule("ch6.reveal");
     const ghost = last();
     expect(ghost.ghost).toBe(true);
-    expect(ghost.pace).toEqual([{ typing: 6000 }]);
+    // It waits for the title bar to finish changing (set piece 5), then
+    // the typing indicator stays for six seconds.
+    expect(ghost.pace).toEqual([
+      { pause: TITLE_DONE_MS },
+      { typing: SILENT_TYPING_MS },
+    ]);
+    expect(SILENT_TYPING_MS).toBe(6000);
     expect(state().pin(chatPinId(state().chatLog.length - 1))).toBe(false);
   });
 });

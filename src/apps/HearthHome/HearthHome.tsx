@@ -77,13 +77,7 @@ export default function HearthHome() {
   return (
     <div className="hearth padded">
       <header className="hearth-brand">
-        <span
-          key={swing}
-          className={`house-door ${states.door.locked ? "locked" : "open"} ${swing ? "swing" : ""}`}
-          aria-label={states.door.locked ? "Door locked" : "Door unlocked"}
-        >
-          ⌂
-        </span>
+        <HouseIcon key={swing} open={!states.door.locked} swing={swing > 0} />
         <div>
           <h1>HEARTH Home</h1>
           <small>Small comforts. Safe at home.</small>
@@ -196,5 +190,31 @@ export default function HearthHome() {
         </section>
       )}
     </div>
+  );
+}
+
+/**
+ * The Hearth Home house, drawn with its front door on a hinge. When the
+ * scrubber crosses an unlock the door swings open (set piece 2); with
+ * Reduce Motion it is simply shown open.
+ */
+function HouseIcon({ open, swing }: { open: boolean; swing: boolean }) {
+  return (
+    <span
+      className={`house-door ${open ? "open" : "locked"} ${swing ? "swing" : ""}`}
+      role="img"
+      aria-label={open ? "Door unlocked" : "Door locked"}
+    >
+      <svg viewBox="0 0 32 28" width="44" height="38" aria-hidden="true">
+        <path className="house-roof" d="M2 14 L16 2 L30 14" />
+        <rect className="house-body" x="5" y="12" width="22" height="15" />
+        <rect className="house-window" x="8" y="15" width="5" height="5" />
+        <rect className="house-doorway" x="16" y="16" width="7" height="11" />
+        <g className="house-door-leaf">
+          <rect x="16" y="16" width="7" height="11" />
+          <rect className="house-knob" x="21" y="21" width="1" height="1" />
+        </g>
+      </svg>
+    </span>
   );
 }

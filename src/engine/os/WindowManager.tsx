@@ -19,6 +19,7 @@ import {
   STAGE_W,
 } from "./windowGeometry";
 import { setDragging, showBusy } from "./cursors";
+import { useFx } from "../vfx/fxStore";
 
 /** One open window. Its geometry lives here, never only in the DOM. */
 export type OSWindow = {
@@ -66,6 +67,9 @@ export function notePress(clientX: number, clientY: number) {
 }
 const recentPress = () =>
   lastPress && Date.now() - lastPress.at < 1500 ? lastPress.p : null;
+/** Where the player pressed in the last few seconds (pin flights start there). */
+export const lastPressPoint = (withinMs = 5000) =>
+  lastPress && Date.now() - lastPress.at < withinMs ? lastPress.p : null;
 
 const tabCenter = (id: string) =>
   typeof document === "undefined"
@@ -303,6 +307,8 @@ function WindowFrame({
   children: (w: OSWindow) => ReactNode;
 }) {
   const section = useRef<HTMLElement>(null);
+  // Set pieces can mark a window for a moment (e.g. a greyed title bar).
+  const extra = useFx((s) => s.windowClass[w.id] ?? "");
   // While a drag or resize is in progress the live bounds win over state,
   // so a re-render mid-gesture never snaps the window back.
   const live = useRef<Rect | null>(null);
@@ -373,11 +379,15 @@ function WindowFrame({
     wm.focus(w.id);
     const start = toStage(e.clientX, e.clientY);
     let moved = false;
-    setDragging(true);
     const move = (ev: PointerEvent) => {
       const p = toStage(ev.clientX, ev.clientY);
       const rect = next(p.x - start.x, p.y - start.y);
-      moved = moved || Math.abs(p.x - start.x) + Math.abs(p.y - start.y) > 1;
+      // The drag cursor starts with the first real movement, so a plain
+      // click (or double-click) on the title bar stays a click.
+      if (!moved && Math.abs(p.x - start.x) + Math.abs(p.y - start.y) > 1) {
+        moved = true;
+        setDragging(true);
+      }
       live.current = rect;
       el.style.left = rect.x + "px";
       el.style.top = rect.y + "px";
@@ -424,7 +434,7 @@ function WindowFrame({
       ref={section}
       data-window-id={w.id}
       data-app={w.app}
-      className={`os-window ${active ? "active" : ""} ${w.maximized ? "maximized" : ""} ${wm.animating === w.id ? "bounds-anim" : ""}`}
+      className={`os-window ${active ? "active" : ""} ${w.maximized ? "maximized" : ""} ${wm.animating === w.id ? "bounds-anim" : ""} ${extra}`}
       style={{
         left: r.x,
         top: r.y,
@@ -478,7 +488,9 @@ function WindowTitle({
   wm: WindowSystem;
   onDrag: (e: React.PointerEvent) => void;
 }) {
-  const chapter = useGame((s) => s.chapter);
+  const chapter = useGame((s) => s.chapter),
+    // Set piece 5 retypes the chat title one letter at a time.
+    override = useFx((s) => (w.app === "Chat" ? s.chatTitle : null));
   return (
     <header
       className="titlebar"
@@ -489,7 +501,9 @@ function WindowTitle({
       }}
     >
       <Icon name={w.app} size={20} />
-      <span>{w.app === "Chat" ? persona(chapter).title : w.title}</span>
+      <span data-title>
+        {override ?? (w.app === "Chat" ? persona(chapter).title : w.title)}
+      </span>
       <div className="window-controls">
         <button title="Minimize" onClick={() => wm.minimize(w.id)}>
           −

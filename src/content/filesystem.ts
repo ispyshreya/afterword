@@ -1,4 +1,4 @@
-import { content, contentById } from "./index";
+import { content, contentById, survivesWipe } from "./index";
 import { ContentItem } from "./types";
 import {
   appItems,
@@ -328,8 +328,30 @@ export function visibleFiles(v: PlayerView, source = content): FsNode[] {
   for (const i of appItems("Recycle Bin", v, source))
     if (!i.evidenceId && isRestored(i.id, v, false))
       out.push(contentNode(i, folderOf(i)));
-  return out;
+  // The remote wipe removes local files in batches (set piece 8).
+  return out.filter((n) => nodeSurvivesWipe(n, v.wipeSeconds));
 }
+
+/** Files the remote wipe never reaches: the mounted drive and the readme. */
+const WIPE_EXEMPT = new Set(["listener", "tidepool_volume", "tidepool_shortcut"]);
+
+/** Does a file survive the wipe with `wipeSeconds` left? */
+export function nodeSurvivesWipe(n: FsNode, wipeSeconds: number | null) {
+  if (wipeSeconds === null) return true;
+  if (n.kind === "folder" || n.kind === "drive") return true;
+  if (n.path === T_DRIVE || n.path.startsWith(T_DRIVE + "\\")) return true;
+  if (WIPE_EXEMPT.has(n.id) || (n.contentRef && WIPE_EXEMPT.has(n.contentRef)))
+    return true;
+  const item = n.contentRef ? contentById[n.contentRef] : undefined;
+  return survivesWipe(item ?? ({ id: n.id, folder: "" } as ContentItem), wipeSeconds);
+}
+
+/** Files the wipe takes in the coming second: they visibly vanish now. */
+export const nodeVanishing = (n: FsNode, wipeSeconds: number | null) =>
+  wipeSeconds !== null &&
+  wipeSeconds > 1 &&
+  nodeSurvivesWipe(n, wipeSeconds) &&
+  !nodeSurvivesWipe(n, wipeSeconds - 1);
 
 export type FsView = {
   files: FsNode[];

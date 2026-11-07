@@ -1,16 +1,50 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { useGame } from "../state/store";
 import { triggers } from "../systems/triggers";
 import { audio } from "../audio/AudioEngine";
-import Scene from "../procedural/Scene";
-import { RevealPiece, setPieces } from "../../content/setpieces";
-export default function StoryEffects() {
+import {
+  letterSteps,
+  RevealPiece,
+  setPieces,
+  twoNamesFrom,
+} from "../../content/setpieces";
+import { centerOf, lastPressPoint } from "../os/WindowManager";
+import { aftieMood, useFx } from "./fxStore";
+import { RevealOverlay } from "./Pieces";
+import GlitchLayer from "./Glitch";
+import { ChapterCard, FilmGrain } from "./Layers";
+
+type Flight = {
+  key: number;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+};
+/** How long a pinned card takes to reach the Notebook tab. */
+const FLIGHT_MS = 700;
+const SPARKLE_MS = 650;
+
+/**
+ * The story's presentation layer, above the desktop and below the cursor:
+ * vignette, grain, scanlines, glitch bursts, the webcam light, chapter title
+ * cards, pinned-card flights and the set pieces started by rule actions.
+ * Story state never waits on anything here.
+ */
+export default function StoryEffects({
+  open,
+}: {
+  /** Opens an app (set piece 5 plays in the chat window). */
+  open: (app: string) => void;
+}) {
   const g = useGame(),
     [piece, setPiece] = useState<RevealPiece | null>(null),
     [led, setLed] = useState(false),
-    [glitch, setGlitch] = useState(false);
-  const flashing = useRef(g.settings.reduceFlashing);
-  flashing.current = g.settings.reduceFlashing;
+    [flights, setFlights] = useState<Flight[]>([]),
+    [sparkles, setSparkles] = useState<Flight[]>([]);
+  const settings = useRef(g.settings);
+  settings.current = g.settings;
+  const openRef = useRef(open);
+  openRef.current = open;
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
     const later = (ms: number, fn: () => void) =>
@@ -24,73 +58,122 @@ export default function StoryEffects() {
           later(hold, () => setLed(false));
         });
     };
+    let flightKey = 0;
+    const fly = () => {
+      const tab = centerOf(
+        document.querySelector('.taskbar button[title="Ctrl+N"]'),
+      );
+      if (!tab) return;
+      const key = ++flightKey,
+        from = lastPressPoint();
+      if (!settings.current.reduceMotion && from) {
+        setFlights((f) => [...f, { key, from, to: tab }]);
+        later(FLIGHT_MS, () => {
+          setFlights((f) => f.filter((x) => x.key !== key));
+          setSparkles((s) => [...s, { key, from: tab, to: tab }]);
+        });
+      } else setSparkles((s) => [...s, { key, from: tab, to: tab }]);
+      later(FLIGHT_MS + SPARKLE_MS, () =>
+        setSparkles((s) => s.filter((x) => x.key !== key)),
+      );
+    };
+    /** Set piece 5, inside the chat window. */
+    const chatPiece = (p: RevealPiece) => {
+      useFx.setState({ chatTitle: twoNamesFrom, chatPhoto: p.left.seed });
+      if (!document.querySelector('.os-window[data-app="Chat"]'))
+        openRef.current("Chat");
+      audio.silence(p.silenceMs, ["sfx"]);
+      const steps = letterSteps(twoNamesFrom, p.title, p.titleKeep);
+      steps.forEach((title, i) =>
+        later(p.titleAt + i * p.letterMs, () =>
+          useFx.setState({ chatTitle: title }),
+        ),
+      );
+      later(p.ms, () => useFx.setState({ chatTitle: null, chatPhoto: null }));
+    };
     const unsubscribe = triggers.subscribe((event) => {
       if (event.type === "led")
         blink(Number(event.id) || 1, Number(event.value) || 350);
+      if (event.type === "evidencePinned") fly();
       if (event.type !== "setPiece") return;
       const p = setPieces[event.id || ""];
       if (!p) return;
       if (p.kind === "reveal") {
-        setPiece(p);
-        audio.duck("music", 1, p.duckMs);
-        audio.duck("voice", 1, p.duckMs);
-        later(p.ms, () => setPiece(null));
+        if (p.stage === "chat") chatPiece(p);
+        else {
+          // Silence everything until the stamp lands.
+          audio.silence(p.silenceMs);
+          setPiece(p);
+          later(p.ms, () => setPiece(null));
+        }
         return;
       }
-      if (p.duckMs) audio.duck("music", 1, p.duckMs);
-      if (p.sfx) audio.sfx(p.sfx);
-      if (p.flicker && !flashing.current) {
-        setGlitch(true);
-        later(140, () => setGlitch(false));
+      if (p.silenceMs) {
+        audio.duck("music", 1, p.silenceMs);
+        audio.duck("ambience", 1, p.silenceMs);
       }
+      if (p.sfx) audio.sfx(p.sfx);
+      if (p.aftieLooksMs) aftieMood("look", p.aftieLooksMs);
     });
     return () => {
       timers.forEach(clearTimeout);
       unsubscribe();
+      useFx.setState({ chatTitle: null, chatPhoto: null });
     };
   }, []);
-  useEffect(() => {
-    if (g.corruption < 1 || g.settings.reduceFlashing) return;
-    const timer = setInterval(
-      () => {
-        setGlitch(true);
-        if (g.corruption === 5) audio.sfx("glitch");
-        setTimeout(() => setGlitch(false), g.corruption === 5 ? 180 : 30);
-      },
-      g.corruption === 5 ? 25000 : 135000,
-    );
-    return () => clearInterval(timer);
-  }, [g.corruption, g.settings.reduceFlashing]);
   return (
     <>
       <div className={`horror-vignette level-${g.corruption}`} />
+      <FilmGrain />
       {g.corruption >= 4 && <div className="scanline-layer" />}
+      <GlitchLayer />
       {led && <div className="webcam-led on" />}
-      {glitch && <div className="glitch-layer" />}
+      <ChapterCard />
+      {flights.map((f) => (
+        <motion.div
+          key={f.key}
+          className="pin-flight"
+          aria-hidden="true"
+          initial={{ x: f.from.x - 22, y: f.from.y - 28, rotate: 0, scale: 1 }}
+          animate={{
+            x: [f.from.x - 22, (f.from.x + f.to.x) / 2 - 22, f.to.x - 22],
+            y: [
+              f.from.y - 28,
+              Math.min(f.from.y, f.to.y) - 90,
+              f.to.y - 28,
+            ],
+            rotate: [0, -14, 9, -5, 0],
+            scale: [1, 0.85, 0.35],
+          }}
+          transition={{ duration: FLIGHT_MS / 1000, ease: "easeInOut" }}
+        >
+          <i />
+          <i />
+          <i />
+        </motion.div>
+      ))}
+      {sparkles.map((s) => (
+        <span
+          key={s.key}
+          className="pin-sparkle"
+          aria-hidden="true"
+          style={{ left: s.to.x, top: s.to.y }}
+        >
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+      ))}
       {piece && (
-        <div className="story-piece">
-          <div className="eyebrow">{piece.eyebrow}</div>
-          <div className="reveal-portraits">
-            <figure>
-              <Scene scene="portrait" seed={piece.left.seed} width={240} />
-              <figcaption>{piece.left.caption}</figcaption>
-            </figure>
-            <span>=</span>
-            <figure>
-              <Scene scene="portrait" seed={piece.right.seed} width={240} />
-              <figcaption>{piece.right.caption}</figcaption>
-            </figure>
-          </div>
-          <h1>{piece.title}</h1>
-          {piece.footer === "typing" ? (
-            <span className="typing-hold">● ● ●</span>
-          ) : (
-            <div className="lantern-match">
-              <Scene scene="doodle" seed="Callie" width={110} />
-              <Scene scene="doodle" seed="Tess" width={110} />
-            </div>
-          )}
-        </div>
+        <RevealOverlay
+          piece={piece}
+          reduceMotion={g.settings.reduceMotion}
+          onStamp={() => {
+            audio.restore("sfx");
+            audio.sfx("thunk");
+          }}
+        />
       )}
     </>
   );

@@ -1326,11 +1326,12 @@ textarea {
   background: var(--plum);
   animation: typing-dot 1.1s ease-in-out infinite;
 }
+/* Typing dots bounce in sequence, 120 ms apart (spec section 5). */
 .chat-typing span:nth-child(2) {
-  animation-delay: 0.18s;
+  animation-delay: 0.12s;
 }
 .chat-typing span:nth-child(3) {
-  animation-delay: 0.36s;
+  animation-delay: 0.24s;
 }
 @keyframes typing-dot {
   0%,
@@ -2690,8 +2691,9 @@ button.process-row:focus-visible {
 [data-corruption="5"] .active > .titlebar {
   background: linear-gradient(90deg, #bdabbc, #a495b2);
 }
-[data-corruption="4"] .chat-bubble p,
-[data-corruption="5"] .chat-bubble p {
+/* Chromatic aberration on the supervisor's text only (level 4+). */
+[data-corruption="4"] .chat-bubble:not(.outgoing) p,
+[data-corruption="5"] .chat-bubble:not(.outgoing) p {
   text-shadow:
     1px 0 #d5687544,
     -1px 0 #72cfc644;
@@ -3728,24 +3730,30 @@ button.saved-frame:focus-visible {
 .stage:is([data-corruption="4"], [data-corruption="5"])[data-drip="3"] {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3 2V25L9 20L14 30L19 27L14 18H25Z' fill='%23fff6ec' stroke='%233b2e4a' stroke-width='2'/%3E%3Cpath d='M4 4V11L10 9Z' fill='%23ff6fa3'/%3E%3Crect x='3' y='24' width='2' height='2' fill='%23c8243b'/%3E%3C/svg%3E") 3 2, auto;
 }
+/* While dragging, one shield element over the stage carries the closed
+   hand (a rule on every descendant made each drag start restyle the whole
+   desktop). */
+.stage > .drag-shield {
+  position: absolute;
+  inset: 0;
+  z-index: 2147483000;
+}
 .stage[data-dragging],
-.stage[data-dragging] * {
+.stage[data-dragging] > .drag-shield {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M8 15Q8 11 12 12V10Q12 7 15 8Q16 6 19 7Q21 6 22 9Q25 9 25 12V20Q25 28 17 28H14Q9 28 8 21Z' fill='%23fff6ec' stroke='%233b2e4a' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M12 12V16M16 9V15M20 9V15' stroke='%233b2e4a' stroke-width='1.5'/%3E%3C/svg%3E") 16 16, grabbing !important;
 }
-.stage[data-busy="0"],
-.stage[data-busy="0"] * {
+/* The busy cursor is set on the stage and inherited, so each frame of the
+   spinner restyles one element rather than the whole desktop. */
+.stage[data-busy="0"] {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='rotate%280 16 16%29'%3E%3Cpath d='M16 5L5 21Q16 29 27 21Z' fill='%23ffc9a8' stroke='%233b2e4a' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16 6L10 23M16 6V25M16 6L22 23' stroke='%233b2e4a' stroke-width='1.5'/%3E%3Crect x='13' y='24' width='6' height='3' fill='%23f7c6d0' stroke='%233b2e4a' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E") 16 16, progress !important;
 }
-.stage[data-busy="1"],
-.stage[data-busy="1"] * {
+.stage[data-busy="1"] {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='rotate%2890 16 16%29'%3E%3Cpath d='M16 5L5 21Q16 29 27 21Z' fill='%23ffc9a8' stroke='%233b2e4a' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16 6L10 23M16 6V25M16 6L22 23' stroke='%233b2e4a' stroke-width='1.5'/%3E%3Crect x='13' y='24' width='6' height='3' fill='%23f7c6d0' stroke='%233b2e4a' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E") 16 16, progress !important;
 }
-.stage[data-busy="2"],
-.stage[data-busy="2"] * {
+.stage[data-busy="2"] {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='rotate%28180 16 16%29'%3E%3Cpath d='M16 5L5 21Q16 29 27 21Z' fill='%23ffc9a8' stroke='%233b2e4a' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16 6L10 23M16 6V25M16 6L22 23' stroke='%233b2e4a' stroke-width='1.5'/%3E%3Crect x='13' y='24' width='6' height='3' fill='%23f7c6d0' stroke='%233b2e4a' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E") 16 16, progress !important;
 }
-.stage[data-busy="3"],
-.stage[data-busy="3"] * {
+.stage[data-busy="3"] {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='rotate%28270 16 16%29'%3E%3Cpath d='M16 5L5 21Q16 29 27 21Z' fill='%23ffc9a8' stroke='%233b2e4a' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16 6L10 23M16 6V25M16 6L22 23' stroke='%233b2e4a' stroke-width='1.5'/%3E%3Crect x='13' y='24' width='6' height='3' fill='%23f7c6d0' stroke='%233b2e4a' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E") 16 16, progress !important;
 }
 /* Window manager: edge and corner resize handles, drag settle, animated

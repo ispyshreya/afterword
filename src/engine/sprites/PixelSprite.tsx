@@ -35,6 +35,13 @@ export const AFTIE = {
     "........................",
   ],
 };
+/** Aftie with his eyes turned to his left (towards the desktop). */
+export const AFTIE_LOOK = {
+  ...AFTIE,
+  rows: AFTIE.rows.map((row, y) =>
+    y === 8 || y === 9 ? "..kwwwwkkwwwwkkwwwwk...." : row,
+  ),
+};
 const cache = new Map<string, string>();
 export function PixelSprite({
   sprite = AFTIE,

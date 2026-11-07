@@ -4,7 +4,7 @@ import { EndingStep, endingSteps, newsFor } from "../../content/endingSteps";
 import { canon } from "../../content/canon";
 import { useGame } from "../../engine/state/store";
 import { PixelSprite } from "../../engine/sprites/PixelSprite";
-import Wallpaper from "../../engine/procedural/Wallpaper";
+import Wallpaper, { DawnWallpaper } from "../../engine/procedural/Wallpaper";
 import Scene from "../../engine/procedural/Scene";
 import TypedTranscript from "../../engine/audio/TypedTranscript";
 import { audio } from "../../engine/audio/AudioEngine";
@@ -153,11 +153,8 @@ export default function EndingSequence({
     return (
       <div className="ending-finale" data-step={step.kind}>
         {step.kind === "dawn" && (
-          <div
-            className="dawn-layer"
-            style={{ animationDuration: `${stepMs(step, reduceMotion, 0)}ms` }}
-          >
-            <Wallpaper level={0} motion={!reduceMotion} />
+          <div className="dawn-layer">
+            <DawnWallpaper ms={stepMs(step, reduceMotion, 0)} />
           </div>
         )}
         <div className={`wipe-frozen ${at === 0 ? "glitching" : ""}`}>
@@ -271,9 +268,12 @@ export default function EndingSequence({
       ? step.lantern === "red" ||
         (step.lantern === "flicker" && Math.floor(tick / 6) % 2 === 0)
       : id === "A" || id === "E0";
+  // Credits: the text scrolls up over --bruise and Aftie stands at the
+  // bottom holding his lantern (set piece 10).
+  const credits = step.kind === "credits";
   return (
     <div className={`ending-screen ending-${id}`} data-step={step.kind}>
-      <PixelSprite size={80} corrupt={lantern} />
+      {!credits && <PixelSprite size={80} corrupt={lantern} />}
       <span className="eyebrow">
         {step.kind === "news"
           ? "NEWS NOTIFICATION"
@@ -326,34 +326,48 @@ export default function EndingSequence({
         </div>
       ) : step.kind === "credits" ? (
         <div className={`credits-scroll ${step.short ? "short" : ""}`}>
-          <h2>Thank you for listening.</h2>
-          <p>AFTERWORD</p>
-          <p>A story about paying attention.</p>
-          {!step.short && (
-            <>
-              <p>Bramble OS · Low Tide · Aftie</p>
-              <p>
-                Art drawn in code.
-                <br />
-                Music and voices synthesized in real time.
-              </p>
-              <p>
-                Pixelify Sans · Silkscreen · VT323
-                <br />M PLUS Rounded 1c · Caveat
-              </p>
-              <p>
-                For the people who keep showing up.
-                <br />
-                And the ones who notice.
-              </p>
-            </>
-          )}
-          <p>Professor was the best boy.</p>
+          <div
+            className="credits-roll"
+            style={
+              reduceMotion
+                ? { animation: "none" }
+                : { animationDuration: `${stepMs(step, false, 0)}ms` }
+            }
+          >
+            <h2>Thank you for listening.</h2>
+            <p>AFTERWORD</p>
+            <p>A story about paying attention.</p>
+            {!step.short && (
+              <>
+                <p>Bramble OS · Low Tide · Aftie</p>
+                <p>
+                  Art drawn in code.
+                  <br />
+                  Music and voices synthesized in real time.
+                </p>
+                <p>
+                  Pixelify Sans · Silkscreen · VT323
+                  <br />M PLUS Rounded 1c · Caveat
+                </p>
+                <p>
+                  For the people who keep showing up.
+                  <br />
+                  And the ones who notice.
+                </p>
+              </>
+            )}
+            <p>Professor was the best boy.</p>
+          </div>
         </div>
       ) : step.kind === "menu" ? (
         <p className="ending-text">{step.text}</p>
       ) : (
         <p className="ending-text">{step.kind === "card" ? step.text : ""}</p>
+      )}
+      {credits && (
+        <span className="credits-aftie">
+          <PixelSprite size={80} corrupt={lantern} />
+        </span>
       )}
       {step.kind === "menu" ? (
         <button className="primary" onClick={replay ? onDone : onReturn}>

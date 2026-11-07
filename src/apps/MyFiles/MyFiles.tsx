@@ -16,6 +16,7 @@ import {
   FsNode,
   FsView,
   fsView,
+  nodeVanishing,
   HOME,
   kindOfName,
   normalizePath,
@@ -281,7 +282,7 @@ function Explorer({ open, start = HOME }: { open: OpenApp; start?: string }) {
               <button
                 key={n.path}
                 data-path={n.path}
-                className={`${details ? "file-row" : "file-icon"} ${n.path === selected ? "selected" : ""} ${n.hidden ? "ghost" : ""} ${justRestored(n.id) ? "just-restored" : ""}`}
+                className={`${details ? "file-row" : "file-icon"} ${n.path === selected ? "selected" : ""} ${n.hidden ? "ghost" : ""} ${justRestored(n.id) ? "just-restored" : ""} ${nodeVanishing(n, g.wipeSeconds) ? "wipe-vanish" : ""}`}
                 title={q ? n.parent : undefined}
                 onClick={() => setSelected(n.path)}
                 onDoubleClick={() => activate(n)}

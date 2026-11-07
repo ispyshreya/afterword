@@ -1,4 +1,5 @@
 import { clockLabel } from "../../content/dates";
+import { useRef, useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { canon } from "../../content/canon";
@@ -10,7 +11,6 @@ import {
 } from "../../content/deductions";
 import {
   CHECKPOINT_CHAPTER,
-  chapterTitle,
   corruptionLevels,
   gates,
 } from "../../content/chapters";
@@ -289,7 +289,15 @@ function messagesFor(
     if (typeof line === "string") return { ...base, text: fillLine(line, all) };
     if ("evidence" in line) return { evidence: line.evidence };
     if ("ghost" in line)
-      return { ...base, text: "", ghost: true, pace: [{ typing: line.ghost }] };
+      return {
+        ...base,
+        text: "",
+        ghost: true,
+        pace: [
+          ...(line.after ? [{ pause: line.after }] : []),
+          { typing: line.ghost },
+        ],
+      };
     return {
       ...base,
       text: fillLine(line.text, all),
@@ -298,7 +306,7 @@ function messagesFor(
     };
   });
 }
-export const useGame = create<Game>()(
+const gameStore = create<Game>()(
   persist(
     (set, get) => {
       /** The live rule host: actions run through the store. */
@@ -591,6 +599,7 @@ export const useGame = create<Game>()(
                 : {}),
             });
             audio.sfx("wrong");
+            triggers.emit("deductionWrong", id);
             get().toast(
               pause
                 ? "Professor thinks you should take a breath and look again."
@@ -620,7 +629,7 @@ export const useGame = create<Game>()(
             extraObjectives: [],
             lastProgressAt: get().playtimeSeconds,
           });
-          get().toast(chapterTitle(chapter));
+          // The chapter title card (engine/vfx) announces the new chapter.
           get().fire({ type: "chapterStarted", id: String(chapter) });
           triggers.emit("chapterChanged", String(chapter));
           void get().save("autosave");
@@ -827,6 +836,50 @@ export const useGame = create<Game>()(
     },
   ),
 );
+
+/** Fields the one-second clock tick changes on its own. */
+const CLOCK_FIELDS = new Set<string>([
+  "playtimeSeconds",
+  "chapterSeconds",
+  "inGameClock",
+  "mountSeconds",
+]);
+/** Equal in everything except the clock fields. */
+export function sameExceptClock(a: object, b: object) {
+  if (a === b) return true;
+  const x = a as Record<string, unknown>,
+    y = b as Record<string, unknown>;
+  for (const k in y) if (!CLOCK_FIELDS.has(k) && x[k] !== y[k]) return false;
+  for (const k in x) if (!(k in y)) return false;
+  return true;
+}
+/**
+ * The whole game state for a component, without a re-render on every clock
+ * tick: a tick that only moves the clock keeps the last snapshot, and any
+ * other change brings the fresh state (clock included). Components that show
+ * a running time read it with a selector (`useGame((s) => s.playtimeSeconds)`).
+ * Without this every open window re-rendered once a second, which showed as
+ * a dropped frame per second while dragging with many windows open.
+ */
+function useWholeGame(): Game {
+  const last = useRef<Game | null>(null);
+  const snapshot = () => {
+    const now = gameStore.getState();
+    if (!last.current || !sameExceptClock(last.current, now)) last.current = now;
+    return last.current;
+  };
+  // The same snapshot on the server (static renders in tests).
+  return useSyncExternalStore(gameStore.subscribe, snapshot, snapshot);
+}
+function useGameHook(): Game;
+function useGameHook<T>(selector: (s: Game) => T): T;
+function useGameHook<T>(selector?: (s: Game) => T) {
+  // Each call site always passes a selector or never does, so the hook
+  // order is stable.
+  return selector ? gameStore(selector) : useWholeGame();
+}
+/** The game store: a hook, plus zustand's getState/setState/subscribe/persist. */
+export const useGame = Object.assign(useGameHook, gameStore);
 /**
  * Badge list from a save. Older saves recorded the badge as a run flag,
  * which a new run cleared; those are read here so no badge is lost.

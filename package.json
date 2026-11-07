@@ -17,7 +17,8 @@
     "test:shell": "tsx scripts/verify-shell.ts",
     "test:windows": "tsx scripts/verify-windows.ts",
     "test:environment": "tsx scripts/verify-environment.ts",
-    "test:ipc": "tsx scripts/verify-ipc.ts"
+    "test:ipc": "tsx scripts/verify-ipc.ts",
+    "record:setpieces": "tsx scripts/record-setpieces.ts"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.1.0",

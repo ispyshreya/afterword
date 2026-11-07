@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import Wallpaper from "./engine/procedural/Wallpaper";
 import { PixelSprite } from "./engine/sprites/PixelSprite";
@@ -26,6 +26,7 @@ import {
   shortcutFor,
 } from "./engine/os/shortcuts";
 import StoryEffects from "./engine/vfx/StoryEffects";
+import { WallpaperFlicker } from "./engine/vfx/Layers";
 import BootSequence, { SLIDE_UP_MS } from "./engine/os/BootSequence";
 import { onboardingVideo } from "./content/media";
 import EndingSequence from "./apps/Endings/EndingSequence";
@@ -63,6 +64,14 @@ export default function App() {
     g.fire({ type: "appOpened", id: app });
     audio.sfx("open");
   };
+  // A stable handle on `open` for the windows' apps, so a re-render of the
+  // shell (focus, drag, a new window) doesn't re-render every app body.
+  const openRef = useRef(open);
+  openRef.current = open;
+  const stableOpen = useCallback<OpenApp>(
+    (...args) => openRef.current(...args),
+    [],
+  );
   useEffect(() => startChatPacer(), []);
   // Load app code in idle time once the desktop is up, so windows open instantly.
   useEffect(() => {
@@ -235,6 +244,7 @@ export default function App() {
           paused={wm.windows.some((w) => w.maximized && !w.minimized)}
           motion={!g.settings.reduceMotion}
         />
+        {screen === "desktop" && !g.ending && <WallpaperFlicker />}
         <div className="webcam-led" />
         {screen === "desktop" && !g.ending && (
           <>
@@ -494,7 +504,7 @@ export default function App() {
         {screen === "desktop" &&
           (!g.ending || g.ending === "C" || g.ending === "D") && (
             <Windows wm={wm}>
-              {(w) => <AppRouter app={w.app} id={w.id} open={open} />}
+              {(w) => <AppRouter app={w.app} id={w.id} open={stableOpen} />}
             </Windows>
           )}
         {g.ending && !replay && (
@@ -564,7 +574,7 @@ export default function App() {
         )}
         {screen === "desktop" && !g.ending && (
           <>
-            <StoryEffects />
+            <StoryEffects open={open} />
             <ContextMenu />
           </>
         )}
