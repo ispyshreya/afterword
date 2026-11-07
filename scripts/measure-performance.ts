@@ -216,9 +216,15 @@ async function memorySession(minutes: number) {
     const ws = await app.evaluate(({ app }) =>
       app.getAppMetrics().reduce((s, m) => s + m.memory.workingSetSize, 0),
     );
-    const heap = (await page.evaluate(
-      "(performance.memory && performance.memory.usedJSHeapSize) || 0",
-    )) as number;
+    // Precise live heap after a full garbage collection (performance.memory
+    // is bucketed and refreshed only every few minutes, so it can't show
+    // growth). Retained memory is what a leak would add to.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("HeapProfiler.collectGarbage");
+    const { usedSize: heap } = (await cdp.send("Runtime.getHeapUsage")) as {
+      usedSize: number;
+    };
+    await cdp.detach();
     samples.push({
       minute,
       workingSetMB: Number((ws / 1024).toFixed(1)),
