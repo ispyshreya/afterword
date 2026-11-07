@@ -4,6 +4,16 @@
 // fixed identifiers (device, executor IDs, endpoint, address, coordinates).
 // The scanner only reads canon; it never changes it.
 import { canon, CanonEvent } from "../src/content/canon";
+import {
+  datedEventWords,
+  nameAliases,
+  nightEventWords,
+  notMisspellings as notMisspellingList,
+  supportingNightTimes as supportingList,
+} from "../src/content/canonChecks";
+
+const supportingNightTimes = new Set(supportingList);
+const notMisspellings = new Set(notMisspellingList);
 
 export interface CorpusEntry {
   /** Where the text came from (module and path, or file and line). */
@@ -37,37 +47,6 @@ const nightEvents = (Object.keys(canon.dates) as CanonEvent[]).filter((k) => {
 const nightTimes = new Map(
   nightEvents.map((k) => [k, canon.dates[k].slice(11, 16)] as const),
 );
-
-/**
- * Authored supporting detail on that night that is not itself a canon event
- * (a sampled measurement series and a trip's pickup and drop-off). Listed
- * so the scanner can tell them apart from a typo in a canon time.
- */
-export const supportingNightTimes = new Set([
-  "01:18",
-  "01:20",
-  "01:24",
-  "01:27",
-  "01:29",
-  "01:31",
-  "01:58",
-  "02:12",
-]);
-
-/**
- * Words that tie a phrase to one canonical event on that night. A phrase
- * that names exactly one of these events and states exactly one time must
- * state the canonical time.
- */
-const nightEventWords: Partial<Record<CanonEvent, RegExp>> = {
-  doorbell: /doorbell|saved frame/i,
-  unlock: /desktop app/i,
-  lights: /\blights?\b|brightness|switch/i,
-  heartZero: /flat ?line/i,
-  deletion: /delet|cancell?ed/i,
-  tessArrival: /keypad|code opened/i,
-  voicemail: /voicemail/i,
-};
 
 const TIME =
   /(?<![\d:.T])([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?!\d)\s*(AM|PM|am|pm|a\.m\.|p\.m\.)?/g;
@@ -223,19 +202,6 @@ function dateTokens(text: string): DateToken[] {
   return tokens;
 }
 
-/**
- * Canon events that are recalled by date in prose, with the words that tie
- * a phrase to each. A phrase that names one of these and states one date
- * must state the canonical date (and year, when it gives one).
- */
-const datedEventWords: Partial<Record<CanonEvent, RegExp>> = {
-  vossDeath: /\b(?:died|death|found dead|hanged|in custody)\b/i,
-  ruling: /\bruling\b|\bruled\b/i,
-  sobriety: /\bsober|sobriety|\bclean since\b|day one\b|day 1\b/i,
-  discovery: /\bfound her\b|\bwellness check\b|\bdiscovered (?:her|the body)\b/i,
-  spywareDiscovered: /\bspyware\b|\bfound (?:their|the) program\b/i,
-};
-
 function dateConflicts(entry: CorpusEntry, out: Conflict[]) {
   for (const clause of clauses(entry.text)) {
     const dates = dateTokens(clause);
@@ -319,8 +285,6 @@ const personNames = Object.values(canon.names).map((full) => {
   const parts = full.replace(/^Dr\. /, "").split(" ");
   return { full, first: parts[0], last: parts[parts.length - 1] };
 });
-/** Short forms of a first name that the writing uses for the same person. */
-export const nameAliases: Record<string, string[]> = { Daniel: ["Danny"] };
 
 const firstNames = new Map<string, Set<string>>();
 for (const p of personNames)
@@ -355,8 +319,6 @@ const spellingTargets = [
     personNames.flatMap((p) => [p.first, p.last]).filter((n) => n.length >= 6),
   ),
 ];
-/** Ordinary words within two letters of a name, which are not misspellings. */
-export const notMisspellings = new Set<string>(["Brand"]);
 
 function nameConflicts(entry: CorpusEntry, out: Conflict[]) {
   const text = entry.text;

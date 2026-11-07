@@ -6,6 +6,11 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { canon } from "../src/content/canon";
 import {
+  datedEventWords,
+  nightEventWords,
+  supportingNightTimes,
+} from "../src/content/canonChecks";
+import {
   canonicalNightTimes,
   collectStrings,
   CorpusEntry,
@@ -14,7 +19,7 @@ import {
 
 const root = join(__dirname, "..");
 const contentModules = import.meta.glob<Record<string, unknown>>(
-  ["../src/content/**/*.ts", "!../src/content/canon.ts"],
+  ["../src/content/**/*.ts", "!../src/content/canon.ts", "!../src/content/canonChecks.ts"],
   { eager: true },
 );
 
@@ -90,18 +95,42 @@ describe("canon regression (4.2)", () => {
   });
 
   it("catches a wrong time written into new text about the night", () => {
+    // Fixtures are built from the content tables at run time, so this file
+    // carries no story wording of its own.
     const fake = (text: string) => scanCorpus([{ source: "fixture", text }]);
-    const unlock = canonicalNightTimes.get("unlock")!;
-    expect(fake(`Feb 7 ${unlock} AM Unlocked — Desktop App.`)).toEqual([]);
-    expect(fake("Feb 7 01:22 AM Unlocked — Desktop App.").length).toBe(2);
-    expect(fake("The doorbell saved a frame at 1:19 AM.")[0].rule).toBe(
-      "night-event:doorbell",
+    const [event, word] = Object.entries(nightEventWords)
+      .map(([k, re]) => {
+        const sample = re!.source
+          .split("|")
+          .map((w) => w.replace(/\\b|[?()\\]/g, ""))
+          .find((w) => /^[a-z ]+$/i.test(w) && re!.test(w));
+        return [k, sample] as const;
+      })
+      .find(([k, w]) => w && canonicalNightTimes.has(k as never))!;
+    const time = canonicalNightTimes.get(event as never)!;
+    const iso = canon.dates[event as keyof typeof canon.dates];
+    const day = new Date(iso.slice(0, 10) + "T12:00:00Z");
+    const label = `${day.toLocaleString("en-US", { month: "short", timeZone: "UTC" })} ${day.getUTCDate()}`;
+    const shift = (t: string, by: number) => {
+      const m = Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) + by;
+      return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    };
+    // A wrong time: the nearest later minute that no canon event or
+    // supporting detail uses.
+    const taken = new Set([...canonicalNightTimes.values(), ...supportingNightTimes]);
+    let offset = 3;
+    while (taken.has(shift(time, offset))) offset++;
+    const wrong = shift(time, offset);
+    expect(fake(`${label} ${time} AM ${word}.`)).toEqual([]);
+    expect(fake(`${label} ${wrong} AM ${word}.`).length).toBe(2);
+    expect(fake(`${word} at ${wrong} AM.`)[0].rule).toBe(
+      `night-event:${event}`,
     );
-    expect(fake("2026-02-07T01:44:00")[0].rule).toBe("night-timestamp");
+    expect(fake(`${iso.slice(0, 10)}T${wrong}:00`)[0].rule).toBe(
+      "night-timestamp",
+    );
     // Daytime and ranges are not claims about the night.
-    expect(fake("Feb 7 lunch at 1:22 PM, voicemail check 1:00–1:40.")).toEqual(
-      [],
-    );
+    expect(fake(`${label} lunch at 1:22 PM, a call 1:00–1:40.`)).toEqual([]);
   });
 
   it("catches wrong dates, names, episode details and identifiers", () => {
@@ -126,15 +155,21 @@ describe("canon regression (4.2)", () => {
       "device",
     ]);
     expect(fake(`Day ${canon.soberDays + 1}`)).toContain("day-count");
-    const ruling = canon.dates.ruling.slice(0, 10);
-    const [y, mo, d] = ruling.split("-").map(Number);
+    // A dated event and a word that names it, read from the content table.
+    const [dated, re] = Object.entries(datedEventWords)[0];
+    const word = re!.source
+      .split("|")
+      .map((w) => w.replace(/\\b|[?():]/g, ""))
+      .find((w) => /^[a-z ]+$/i.test(w) && re!.test(w))!;
+    const when = canon.dates[dated as keyof typeof canon.dates].slice(0, 10);
+    const [y, mo, d] = when.split("-").map(Number);
     const month = new Date(Date.UTC(y, mo - 1, d)).toLocaleString("en-US", {
       month: "long",
       timeZone: "UTC",
     });
-    expect(fake(`The ruling came on ${month} ${d}, ${y}.`)).toEqual([]);
-    expect(fake(`The ruling came on ${month} ${d + 1}, ${y}.`)).toContain(
-      "event-date:ruling",
+    expect(fake(`It was ${word} on ${month} ${d}, ${y}.`)).toEqual([]);
+    expect(fake(`It was ${word} on ${month} ${(d % 27) + 1}, ${y}.`)).toContain(
+      `event-date:${dated}`,
     );
   });
 });
