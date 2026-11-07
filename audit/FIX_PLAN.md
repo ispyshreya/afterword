@@ -389,8 +389,8 @@ Task: roadmap Phase 4 items 4.1 to 4.6, plus release packaging polish.
    recording) write to a git-ignored scratch folder by default, so no check
    run can ever overwrite tracked files. Writing into audit/screenshots/ must
    need an explicit opt-in (an environment variable or flag). Add the scratch
-   folder to .gitignore. Then write SUMMARY.md at the project root
-   recommending what to do with these six protected screenshots: restore
+   folder to .gitignore. Then, in audit/session-reports/SUMMARY.md (the one
+   summary file; add to it if it exists, never create another), recommend what to do with these six protected screenshots: restore
    them to their committed versions, or commit the current working copies.
    Give the reason. List paths only, never describe their contents:
    audit/screenshots/SPOILERS/routes/hearth-scrubbed.png,
