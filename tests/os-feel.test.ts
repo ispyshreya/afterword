@@ -85,6 +85,36 @@ describe("window geometry (AW-009, AW-010, AW-035)", () => {
     expect(clampMove({ x: -5000, y: -50, w: 600, h: 400 })).toMatchObject({ x: -560, y: 0 });
     expect(clampMove({ x: 5000, y: 5000, w: 600, h: 400 }).x).toBe(STAGE_W - 40);
   });
+  test("resizing a partially off-screen window keeps its title bar reachable", () => {
+    const starts = [
+      { x: -700, y: 0, w: 740, h: 548 },
+      { x: 1240, y: 654, w: 740, h: 548 },
+    ];
+    for (const start of starts)
+      for (const edge of ["n", "s", "e", "w", "ne", "nw", "se", "sw"] as const)
+        for (const delta of [-1000, -40, 40, 1000]) {
+          const r = resizeRect(start, edge, delta, delta);
+          expect(r.x + r.w).toBeGreaterThanOrEqual(40);
+          expect(r.x).toBeLessThanOrEqual(STAGE_W - 40);
+          expect(r.y).toBeGreaterThanOrEqual(0);
+          expect(r.y).toBeLessThanOrEqual(STAGE_H - TASKBAR_H - 28);
+          expect(r.w).toBeGreaterThanOrEqual(MIN_W);
+          expect(r.h).toBeGreaterThanOrEqual(MIN_H);
+        }
+  });
+  test("eviction protects the visible focused window when newer windows are minimized", () => {
+    expect(evictionCandidate([
+      { id: "a", z: 1, opened: 1, minimized: false },
+      { id: "b", z: 2, opened: 2, minimized: true },
+      { id: "c", z: 3, opened: 3, minimized: true },
+    ])).toBe("b");
+  });
+  test("eviction can select the oldest window when every window is minimized", () => {
+    expect(evictionCandidate([
+      { id: "a", z: 3, opened: 1, minimized: true },
+      { id: "b", z: 2, opened: 2, minimized: true },
+    ])).toBe("a");
+  });
   test("the 13th window closes the oldest window that is not focused", () => {
     const windows = [
       { id: "a", z: 9, opened: 1 },

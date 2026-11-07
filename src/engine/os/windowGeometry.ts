@@ -115,12 +115,13 @@ export function resizeRect(start: Rect, edge: Edge, dx: number, dy: number) {
     y = Math.max(0, Math.min(bottom - MIN_H, start.y + dy));
     h = bottom - y;
   }
-  return {
+  // Shrinking a window already at a drag boundary must not hide its title bar.
+  return clampMove({
     x: Math.round(x),
     y: Math.round(y),
     w: Math.round(Math.max(MIN_W, w)),
     h: Math.round(Math.max(MIN_H, h)),
-  };
+  });
 }
 
 /**
@@ -128,11 +129,16 @@ export function resizeRect(start: Rect, edge: Edge, dx: number, dy: number) {
  * the focused one.
  */
 export function evictionCandidate(
-  windows: readonly { id: string; z: number; opened: number }[],
+  windows: readonly { id: string; z: number; opened: number; minimized?: boolean }[],
 ): string | null {
   if (!windows.length) return null;
-  const focused = windows.reduce((a, b) => (b.z > a.z ? b : a));
-  const rest = windows.filter((w) => w.id !== focused.id);
+  // Minimizing leaves z intact; focus belongs to the highest visible window.
+  const visible = windows.filter((w) => !w.minimized);
+  const focused = visible.reduce<(typeof windows)[number] | undefined>(
+    (a, b) => (!a || b.z > a.z ? b : a),
+    undefined,
+  );
+  const rest = windows.filter((w) => w.id !== focused?.id);
   if (!rest.length) return null;
   return rest.reduce((a, b) => (b.opened < a.opened ? b : a)).id;
 }

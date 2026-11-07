@@ -268,6 +268,27 @@ async function run() {
     fmt(smallest),
   );
 
+  // A window can be dragged partly off-screen, then made narrower there.
+  const east = (await win("My Files").locator(".resize-e").boundingBox())!;
+  await drag({ x: east.x + 3, y: east.y + 40 }, 240, 0);
+  const boundaryTitle = (await win("My Files").locator(".titlebar span").boundingBox())!;
+  await drag({ x: boundaryTitle.x + 20, y: boundaryTitle.y + 8 }, -2000, 0);
+  const offscreen = await rect("My Files");
+  check("dragging to the left boundary leaves 40px visible", !!offscreen && offscreen.x + offscreen.w === 40);
+  const boundaryEdge = (await win("My Files").locator(".resize-e").boundingBox())!;
+  await drag({ x: boundaryEdge.x + 3, y: boundaryEdge.y + 40 }, -120, 0);
+  const boundarySized = await rect("My Files");
+  check(
+    "resizing at the left boundary keeps the title bar reachable",
+    !!offscreen && !!boundarySized && boundarySized.w === offscreen.w - 120 && boundarySized.x + boundarySized.w >= 40,
+    fmt(boundarySized),
+  );
+  if (!boundarySized || boundarySized.x + boundarySized.w < 40)
+    throw new Error("Boundary resize made the window unreachable");
+  await win("My Files").locator('button[title="Close"]').click();
+  await win("My Files").waitFor({ state: "detached" });
+  await openFromStart("My Files");
+
   // Twelve windows at most; the 13th closes the oldest unfocused one.
   for (const name of [
     "Recycle Bin",
@@ -308,6 +329,27 @@ async function run() {
     "a toast explains the closed window",
     (await page.locator(".toast").filter({ hasText: "closed to make room" }).count()) === 1,
   );
+
+  // The visible focused window stays protected when all newer ones minimize.
+  for (const name of [
+    "Postbox", "Relay", "Snapshots", "Waveline", "Notes", "Driftwood",
+    "Hearth Home", "Pulse", "Corkboard", "Calendar", "Tally",
+  ]) {
+    const tab = page.locator(`.task-tab[data-window-id="${name}"]`);
+    if (!(await tab.getAttribute("class"))!.includes("focused")) await tab.click();
+    await settle();
+    await win(name).locator('button[title="Minimize"]').click();
+    await win(name).waitFor({ state: "detached" });
+  }
+  check("the oldest visible window gains focus after newer windows minimize",
+    (await win("Recycle Bin").getAttribute("class"))!.includes("active"));
+  await openFromStart("My Files");
+  check("eviction preserves the visible focused window",
+    (await win("Recycle Bin").count()) === 1);
+  check("eviction closes the oldest minimized window",
+    (await page.locator('.task-tab[data-window-id="Postbox"]').count()) === 0);
+  check("minimized windows count toward the twelve-window limit",
+    (await page.locator('.task-tab').count()) === 12);
 
   check("no renderer errors", errors.length === 0, errors.join(" | "));
   await app.evaluate(({ app }) => app.exit());
