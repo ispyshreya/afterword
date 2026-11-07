@@ -1,10 +1,10 @@
 # Manager state
 
 - Scope: run Sessions 8, 9, 10, 11 from audit/FIX_PLAN.md in order. Session 12 is skipped (run separately in Codex).
-- Current session: 9
-- Current step: Session 9 passed; pushing and checking CI, then starting Session 10 helper
-- Last verified commit: 54f6407 (Session 9 final)
-- Continuations used this session: 0 of 2 (the restart-recovery helper does not count; owner ruling: the restart was a Windows Update reboot, not a helper failure)
+- Current session: 10
+- Current step: Session 10 helper running (started after the plan-update commits)
+- Last verified commit: 54f6407 (Session 9 final); last manager commit before Session 10 is the one recording this step
+- Continuations used this session: 0 of 2
 - Protected files (never stage, commit, revert or overwrite):
   - audit/screenshots/SPOILERS/routes/hearth-scrubbed.png
   - audit/screenshots/SPOILERS/routes/pulse-grey.png
@@ -26,3 +26,5 @@
 - Incident: the manager's own Session 9 check runs overwrote the six protected files (screenshot env vars not set). All six were restored from the earlier backup copy; full SHA-256 hashes match the values recorded at session start.
 - Owner: added Session 11 step 9 in FIX_PLAN.md (screenshot-capturing scripts default to a git-ignored scratch folder, tracked folders need explicit opt-in; audit/session-reports/SUMMARY.md recommends restore vs commit for the six protected screenshots, paths only, owner decides). Until Session 11 lands, the protected-file rule and the env-var rule above still apply. Manager verification of Session 11 must confirm a default check run leaves git status clean and audit/session-reports/SUMMARY.md lists paths only.
 - Owner: one summary file only, audit/session-reports/SUMMARY.md. Session 11 step 9 now points there; no root SUMMARY.md may be created.
+- Session 9 CI: 23c9b11 pushed; Tests and Windows builds workflows both success.
+- Session 10: helper started.
