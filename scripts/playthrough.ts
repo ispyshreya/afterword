@@ -17,6 +17,11 @@ let page: Page, app: ElectronApplication;
 const shots = captureDir("routes") + "/";
 const errors: string[] = [];
 const target = process.env.AFTERWORD_ENDING || "C";
+// AFTERWORD_APP_EXE plays a packaged Afterword.exe instead of the built
+// sources; AFTERWORD_ROUTE_MINUTES stops cleanly after that much play
+// (used for the install check: "play the first five minutes").
+const appExe = process.env.AFTERWORD_APP_EXE;
+const routeMinutes = Number(process.env.AFTERWORD_ROUTE_MINUTES || 0);
 async function closeAll() {
   while (await page.locator(".os-window").count()) {
     const active = page.locator(
@@ -457,8 +462,9 @@ async function run() {
   delete process.env.ELECTRON_RUN_AS_NODE;
   await mkdir(shots, { recursive: true });
   const profile = await mkdtemp(join(tmpdir(), "afterword-playtest-"));
+  const started = Date.now();
   app = await electron.launch({
-    args: ["."],
+    ...(appExe ? { executablePath: appExe, args: [] } : { args: ["."] }),
     env: { ...process.env, AFTERWORD_TEST_PROFILE: profile } as Record<
       string,
       string
@@ -527,7 +533,12 @@ async function run() {
   }
   await bin.getByRole("button", { name: "Restore All", exact: true }).click();
   await bin.locator(".file-summary").getByText(/312 restored|313 restored/).waitFor();
+  let timeUp = false;
   for (const d of deductions) {
+    if (routeMinutes && Date.now() - started > routeMinutes * 60000) {
+      timeUp = true;
+      break;
+    }
     if (target === "E0" && d.id === "D5.1") break;
     if (d.id === "D2.1") await playEpisodeFrom("episode2", 74);
     if (target === "D" && d.id === "D3.1") {
@@ -555,7 +566,11 @@ async function run() {
       if (slot.type === "card") await pin(slot.answer);
     await solve(d.id);
   }
-  await finishRoute();
+  if (timeUp)
+    console.log(
+      `TIME LIMIT: played ${((Date.now() - started) / 60000).toFixed(1)} minutes`,
+    );
+  else await finishRoute();
   await page.screenshot({ path: shots + "playthrough-" + target + ".png" });
   const reports = captureDir("build");
   await mkdir(reports, { recursive: true });
