@@ -1,5 +1,6 @@
 import { useGame, defaultSettings } from "../../engine/state/store";
 import { readSaves } from "../../engine/state/saves";
+import SoundTest from "./SoundTest";
 export default function Settings() {
   const g = useGame();
   return (
@@ -21,6 +22,7 @@ export default function Settings() {
           <small>{g.settings[key]}%</small>
         </label>
       ))}
+      <SoundTest />
       <h3>Reading & accessibility</h3>
       <label className="setting-row">
         Text size

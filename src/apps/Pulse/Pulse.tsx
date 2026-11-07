@@ -77,6 +77,7 @@ export default function Pulse() {
       const bpm = heartRateAt(record, minute);
       if (bpm > 0 && now >= nextBeep) {
         audio.sfx("beep");
+        audio.sfx("heartbeat");
         nextBeep = now + 60000 / bpm;
       }
       if (minute >= last) {

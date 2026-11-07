@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { transcriptLines } from "../engine/audio/transcript";
+import { audio } from "../engine/audio/AudioEngine";
 import { useGame } from "../engine/state/store";
 import { evidence, evidenceById } from "../content/evidence";
 import { ContentItem } from "../content/types";
@@ -598,6 +599,7 @@ function PasswordApp({ app }: { app: string }) {
               else g.useTool(app, "unlocked");
               setError("");
             } else {
+              audio.sfx(kind === "tidepool" ? "keyMiss" : "error");
               setError("That doesn’t open it. Try again.");
               g.toast("The key doesn’t fit.");
             }

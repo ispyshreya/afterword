@@ -48,16 +48,9 @@ export default function Waveline({ fileId }: { fileId?: string }) {
   useEffect(() => {
     const cue = profile?.cue;
     if (playing && cue && time >= cue.at && time < cue.at + 0.25)
+      // Five quick blips in the recorded voice, rising in pitch.
       for (let i = 0; i < 5; i++)
-        audio.tone(
-          440 + i * 40,
-          460 + i * 40,
-          0.08,
-          "voice",
-          "sine",
-          0.04,
-          i * 0.1,
-        );
+        audio.voice("Tess", { pitch: 1 + i * 0.09, delay: i * 0.1 });
   }, [time]);
   useEffect(() => {
     if (playing && current) g.playback(current.id, time);

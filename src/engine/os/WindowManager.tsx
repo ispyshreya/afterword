@@ -1,4 +1,5 @@
 import { useGame } from "../state/store";
+import { audio } from "../audio/AudioEngine";
 import { ReactNode, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "../sprites/PixelSprite";
@@ -96,9 +97,7 @@ export function useWindows() {
   };
   const topZ = (list: OSWindow[]) => Math.max(0, ...list.map((w) => w.z)) + 1;
   const update = (id: string, change: (w: OSWindow) => Partial<OSWindow>) =>
-    commit(
-      ref.current.map((w) => (w.id === id ? { ...w, ...change(w) } : w)),
-    );
+    commit(ref.current.map((w) => (w.id === id ? { ...w, ...change(w) } : w)));
   function puff(w: OSWindow) {
     if (useGame.getState().settings.reduceMotion) return;
     const r = shownRect(w),
@@ -109,6 +108,7 @@ export function useWindows() {
   function minimize(id: string) {
     const w = ref.current.find((i) => i.id === id);
     if (!w || w.minimized) return;
+    audio.sfx("minimize");
     const r = shownRect(w),
       tab = tabCenter(id);
     exits.current[id] = tab
@@ -202,7 +202,10 @@ export function useWindows() {
       const w = ref.current.find((i) => i.id === id);
       if (!w) return;
       exits.current[id] = { kind: "close" };
-      if (!w.minimized) puff(w);
+      if (!w.minimized) {
+        puff(w);
+        audio.sfx("close");
+      }
       commit(ref.current.filter((i) => i.id !== id));
     },
     focus(id: string) {
@@ -269,7 +272,14 @@ export function Windows({
   );
 }
 
-const PUFF_COLORS = ["#F7C6D0", "#CDB8F0", "#BDE8D4", "#B9DDF5", "#FFE7A3", "#FFC9A8"];
+const PUFF_COLORS = [
+  "#F7C6D0",
+  "#CDB8F0",
+  "#BDE8D4",
+  "#B9DDF5",
+  "#FFE7A3",
+  "#FFC9A8",
+];
 /** Six pastel pixels burst from the close button. */
 function ClosePuff({ x, y }: Point) {
   return (
@@ -453,11 +463,7 @@ function WindowFrame({
           (e.currentTarget as HTMLElement).classList.remove("settle");
       }}
     >
-      <WindowTitle
-        w={w}
-        wm={wm}
-        onDrag={startDrag}
-      />
+      <WindowTitle w={w} wm={wm} onDrag={startDrag} />
       <div className="window-body">
         <WindowBoundary app={w.app} onClose={() => wm.close(w.id)}>
           {children(w)}

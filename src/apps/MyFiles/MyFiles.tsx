@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { audio } from "../../engine/audio/AudioEngine";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { useGame } from "../../engine/state/store";
@@ -285,7 +286,10 @@ function Explorer({ open, start = HOME }: { open: OpenApp; start?: string }) {
                 className={`${details ? "file-row" : "file-icon"} ${n.path === selected ? "selected" : ""} ${n.hidden ? "ghost" : ""} ${justRestored(n.id) ? "just-restored" : ""} ${nodeVanishing(n, g.wipeSeconds) ? "wipe-vanish" : ""}`}
                 title={q ? n.parent : undefined}
                 onClick={() => setSelected(n.path)}
-                onDoubleClick={() => activate(n)}
+                onDoubleClick={() => {
+                  audio.sfx("doubleClick");
+                  activate(n);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") activate(n);
                 }}

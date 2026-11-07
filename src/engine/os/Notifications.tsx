@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { PixelSprite } from "../sprites/PixelSprite";
+import { audio } from "../audio/AudioEngine";
 import { useGame } from "../state/store";
 import { WIPE_TOTAL_SECONDS, countdownLabel } from "../systems/clock";
 
@@ -22,7 +24,10 @@ export function WipeBanner({ seconds }: { seconds: number }) {
       <span className="wipe-flame" aria-hidden="true">
         <svg viewBox="0 0 12 16" width="18" height="24">
           <path d="M6 15 C1 12 2 7 6 1 C10 7 11 12 6 15 Z" />
-          <path className="core" d="M6 14 C4 12 4.5 9.5 6 7 C7.5 9.5 8 12 6 14 Z" />
+          <path
+            className="core"
+            d="M6 14 C4 12 4.5 9.5 6 7 C7.5 9.5 8 12 6 14 Z"
+          />
         </svg>
       </span>
       <span className="wipe-label">
@@ -38,6 +43,10 @@ export function WipeBanner({ seconds }: { seconds: number }) {
 /** Shows the store's current toast, if any. */
 export function Toast() {
   const text = useGame((s) => s.toastText);
+  // A new notification chimes.
+  useEffect(() => {
+    if (text) audio.sfx("notification");
+  }, [text]);
   return text ? <ToastCard text={text} /> : null;
 }
 

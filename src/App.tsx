@@ -157,11 +157,15 @@ export default function App() {
   ]);
   useEffect(() => {
     const track: Track = musicFor(g);
-    audio.setTrack(
-      screen === "menu" || screen === "boot" ? "Gentle Goodbye" : track,
-      g.corruption / 5,
+    const portal = ["menu", "boot", "warning", "settings", "chapters"].includes(
+      screen,
     );
-  }, [g.chapter, g.wipeSeconds === null, g.ending, screen]);
+    // The portal and boot stay sweet; on the laptop, tension follows corruption.
+    audio.setTrack(
+      portal ? "Gentle Goodbye" : track,
+      portal ? 0 : g.corruption / 5,
+    );
+  }, [g.chapter, g.corruption, g.wipeSeconds === null, g.ending, screen]);
   useEffect(() => {
     audio.setVolumes({
       master: g.settings.master,

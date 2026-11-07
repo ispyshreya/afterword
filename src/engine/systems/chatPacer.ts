@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { useGame, ChatMessage } from "../state/store";
 import { triggers } from "./triggers";
+import { audio } from "../audio/AudioEngine";
 import { typingDelay, Pace } from "../../content/chat";
 
 /**
@@ -64,6 +65,7 @@ function pump() {
   if (shown >= log.length) return;
   const m = log[shown];
   if (m.who !== "Marcus") {
+    if (!m.ghost) audio.sfx("out");
     useChatPace.setState({ shown: shown + 1 });
     pump();
     return;
@@ -77,6 +79,7 @@ function pump() {
       wait(steps[i].ms, gen, () => next(i + 1));
       return;
     }
+    if (!m.ghost) audio.sfx("chat");
     useChatPace.setState({
       typing: false,
       shown: useChatPace.getState().shown + 1,

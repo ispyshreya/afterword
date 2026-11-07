@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { audio } from "../audio/AudioEngine";
 import { Icon, appNames } from "../sprites/PixelSprite";
 import { useGame } from "../state/store";
 import { WIPE_TOTAL_SECONDS } from "../systems/clock";
@@ -125,15 +126,17 @@ export default function Desktop({ open }: { open: OpenApp }) {
                 // A drifted icon snaps back when the player clicks it.
                 if (drift?.name === name) setDrift(null);
               }}
-              onDoubleClick={(e) => launch(name, e.currentTarget)}
+              onDoubleClick={(e) => {
+                audio.sfx("doubleClick");
+                launch(name, e.currentTarget);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") launch(name, e.currentTarget);
               }}
               onContextMenu={(e) => {
                 setSelected(name);
                 const target = e.currentTarget;
-                if (file)
-                  openContext(e, file, () => launch(name, target));
+                if (file) openContext(e, file, () => launch(name, target));
                 else openAppContext(e, name, () => launch(name, target));
               }}
             >

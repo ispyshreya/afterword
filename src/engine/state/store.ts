@@ -54,6 +54,16 @@ import { gameClock, WIPE_TOTAL_SECONDS } from "../systems/clock";
 import { runRules, RuleHost } from "../systems/rules";
 import { readSaves, writeSave, decodeSave } from "./saves";
 import { chapterStartState } from "./startAtChapter";
+
+/** Files vanish from the wipe in a batch every this many seconds. */
+const WIPE_BATCH_SECONDS = 20;
+/** Each batch of the wipe: a dry tick that drops in pitch, and a crumple. */
+function wipeBatchSound(remaining: number) {
+  const elapsed = WIPE_TOTAL_SECONDS - remaining;
+  if (elapsed <= 0 || elapsed % WIPE_BATCH_SECONDS !== 0) return;
+  audio.sfx("wipe", { progress: elapsed / WIPE_TOTAL_SECONDS });
+  audio.sfx("deleted");
+}
 export type Settings = {
   master: number;
   music: number;
@@ -676,7 +686,10 @@ const gameStore = create<Game>()(
             if (p.due <= seconds) get().sayEvidence(p.id);
           if (s.wipeSeconds !== null) {
             if (s.wipeSeconds <= 1) get().finish("timer");
-            else set({ wipeSeconds: s.wipeSeconds - 1 });
+            else {
+              set({ wipeSeconds: s.wipeSeconds - 1 });
+              wipeBatchSound(s.wipeSeconds - 1);
+            }
           }
           if (get().ending) return;
           for (const tool of toolsLockingAt(s.lockdownAt, seconds))
@@ -695,7 +708,7 @@ const gameStore = create<Game>()(
           }
           set({ mounted: true, mountSeconds: 0 });
           get().toast("TIDEPOOL mounted as drive T:");
-          audio.sfx("unlock");
+          audio.sfx("resolve");
           get().useTool("TIDEPOOL", "mounted");
           void get().save("autosave");
         },

@@ -18,6 +18,7 @@
     "test:windows": "tsx scripts/verify-windows.ts",
     "test:environment": "tsx scripts/verify-environment.ts",
     "test:ipc": "tsx scripts/verify-ipc.ts",
+    "test:audio": "tsx scripts/verify-audio.ts",
     "record:setpieces": "tsx scripts/record-setpieces.ts"
   },
   "dependencies": {

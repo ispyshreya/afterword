@@ -9,6 +9,7 @@ import { Portrait } from "../../engine/procedural/Scene";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 import { chatIdle, useChatPace } from "../../engine/systems/chatPacer";
 import { useFx } from "../../engine/vfx/fxStore";
+import { audio } from "../../engine/audio/AudioEngine";
 
 /** Every chat bubble is an ordinary item: right-click or drag to pin it. */
 export function chatItem(message: ChatMessage, index: number): ContentItem {
@@ -50,6 +51,11 @@ export function ChatBubble({
 
 /** Marcus is typing. */
 export function TypingIndicator({ name }: { name: string }) {
+  // Soft typing clicks while the indicator is on screen.
+  useEffect(() => {
+    audio.typing(true);
+    return () => audio.typing(false);
+  }, []);
   return (
     <div className="chat-typing" role="status" aria-label={`${name} is typing`}>
       <span />
