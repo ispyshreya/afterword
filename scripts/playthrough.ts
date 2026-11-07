@@ -109,19 +109,27 @@ async function pin(id: string) {
       .locator(".audio-sidebar")
       .getByRole("button", { name: item.title, exact: true })
       .click();
-  } else if (item.app === "My Files" || item.app === "Recycle Bin") {
+  } else if (item.app === "Recycle Bin") {
+    // The deleted batch is a group in the bin's Details view.
+    await window
+      .getByRole("group", { name: "View" })
+      .getByRole("button", { name: "Details", exact: true })
+      .click();
+    await window.locator(".bin-group-header.bin-batch").click();
+  } else if (item.app === "My Files") {
     if (id === "E_AGEPROG" && !(await window.getByRole("checkbox").isChecked()))
       await window.getByRole("checkbox").check();
     await window
       .getByRole("textbox", { name: "Search files" })
       .fill(item.title);
+    // Double-click opens the file in its own viewer window.
     await window
       .locator(".file-icon,.file-row")
       .filter({
         has: page.locator("span").getByText(item.title, { exact: true }),
       })
       .first()
-      .click();
+      .dblclick();
   } else if (item.app === "Postbox") {
     await window
       .getByRole("textbox", { name: "Search Postbox" })
@@ -197,7 +205,8 @@ async function pin(id: string) {
   } else if (item.app === "Console Settings") {
     await window.locator(".item").filter({ hasText: item.title }).click();
   }
-  const reader = window.locator(".reader").filter({
+  // A file opened from My Files is now the active window.
+  const reader = page.locator(".os-window.active .reader").filter({
     has: page.getByRole("heading", { name: item.title, exact: true }),
   });
   // Exercise both pinning gestures: the first document goes by drag.
@@ -329,10 +338,11 @@ async function finishRoute() {
     }
     await openApp("My Files");
     await page.getByRole("textbox", { name: "Search files" }).fill("hi.mp4");
-    await page.locator(".file-icon").first().click();
+    // Double-clicking the video plays it in Reel.
     await page
-      .getByRole("button", { name: "Play in Reel", exact: true })
-      .click();
+      .locator(".file-icon")
+      .filter({ has: page.locator("span").getByText("hi.mp4", { exact: true }) })
+      .dblclick();
     await page
       .getByRole("button", { name: "Finish video", exact: true })
       .click();
@@ -497,19 +507,24 @@ async function run() {
   await page.getByLabel("Lockbox password", { exact: true }).fill("01192024");
   await page.getByRole("button", { name: "Unlock", exact: true }).click();
   await closeAll();
+  // The Recovery tile opens the Recycle Bin with restore enabled.
   await page
     .locator(".executor .tools-grid")
     .getByRole("button", { name: "Recovery", exact: true })
     .click();
+  const bin = page.locator(".os-window.active .recycle-bin");
+  await bin.waitFor();
   if (target === "D") {
-    await openApp("Recycle Bin");
-    await page
+    await bin
       .getByRole("textbox", { name: "Search files" })
       .fill("0388_scratch.txt");
-    await page.locator(".file-icon").first().click();
-    await page.getByRole("button", { name: "Restore", exact: true }).click();
+    await bin.locator(".file-icon").first().click();
+    await bin.getByRole("button", { name: "Restore", exact: true }).click();
+    await bin.getByRole("textbox", { name: "Search files" }).fill("");
     console.log("SIDE STEP 1");
   }
+  await bin.getByRole("button", { name: "Restore All", exact: true }).click();
+  await bin.locator(".file-summary").getByText(/312 restored|313 restored/).waitFor();
   for (const d of deductions) {
     if (target === "E0" && d.id === "D5.1") break;
     if (d.id === "D2.1") await playEpisodeFrom("episode2", 74);

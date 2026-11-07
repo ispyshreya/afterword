@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import Wallpaper from "./engine/procedural/Wallpaper";
 import { PixelSprite } from "./engine/sprites/PixelSprite";
-import { useWindows, Windows } from "./engine/os/WindowManager";
+import {
+  notePress,
+  useWindows,
+  Windows,
+  type OpenApp,
+} from "./engine/os/WindowManager";
+import { startDrip } from "./engine/os/cursors";
 import { audio, Track } from "./engine/audio/AudioEngine";
 import { useGame, slotKey, GameData } from "./engine/state/store";
 import { readSaves } from "./engine/state/saves";
@@ -12,7 +18,7 @@ import { startChatPacer } from "./engine/systems/chatPacer";
 import { startClock } from "./engine/systems/clock";
 import { endings, EndingId } from "./content/endings";
 import ExecutorConsole from "./console/ExecutorConsole";
-import AppRouter from "./apps/AppRouter";
+import AppRouter, { preloadApps } from "./apps/AppRouter";
 import Settings from "./apps/Settings/Settings";
 import {
   activeSearchSelector,
@@ -47,12 +53,21 @@ export default function App() {
     [replay, setReplay] = useState<EndingId | null>(null);
   const g = useGame(),
     wm = useWindows();
-  const open = (app: string, id = app, title = app) => {
-    wm.open(app, id, app === "Chat" ? persona(g.chapter).title : title);
+  const open: OpenApp = (app, id = app, title = app, origin) => {
+    wm.open(app, id, app === "Chat" ? persona(g.chapter).title : title, origin);
     g.fire({ type: "appOpened", id: app });
     audio.sfx("open");
   };
   useEffect(() => startChatPacer(), []);
+  // Load app code in idle time once the desktop is up, so windows open instantly.
+  useEffect(() => {
+    if (screen !== "desktop") return;
+    const timer = setTimeout(() => void preloadApps(), 1500);
+    return () => clearTimeout(timer);
+  }, [screen]);
+  // From corruption level 4 the arrow cursor drips (spec section 4).
+  const dripping = g.corruption >= 4 && !g.settings.reduceMotion;
+  useEffect(() => (dripping ? startDrip() : undefined), [dripping]);
   useEffect(() => {
     const resize = () =>
       setScale(Math.min(innerWidth / 1280, innerHeight / 720));
@@ -169,6 +184,10 @@ export default function App() {
     <MotionConfig reducedMotion={g.settings.reduceMotion ? "always" : "never"}>
       <main
         onPointerDown={(e) => {
+          notePress(e.clientX, e.clientY);
+          const target = e.target as HTMLElement;
+          if (start && !target.closest(".start-menu, .taskbar .start"))
+            setStart(false);
           audio.start();
           if ((e.target as HTMLElement).closest("button,select,input"))
             audio.sfx("click");

@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { processItems, viewOf } from "../../content/visibility";
-import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+import {
+  clickTarget,
+  openContext,
+  startPinDrag,
+} from "../../engine/os/ContextMenu";
 import { EvidenceReader } from "../AppRouter";
 export default function Processes() {
   const g = useGame(),
@@ -61,7 +65,7 @@ export default function Processes() {
                     className="process-row"
                     draggable
                     onDragStart={(e) => startPinDrag(e, row.item)}
-                    onContextMenu={(e) => openContext(e, row.item)}
+                    onContextMenu={(e) => openContext(e, row.item, clickTarget(e))}
                     onClick={() => {
                       setSelected(row.item.id);
                       g.openEvidence(row.item.id);

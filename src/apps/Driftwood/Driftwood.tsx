@@ -2,7 +2,11 @@ import { useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { appItems, viewOf } from "../../content/visibility";
 import { EvidenceReader } from "../AppRouter";
-import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+import {
+  clickTarget,
+  openContext,
+  startPinDrag,
+} from "../../engine/os/ContextMenu";
 import { browserHistory } from "../../content/browser";
 import AttachPicker from "../../engine/os/AttachPicker";
 import { keyRecordingId } from "../../content";
@@ -112,7 +116,7 @@ export default function Driftwood({
               key={page.id}
               draggable
               onDragStart={(e) => startPinDrag(e, page)}
-              onContextMenu={(e) => openContext(e, page)}
+              onContextMenu={(e) => openContext(e, page, clickTarget(e))}
               onClick={() => show(page.id, pageUrl(page))}
             >
               {page.title}

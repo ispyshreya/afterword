@@ -2,7 +2,11 @@ import { useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { appItems, viewOf } from "../../content/visibility";
 import { EvidenceReader } from "../AppRouter";
-import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+import {
+  clickTarget,
+  openContext,
+  startPinDrag,
+} from "../../engine/os/ContextMenu";
 export default function Notes({ open }: { open: (app: string) => void }) {
   const g = useGame(),
     [selected, setSelected] = useState("");
@@ -19,7 +23,7 @@ export default function Notes({ open }: { open: (app: string) => void }) {
             key={n.id}
             draggable
             onDragStart={(e) => startPinDrag(e, n)}
-            onContextMenu={(e) => openContext(e, n)}
+            onContextMenu={(e) => openContext(e, n, clickTarget(e))}
             onClick={() => setSelected(n.id)}
           >
             {n.title}

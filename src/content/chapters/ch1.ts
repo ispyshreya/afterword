@@ -55,8 +55,14 @@ export const rules = chapterRules(1, [
     ],
   },
   {
+    // Restore All (or restoring the last file of the deleted batch).
     id: "ch1.restored",
-    when: { event: "toolUsed", id: "Recovery", chapter: { min: 1 } },
+    when: {
+      event: "toolUsed",
+      id: "Recovery",
+      value: "all",
+      chapter: { min: 1 },
+    },
     if: { notFlag: "recovered" },
     do: [
       { setFlag: "recovered" },

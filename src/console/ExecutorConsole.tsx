@@ -80,8 +80,8 @@ export default function ExecutorConsole({
                 disabled={!g.toolAvailable(tool)}
                 onClick={() => {
                   g.useTool(tool, tool === "Show Hidden" ? "on" : undefined);
-                  if (tool === "Recovery") return;
-                  if (tool === "Show Hidden") open("My Files");
+                  if (tool === "Recovery") open("Recycle Bin");
+                  else if (tool === "Show Hidden") open("My Files");
                   else
                     open(
                       tool === "Process & Log Viewer"

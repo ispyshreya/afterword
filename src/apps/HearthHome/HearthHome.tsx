@@ -16,7 +16,11 @@ import {
 } from "../../content/chapters/taskLists";
 import Scene from "../../engine/procedural/Scene";
 import { EvidenceReader } from "../AppRouter";
-import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+import {
+  clickTarget,
+  openContext,
+  startPinDrag,
+} from "../../engine/os/ContextMenu";
 
 const deviceIcons = ["⌂", "▣", "◌", "°"];
 const folderFor = (tab: string) =>
@@ -161,7 +165,7 @@ export default function HearthHome() {
                   aria-label={i.title}
                   draggable
                   onDragStart={(e) => startPinDrag(e, i)}
-                  onContextMenu={(e) => openContext(e, i)}
+                  onContextMenu={(e) => openContext(e, i, clickTarget(e))}
                   onClick={() => openRow(i)}
                 >
                   <Scene
@@ -182,7 +186,7 @@ export default function HearthHome() {
                 key={i.id}
                 draggable
                 onDragStart={(e) => startPinDrag(e, i)}
-                onContextMenu={(e) => openContext(e, i)}
+                onContextMenu={(e) => openContext(e, i, clickTarget(e))}
                 onClick={() => openRow(i)}
               >
                 {i.body.split("\n")[0]} <span>View →</span>

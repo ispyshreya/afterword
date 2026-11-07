@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  ComponentType,
+  createElement,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { transcriptLines } from "../engine/audio/transcript";
 import { useGame } from "../engine/state/store";
 import { evidence, evidenceById } from "../content/evidence";
@@ -7,31 +15,66 @@ import { reportablePeople } from "../content/people";
 import { pinnedCard } from "../content/pins";
 import { validatePassword } from "../engine/systems/passwords";
 import { Icon, PixelSprite } from "../engine/sprites/PixelSprite";
-import Notebook from "./Notebook/Notebook";
 import Settings from "./Settings/Settings";
-import Chat from "./Chat/Chat";
-import MyFiles from "./MyFiles/MyFiles";
-import Snapshots from "./Snapshots/Snapshots";
-import Waveline from "./Waveline/Waveline";
-import Postbox from "./Postbox/Postbox";
-import Driftwood from "./Driftwood/Driftwood";
-import HearthHome from "./HearthHome/HearthHome";
-import Pulse from "./Pulse/Pulse";
-import Calendar from "./Calendar/Calendar";
-import Tally from "./Tally/Tally";
-import Corkboard from "./Corkboard/Corkboard";
-import Reel from "./Reel/Reel";
-import Relay from "./Relay/Relay";
-import Notes from "./Notes/Notes";
-import Processes from "./Processes/Processes";
-import MedDrop from "./MedDrop/MedDrop";
+// Apps load on first open (or in idle time once the desktop is up), so the
+// start-up bundle stays small (AW-045).
+type AnyProps = Record<string, unknown>;
+const loaders: (() => Promise<unknown>)[] = [];
+function lazyApp<P extends object>(
+  load: () => Promise<{ default: ComponentType<P> }>,
+): ComponentType<P> {
+  let loaded: ComponentType<P> | null = null;
+  const fetch = () =>
+    load().then((m) => {
+      loaded = m.default;
+      return m;
+    });
+  loaders.push(fetch);
+  const Deferred = lazy(fetch);
+  return function App(props: P) {
+    return loaded
+      ? createElement(loaded as ComponentType<AnyProps>, props as AnyProps)
+      : createElement(
+          Deferred as unknown as ComponentType<AnyProps>,
+          props as AnyProps,
+        );
+  };
+}
+/** Load every app's code now (idle time after boot, and in tests). */
+export const preloadApps = () => Promise.all(loaders.map((l) => l()));
+const Notebook = lazyApp(() => import("./Notebook/Notebook"));
+const Chat = lazyApp(() => import("./Chat/Chat"));
+const MyFiles = lazyApp(() => import("./MyFiles/MyFiles"));
+const Snapshots = lazyApp(() => import("./Snapshots/Snapshots"));
+const Waveline = lazyApp(() => import("./Waveline/Waveline"));
+const Postbox = lazyApp(() => import("./Postbox/Postbox"));
+const Driftwood = lazyApp(() => import("./Driftwood/Driftwood"));
+const HearthHome = lazyApp(() => import("./HearthHome/HearthHome"));
+const Pulse = lazyApp(() => import("./Pulse/Pulse"));
+const Calendar = lazyApp(() => import("./Calendar/Calendar"));
+const Tally = lazyApp(() => import("./Tally/Tally"));
+const Corkboard = lazyApp(() => import("./Corkboard/Corkboard"));
+const Reel = lazyApp(() => import("./Reel/Reel"));
+const Relay = lazyApp(() => import("./Relay/Relay"));
+const Notes = lazyApp(() => import("./Notes/Notes"));
+const Processes = lazyApp(() => import("./Processes/Processes"));
+const MedDrop = lazyApp(() => import("./MedDrop/MedDrop"));
 import { contentById } from "../content";
 import { appItems, viewOf } from "../content/visibility";
 import Scene from "../engine/procedural/Scene";
-import { openContext, startPinDrag } from "../engine/os/ContextMenu";
+import {
+  clickTarget,
+  openContext,
+  startPinDrag,
+} from "../engine/os/ContextMenu";
 import PdfDocument from "./PDF/PdfDocument";
 import { readerIllustration } from "../content/media";
 import { useSearchReport } from "../engine/os/useSearchReport";
+import { nodeForViewer } from "../engine/os/openFile";
+import { photoArt } from "../content/media";
+import { countUnder, fsView, HOME, typeLabel } from "../content/filesystem";
+import { formatSize } from "../content/recycle";
+import type { OpenApp } from "../engine/os/WindowManager";
 export function EvidenceReader({
   item,
   highlight,
@@ -193,7 +236,7 @@ export function EvidenceList({ app }: { app: string }) {
               key={item.id}
               draggable
               onDragStart={(e) => startPinDrag(e, item)}
-              onContextMenu={(e) => openContext(e, item)}
+              onContextMenu={(e) => openContext(e, item, clickTarget(e))}
               onClick={() => setSelected(item.id)}
             >
               <strong>{item.title}</strong>
@@ -224,16 +267,35 @@ export function EvidenceList({ app }: { app: string }) {
     </div>
   );
 }
-export default function AppRouter({
+export default function AppRouter(props: {
+  app: string;
+  id: string;
+  open: OpenApp;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="app-loading" role="status">
+          <PixelSprite size={40} />
+          <span>Opening {props.app}…</span>
+        </div>
+      }
+    >
+      <Route {...props} />
+    </Suspense>
+  );
+}
+function Route({
   app,
   id,
   open,
 }: {
   app: string;
   id: string;
-  open: (app: string, id?: string, title?: string) => void;
+  open: OpenApp;
 }) {
   const g = useGame();
+  if (app === "Document") return <FileViewer windowId={id} />;
   if (app === "My Files" || app === "Recycle Bin")
     return <MyFiles bin={app === "Recycle Bin"} open={open} />;
   if (app === "Snapshots") return <Snapshots />;
@@ -306,12 +368,15 @@ export default function AppRouter({
         <h1>Device catalog</h1>
         <p>Review Wren’s folders before closing her accounts.</p>
         {["Desktop", "Documents", "Pictures", "Music", "Downloads"].map(
-          (folder, i) => (
+          (folder) => (
             <article className="catalog-row" key={folder}>
               <Icon name="My Files" size={36} />
               <span>
                 {folder}
-                <small>{[3, 86, 140, 19, 27][i]} objects</small>
+                <small>
+                  {countUnder(fsView(viewOf(g)), `${HOME}\\${folder}`)}{" "}
+                  objects
+                </small>
               </span>
               <button
                 onClick={() => {
@@ -383,6 +448,57 @@ export default function AppRouter({
   if (app === "File" && evidenceById[id])
     return <EvidenceReader item={evidenceById[id]} />;
   return <EvidenceList app={app} />;
+}
+/**
+ * A file's own viewer window. Authored files open their reader (photos with
+ * their picture); restored files that were never indexed say so.
+ */
+function FileViewer({ windowId }: { windowId: string }) {
+  const node = nodeForViewer(windowId);
+  const item = node?.contentRef ? contentById[node.contentRef] : undefined;
+  if (item && !node?.indexing)
+    return (
+      <div className="file-viewer">
+        {item.app === "Snapshots" && (
+          <div className="file-viewer-photo">
+            <Scene {...photoArt(item)} width={360} />
+          </div>
+        )}
+        <EvidenceReader item={item} />
+      </div>
+    );
+  if (!node)
+    return (
+      <div className="app-empty">
+        <h2>This file is no longer here.</h2>
+        <p>Open it again from My Files.</p>
+      </div>
+    );
+  const note = node.indexing
+    ? "Bramble is still indexing this file after the restore. It will open here once indexing finishes."
+    : node.kind === "audio"
+      ? "Raw tape. Waveline only lists recordings that were indexed for the archive, and this one never was."
+      : node.kind === "app"
+        ? "Edit session. The editing software that made this file is not installed on this laptop."
+        : node.kind === "image"
+          ? "Scanned image. No preview was cached for this file on this device."
+          : "No preview was cached for this file. Only files opened on this device recently keep one.";
+  return (
+    <div className="file-viewer padded">
+      <div className="file-placeholder">
+        <Icon name={node.kind === "audio" ? "Audio File" : "Text File"} size={64} />
+        <div>
+          <h1>{node.name}</h1>
+          <p>
+            {typeLabel(node)} · {formatSize(node.size)}
+            <br />
+            {node.parent}
+          </p>
+        </div>
+      </div>
+      <p className="file-note">{note}</p>
+    </div>
+  );
 }
 function CloseAccounts() {
   const g = useGame(),

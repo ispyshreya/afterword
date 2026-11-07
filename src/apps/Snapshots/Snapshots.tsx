@@ -3,7 +3,11 @@ import { useGame } from "../../engine/state/store";
 import { visibleContent } from "../../content";
 import Scene from "../../engine/procedural/Scene";
 import { EvidenceReader } from "../AppRouter";
-import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+import {
+  clickTarget,
+  openContext,
+  startPinDrag,
+} from "../../engine/os/ContextMenu";
 import { photoArt } from "../../content/media";
 import { useSearchReport } from "../../engine/os/useSearchReport";
 export default function Snapshots() {
@@ -106,7 +110,7 @@ export default function Snapshots() {
                     className="photo-open"
                     draggable
                     onDragStart={(e) => startPinDrag(e, photo)}
-                    onContextMenu={(e) => openContext(e, photo)}
+                    onContextMenu={(e) => openContext(e, photo, clickTarget(e))}
                     onClick={() => {
                       setSelected(photo.id);
                       g.openEvidence(photo.id);

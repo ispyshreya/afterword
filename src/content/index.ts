@@ -12,12 +12,14 @@ import { emails } from "./emails";
 import { messages } from "./messages";
 import { episodes, voiceMemos, scripts } from "./audio";
 import { calendar, sharedCalendar } from "./calendar";
+import { homeFiles } from "./files";
 export const content: ContentItem[] = [
   ...evidence,
   ...notes,
   ...browserPages,
   ...specialFiles,
   ...documents,
+  ...homeFiles,
   ...drafts,
   ...photos,
   ...emails,

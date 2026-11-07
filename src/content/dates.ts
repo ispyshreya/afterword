@@ -72,3 +72,10 @@ export function clockLabel(wall: string): string {
 export function weekdayLabel(wall: string): string {
   return ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][weekday(wall)];
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "Feb 7, 2026 · 1:47 AM", or "Mar 15, 2026" for a date without a time. */
+export function dateTimeLabel(wall: string): string {
+  const day = `${MONTHS[Number(wall.slice(5, 7)) - 1]} ${Number(wall.slice(8, 10))}, ${wall.slice(0, 4)}`;
+  return wall.length > 10 ? `${day} · ${clockLabel(wall)}` : day;
+}

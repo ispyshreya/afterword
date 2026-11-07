@@ -1,7 +1,7 @@
 // Evidence must look exactly like everything else. For every evidence item,
 // the shared renderers produce byte-identical markup whether or not the item
 // is flagged as evidence, and no app surface carries a clue-only control.
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { createElement, ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { content, visibleContent } from "../src/content";
@@ -10,7 +10,13 @@ import { deductions } from "../src/content/deductions";
 import { chatLineEvidence } from "../src/content/pins";
 import { ContentItem } from "../src/content/types";
 import { initialData, useGame } from "../src/engine/state/store";
-import AppRouter, { EvidenceReader } from "../src/apps/AppRouter";
+import AppRouter, {
+  EvidenceReader,
+  preloadApps,
+} from "../src/apps/AppRouter";
+
+// Apps are code-split; load them so every surface renders synchronously.
+beforeAll(() => preloadApps());
 import { RelayMessage } from "../src/apps/Relay/Relay";
 import { ChatBubble } from "../src/apps/Chat/Chat";
 

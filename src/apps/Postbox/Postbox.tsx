@@ -3,7 +3,11 @@ import { useGame } from "../../engine/state/store";
 import { mountedDriveFiles, keyRecordingId } from "../../content";
 import { postboxItems, viewOf } from "../../content/visibility";
 import { EvidenceReader } from "../AppRouter";
-import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+import {
+  clickTarget,
+  openContext,
+  startPinDrag,
+} from "../../engine/os/ContextMenu";
 import AttachPicker from "../../engine/os/AttachPicker";
 import { draftSendAction } from "../../content/media";
 import { useSearchReport } from "../../engine/os/useSearchReport";
@@ -90,7 +94,7 @@ export default function Postbox({
               key={i.id}
               draggable
               onDragStart={(e) => startPinDrag(e, i)}
-              onContextMenu={(e) => openContext(e, i)}
+              onContextMenu={(e) => openContext(e, i, clickTarget(e))}
               onClick={() => {
                 setSelected(i.id);
                 g.openEvidence(i.id);

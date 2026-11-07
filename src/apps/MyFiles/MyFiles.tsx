@@ -1,272 +1,692 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
+import { motion } from "framer-motion";
 import { useGame } from "../../engine/state/store";
 import {
   appItems,
-  myFilesItems,
-  viewOf,
   canSetFlag,
+  hiddenShown,
+  isRestored,
+  viewOf,
 } from "../../content/visibility";
+import {
+  countUnder,
+  displayPath,
+  folderOf,
+  FsNode,
+  FsView,
+  fsView,
+  HOME,
+  kindOfName,
+  normalizePath,
+  parentOf,
+  typeLabel,
+} from "../../content/filesystem";
+import { deletedBatch, formatSize } from "../../content/recycle";
 import { ContentItem } from "../../content/types";
-import { Icon } from "../../engine/sprites/PixelSprite";
+import { fileIconName, Icon } from "../../engine/sprites/PixelSprite";
 import { EvidenceReader } from "../AppRouter";
-import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+import {
+  openContext,
+  openPlainContext,
+  startPinDrag,
+} from "../../engine/os/ContextMenu";
 import { useSearchReport } from "../../engine/os/useSearchReport";
+import { centerOf, OpenApp } from "../../engine/os/WindowManager";
+import type { Point } from "../../engine/os/windowGeometry";
+import { nodeItem, nodeProperties, openNode } from "../../engine/os/openFile";
+import {
+  flightTarget,
+  justRestored,
+  markRestored,
+} from "../../engine/os/restoreFlight";
+import { dateTimeLabel } from "../../content/dates";
+
 export default function MyFiles({
   bin = false,
   open,
+  start,
 }: {
   bin?: boolean;
-  open: (app: string, id?: string, title?: string) => void;
+  open: OpenApp;
+  /** Folder to open in (defaults to the home folder). */
+  start?: string;
 }) {
-  const g = useGame(),
-    [folder, setFolder] = useState(bin ? "Deleted files" : "Home"),
+  return bin ? <RecycleBin /> : <Explorer open={open} start={start} />;
+}
+
+const isFolder = (n: FsNode) => n.kind === "folder" || n.kind === "drive";
+const byName = (a: FsNode, b: FsNode) =>
+  Number(isFolder(b)) - Number(isFolder(a)) ||
+  a.name.localeCompare(b.name, undefined, { numeric: true });
+type SortKey = "name" | "type" | "size" | "modified";
+function sorter(key: SortKey, desc: boolean) {
+  return (a: FsNode, b: FsNode) => {
+    const folders = Number(isFolder(b)) - Number(isFolder(a));
+    if (folders) return folders;
+    const v =
+      key === "size"
+        ? a.size - b.size
+        : key === "modified"
+          ? a.modified.localeCompare(b.modified)
+          : key === "type"
+            ? typeLabel(a).localeCompare(typeLabel(b))
+            : a.name.localeCompare(b.name, undefined, { numeric: true });
+    return desc ? -v : v;
+  };
+}
+const iconOf = (n: FsNode) =>
+  n.kind === "folder" ? "My Files" : n.kind === "drive" ? "Drive" : fileIconName(n.kind);
+/** "Feb 7, 2026 · 1:47 AM" for a wall-clock string. */
+const when = (wall: string) => dateTimeLabel(wall);
+
+function Explorer({ open, start = HOME }: { open: OpenApp; start?: string }) {
+  const g = useGame();
+  const view = viewOf(g);
+  const fs = fsView(view);
+  const [hist, setHist] = useState({ stack: [start], at: 0 }),
     [query, setQuery] = useState(""),
     [details, setDetails] = useState(false),
-    [selected, setSelected] = useState<ContentItem | null>(null);
-  const view = viewOf(g),
-    relevant = myFilesItems(view);
-  // Folders that only exist once something is in them.
-  const occupied = (f: string) => relevant.some((i) => i.folder === f);
-  const folders = [
-    "Home",
-    "Desktop",
-    "Documents",
-    "LOW TIDE",
-    "recovery",
-    "Pictures",
-    "Downloads",
-    ...(occupied("Afterword_Intake") ? ["Afterword_Intake"] : []),
-    ...(g.gate("hiddenFilesShown") ? ["Hidden"] : []),
-    ...(g.mounted ? ["T:"] : []),
-  ];
-  const binItems = appItems("Recycle Bin", view);
-  const ordinary = relevant.filter(
-    (i) =>
-      !i.evidenceId &&
-      !["T:", "Hidden"].includes(i.folder) &&
-      i.id !== "listener",
-  );
-  const deleted: ContentItem[] = [
-    ...binItems,
-    ...Array.from({ length: Math.max(0, 312 - binItems.length) }, (_, i) => ({
-      ...ordinary[i % Math.max(1, ordinary.length)],
-      id: "deleted_" + i,
-      title: `${ordinary[i % Math.max(1, ordinary.length)]?.title || "Archive note"} · copy ${Math.floor(i / Math.max(1, ordinary.length)) + 1}`,
-      date: "2026-02-07T01:47:00",
-      folder: "Deleted files",
-    })),
-  ];
-  useSearchReport(bin ? "Recycle Bin" : "My Files", query);
-  const all = bin ? deleted : relevant;
-  const filtered = all.filter(
-    (i) =>
-      (bin ||
-        folder === "Home" ||
-        (folder === "Documents" && i.app === "My Files") ||
-        (folder === "Pictures" && i.app === "Snapshots") ||
-        (folder === "recovery" && i.app === "Tally") ||
-        (folder === "LOW TIDE" &&
-          (i.app === "Waveline" || i.folder.includes("LOW TIDE"))) ||
-        i.folder === folder) &&
-      `${i.title} ${i.body}`.toLowerCase().includes(query.toLowerCase()),
-  );
-  function read(i: ContentItem) {
-    if (i.id === "tidepool_volume") {
-      open("TIDEPOOL");
-      return;
-    }
-    setSelected(i);
-    if (i.id === "priya_scratch") g.readPriya("scratch");
-    g.openEvidence(i.id);
+    [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({
+      key: "name",
+      desc: false,
+    }),
+    [selected, setSelected] = useState<string | null>(null),
+    [address, setAddress] = useState<string | null>(null),
+    [expanded, setExpanded] = useState<string[]>(["C:", "C:\\Users", HOME]);
+  useSearchReport("My Files", query);
+  // A folder that disappears (drive unmounted, hidden files switched off)
+  // drops the explorer back to the home folder.
+  const wanted = hist.stack[hist.at];
+  const here = fs.exists(wanted) ? wanted : HOME;
+  function go(path: string) {
+    setSelected(null);
+    setQuery("");
+    setAddress(null);
+    if (path === here) return;
+    setHist((h) => ({ stack: [...h.stack.slice(0, h.at + 1), path], at: h.at + 1 }));
+    // Reveal the folder in the tree.
+    const chain: string[] = [];
+    for (let p = parentOf(path); p; p = parentOf(p)) chain.push(p);
+    setExpanded((e) => [...new Set([...e, ...chain])]);
   }
+  const q = query.trim().toLowerCase();
+  const matches = (n: FsNode) => {
+    if (n.name.toLowerCase().includes(q)) return true;
+    const item = nodeItem(n);
+    return `${item.title} ${item.body}`.toLowerCase().includes(q);
+  };
+  const listing = (q ? fs.files.filter(matches) : fs.children(here)).sort(
+    details ? sorter(sort.key, sort.desc) : byName,
+  );
+  const total = listing.reduce((sum, n) => sum + n.size, 0);
+  const current = listing.find((n) => n.path === selected) ?? null;
+  const activate = (n: FsNode) => (isFolder(n) ? go(n.path) : openNode(open, n));
+  function submitAddress() {
+    const p = normalizePath(address ?? "");
+    const file = fs.files.find((f) => f.path.toLowerCase() === p.toLowerCase());
+    const folder = fs.folders.find(
+      (f) => f.path.toLowerCase() === p.toLowerCase(),
+    );
+    if (folder) go(folder.path);
+    else if (file) {
+      setAddress(null);
+      openNode(open, file);
+    } else {
+      setAddress(null);
+      g.toast(`Bramble can't find "${address?.trim()}". Check the spelling and try again.`);
+    }
+  }
+  const header = (key: SortKey, label: string) => (
+    <button
+      className={sort.key === key ? "sorted" : ""}
+      onClick={() =>
+        setSort((s) => ({ key, desc: s.key === key ? !s.desc : false }))
+      }
+    >
+      {label}
+      {sort.key === key ? (sort.desc ? " ▾" : " ▴") : ""}
+    </button>
+  );
   return (
-    <div className="app-list-layout">
-      <div className="app-toolbar">
+    <div className="explorer" data-folder={here}>
+      <div className="app-toolbar explorer-toolbar">
         <button
+          title="Back"
+          aria-label="Back"
+          disabled={hist.at === 0}
           onClick={() => {
             setSelected(null);
-            setFolder(bin ? "Deleted files" : "Home");
+            setHist((h) => ({ ...h, at: Math.max(0, h.at - 1) }));
           }}
         >
-          ← Back
+          ←
         </button>
-        <button onClick={() => setSelected(null)}>↑ Up</button>
-        <button onClick={() => setDetails(!details)}>
-          {details ? "Icons" : "Details"}
+        <button
+          title="Forward"
+          aria-label="Forward"
+          disabled={hist.at >= hist.stack.length - 1}
+          onClick={() => {
+            setSelected(null);
+            setHist((h) => ({ ...h, at: Math.min(h.stack.length - 1, h.at + 1) }));
+          }}
+        >
+          →
         </button>
-        {bin ? (
+        <button
+          title="Up one level"
+          aria-label="Up"
+          disabled={!parentOf(here)}
+          onClick={() => go(parentOf(here))}
+        >
+          ↑
+        </button>
+        <div className="view-toggle" role="group" aria-label="View">
           <button
-            disabled={!canSetFlag("recovered", view)}
-            title="Requires Afterword Recovery"
-            onClick={() => {
-              g.useTool("Recovery", "all");
-              g.toast("312 items restored to their original folders.");
-            }}
+            className={details ? "" : "on"}
+            aria-pressed={!details}
+            onClick={() => setDetails(false)}
           >
-            Restore All
+            Icons
           </button>
-        ) : g.gate("showHiddenToggle") ? (
-          <label className="tiny">
+          <button
+            className={details ? "on" : ""}
+            aria-pressed={details}
+            onClick={() => setDetails(true)}
+          >
+            Details
+          </button>
+        </div>
+        {g.gate("showHiddenToggle") && (
+          <label
+            className="tiny"
+            title={
+              canSetFlag("showHidden", view)
+                ? "Show hidden files and folders"
+                : "Requires Show Hidden in the Executor Console"
+            }
+          >
             <input
               type="checkbox"
-              checked={g.gate("hiddenFilesShown")}
+              checked={hiddenShown(view)}
               disabled={!canSetFlag("showHidden", view)}
-              onChange={(e) => {
-                g.useTool("Show Hidden", e.target.checked ? "on" : "off");
-              }}
+              onChange={(e) =>
+                g.useTool("Show Hidden", e.target.checked ? "on" : "off")
+              }
             />
             Show hidden
           </label>
-        ) : null}
+        )}
         <input
           data-app-search
           aria-label="Search files"
           placeholder="Search this device…"
           value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setSelected(null);
+          }}
+        />
+      </div>
+      <div className="address-bar">
+        <Icon name={here.length <= 2 ? "Drive" : "Folder Open"} size={18} />
+        <input
+          className="address-input"
+          aria-label="Folder address"
+          value={q ? `Search results in This device` : address ?? displayPath(here)}
+          onFocus={(e) => {
+            setAddress(displayPath(here));
+            e.currentTarget.select();
+          }}
+          onChange={(e) => setAddress(e.target.value)}
+          onBlur={() => setAddress(null)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") submitAddress();
+            if (e.key === "Escape") {
+              setAddress(null);
+              e.currentTarget.blur();
+            }
+          }}
+        />
+      </div>
+      <div className="split-app">
+        <FolderTree
+          fs={fs}
+          here={here}
+          expanded={expanded}
+          setExpanded={setExpanded}
+          go={go}
+        />
+        <div
+          className="file-pane"
+          onPointerDown={(e) => {
+            if (e.target === e.currentTarget) setSelected(null);
+          }}
+        >
+          {details && (
+            <div className="file-row file-column-head">
+              {header("name", "Name")}
+              {header("type", "Type")}
+              {header("size", "Size")}
+              {header("modified", "Modified")}
+            </div>
+          )}
+          {!listing.length && (
+            <p className="empty-folder">
+              {q ? "No files match your search." : "This folder is empty."}
+            </p>
+          )}
+          <div className={details ? "file-details" : "file-grid"}>
+            {listing.map((n) => (
+              <button
+                key={n.path}
+                data-path={n.path}
+                className={`${details ? "file-row" : "file-icon"} ${n.path === selected ? "selected" : ""} ${n.hidden ? "ghost" : ""} ${justRestored(n.id) ? "just-restored" : ""}`}
+                title={q ? n.parent : undefined}
+                onClick={() => setSelected(n.path)}
+                onDoubleClick={() => activate(n)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") activate(n);
+                }}
+                draggable={!isFolder(n)}
+                onDragStart={(e) => startPinDrag(e, nodeItem(n))}
+                onContextMenu={(e) => {
+                  setSelected(n.path);
+                  if (isFolder(n))
+                    openPlainContext(e, nodeProperties(n), () => go(n.path));
+                  else
+                    openContext(e, nodeItem(n), () => activate(n), {
+                      ...nodeProperties(n),
+                    });
+                }}
+              >
+                <Icon name={iconOf(n)} size={details ? 20 : 34} />
+                <span>{n.name}</span>
+                {details && (
+                  <>
+                    <small>{typeLabel(n)}</small>
+                    <small>{isFolder(n) ? "" : formatSize(n.size)}</small>
+                    <small>{when(n.modified)}</small>
+                  </>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="file-summary">
+        <span>
+          {listing.length} {listing.length === 1 ? "object" : "objects"}
+          {total > 0 ? `, ${formatSize(total)}` : ""}
+        </span>
+        {current && (
+          <span>
+            {current.name} · {typeLabel(current)}
+            {isFolder(current) ? "" : ` · ${formatSize(current.size)}`}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function FolderTree({
+  fs,
+  here,
+  expanded,
+  setExpanded,
+  go,
+}: {
+  fs: FsView;
+  here: string;
+  expanded: string[];
+  setExpanded: (f: (e: string[]) => string[]) => void;
+  go: (path: string) => void;
+}) {
+  const subfolders = (path: string) =>
+    fs.folders
+      .filter((f) => f.parent === path && f.path !== path)
+      .sort(byName);
+  function row(f: FsNode, depth: number): React.ReactNode {
+    const kids = subfolders(f.path),
+      isOpen = expanded.includes(f.path);
+    return (
+      <div key={f.path} role="treeitem" aria-expanded={kids.length ? isOpen : undefined}>
+        <div
+          className={`tree-row ${f.path === here ? "selected" : ""} ${f.hidden ? "ghost" : ""}`}
+          style={{ paddingLeft: 4 + depth * 12 }}
+          data-tree-path={f.path}
+        >
+          <button
+            className="tree-arrow"
+            aria-label={isOpen ? `Collapse ${f.name}` : `Expand ${f.name}`}
+            disabled={!kids.length}
+            onClick={() =>
+              setExpanded((e) =>
+                e.includes(f.path) ? e.filter((p) => p !== f.path) : [...e, f.path],
+              )
+            }
+          >
+            {kids.length ? (isOpen ? "▾" : "▸") : ""}
+          </button>
+          <button
+            className="tree-label"
+            onClick={() => go(f.path)}
+            onContextMenu={(e) =>
+              openPlainContext(e, nodeProperties(f), () => go(f.path))
+            }
+          >
+            <Icon
+              name={
+                f.kind === "drive"
+                  ? "Drive"
+                  : f.path === here || isOpen
+                    ? "Folder Open"
+                    : "My Files"
+              }
+              size={16}
+            />
+            <span>{f.path === HOME ? "wren" : f.name}</span>
+          </button>
+        </div>
+        {isOpen && kids.map((k) => row(k, depth + 1))}
+      </div>
+    );
+  }
+  const home = fs.folders.find((f) => f.path === HOME);
+  return (
+    <nav className="app-sidebar folder-tree" role="tree" aria-label="Folders">
+      <small>QUICK ACCESS</small>
+      {home && (
+        <div
+          className={`tree-row ${here === HOME ? "selected" : ""}`}
+          data-tree-path={HOME}
+        >
+          <span className="tree-arrow" />
+          <button className="tree-label" onClick={() => go(HOME)}>
+            <Icon name="Folder Open" size={16} />
+            <span>wren</span>
+          </button>
+        </div>
+      )}
+      <small>THIS DEVICE</small>
+      {fs.folders.filter((f) => !f.parent).map((f) => row(f, 0))}
+    </nav>
+  );
+}
+
+type BinRow = {
+  id: string;
+  name: string;
+  original: string;
+  deletedAt: string;
+  size: number;
+  restored: boolean;
+  /** Authored file shown in the preview pane when selected. */
+  item?: ContentItem;
+};
+type Flight = { key: number; from: Point; to: Point };
+
+function RecycleBin() {
+  const g = useGame();
+  const view = viewOf(g);
+  const [query, setQuery] = useState(""),
+    [details, setDetails] = useState(false),
+    [selected, setSelected] = useState<string | null>(null),
+    [flights, setFlights] = useState<Flight[]>([]);
+  useSearchReport("Recycle Bin", query);
+  const authored = appItems("Recycle Bin", view);
+  // The deleted batch as a whole is itself a record you can pin (Details view).
+  const batchRecord = authored.find((i) => i.evidenceId) ?? null;
+  const rows: BinRow[] = [
+    ...deletedBatch.map((f) => ({
+      id: f.id,
+      name: f.name,
+      original: f.folder,
+      deletedAt: f.deletedAt,
+      size: f.size,
+      restored: isRestored(f.id, view),
+    })),
+    ...authored
+      .filter((i) => !i.evidenceId)
+      .map((i) => ({
+        id: i.id,
+        name: i.title,
+        original: folderOf(i),
+        deletedAt: i.date,
+        size: Math.max(1024, new Blob([i.body]).size),
+        restored: isRestored(i.id, view, false),
+        item: i,
+      })),
+  ];
+  const q = query.trim().toLowerCase();
+  const shown = rows
+    .filter((r) => `${r.name} ${r.original}`.toLowerCase().includes(q))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const canRestore = canSetFlag("recovered", view);
+  const waiting = rows.filter((r) => !r.restored);
+  const current =
+    selected === "batch"
+      ? null
+      : (rows.find((r) => r.id === selected) ?? null);
+  function fly(restoring: BinRow[]) {
+    if (g.settings.reduceMotion) return;
+    const out: Flight[] = [];
+    restoring.slice(0, 10).forEach((r, i) => {
+      const from =
+        centerOf(document.querySelector(`[data-bin-id="${CSS.escape(r.id)}"]`)) ??
+        centerOf(document.querySelector(".bin-toolbar"));
+      const to = centerOf(flightTarget(r.original));
+      if (from && to)
+        out.push({ key: Date.now() + i, from, to });
+    });
+    setFlights((f) => [...f, ...out]);
+    setTimeout(
+      () => setFlights((f) => f.filter((x) => !out.includes(x))),
+      1100,
+    );
+  }
+  function restore(list: BinRow[], all: boolean) {
+    if (!list.length) return;
+    fly(list);
+    markRestored([
+      ...list.map((r) => r.id),
+      ...deletedBatch
+        .filter((f) => f.contentRef && list.some((r) => r.id === f.id))
+        .map((f) => f.contentRef!),
+    ]);
+    g.restore(
+      list.map((r) => r.id),
+      all,
+    );
+    g.toast(
+      list.length === 1
+        ? `${list[0].name} restored to ${list[0].original}.`
+        : `${list.length} items restored to their original folders.`,
+    );
+  }
+  // Details view groups the bin by when things were deleted.
+  const groups = details
+    ? [...new Set(shown.map((r) => r.deletedAt.slice(0, 16)))]
+        .sort((a, b) => b.localeCompare(a))
+        .map((key) => ({
+          key,
+          rows: shown.filter((r) => r.deletedAt.slice(0, 16) === key),
+          total: rows.filter((r) => r.deletedAt.slice(0, 16) === key).length,
+        }))
+    : [{ key: "", rows: shown, total: shown.length }];
+  const batchKey = deletedBatch[0].deletedAt.slice(0, 16);
+  const stage =
+    typeof document === "undefined" ? null : document.querySelector(".stage");
+  return (
+    <div className="explorer recycle-bin">
+      <div className="app-toolbar bin-toolbar">
+        <div className="view-toggle" role="group" aria-label="View">
+          <button
+            className={details ? "" : "on"}
+            aria-pressed={!details}
+            onClick={() => setDetails(false)}
+          >
+            Icons
+          </button>
+          <button
+            className={details ? "on" : ""}
+            aria-pressed={details}
+            onClick={() => setDetails(true)}
+          >
+            Details
+          </button>
+        </div>
+        <button
+          disabled={!canRestore || !current || current.restored}
+          title={canRestore ? "Restore the selected item" : "Requires Afterword Recovery"}
+          onClick={() => current && restore([current], false)}
+        >
+          Restore
+        </button>
+        <button
+          disabled={!canRestore || !waiting.length}
+          title={canRestore ? "Restore every item" : "Requires Afterword Recovery"}
+          onClick={() => restore(waiting, true)}
+        >
+          Restore All
+        </button>
+        <input
+          data-app-search
+          aria-label="Search files"
+          placeholder="Search Recycle Bin…"
+          value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
       <div className="address-bar">
-        {bin
-          ? "Recycle Bin"
-          : folder === "T:"
-            ? "T:\\"
-            : `C:\\Users\\wren\\${folder === "Home" ? "" : folder + "\\"}`}
+        <Icon name="Recycle Bin" size={18} />
+        <input className="address-input" aria-label="Folder address" readOnly value="Recycle Bin" />
       </div>
-      <div className="split-app">
-        <aside className="app-sidebar">
-          {(bin ? ["Deleted files"] : folders).map((f) => (
-            <button
-              key={f}
-              className={f === folder ? "selected" : ""}
-              onClick={() => {
-                setFolder(f);
-                setSelected(null);
-              }}
-            >
-              <Icon name="My Files" size={16} /> {f}
-            </button>
-          ))}
-        </aside>
-        <div className="file-pane">
-          {selected ? (
-            <>
-              <div className="file-actions">
-                {bin && (
-                  <button
-                    disabled={!canSetFlag("recovered", view)}
-                    onClick={() => {
-                      g.useTool("Recovery", selected.id);
-                      g.toast("Restored to original location.");
-                    }}
-                  >
-                    Restore
-                  </button>
-                )}
-                <select
-                  aria-label="Tag file"
-                  value={g.tags[selected.id] || ""}
-                  onChange={(e) => g.tag(selected.id, e.target.value)}
+      <div className="file-pane bin-pane">
+        {details && (
+          <div className="file-row file-column-head bin-row">
+            <span>Name</span>
+            <small>Original Location</small>
+            <small>Date Deleted</small>
+            <small>Size</small>
+          </div>
+        )}
+        {groups.map((group) => (
+          <section key={group.key} className="bin-group">
+            {details &&
+              (group.key === batchKey && batchRecord ? (
+                <button
+                  className={`bin-group-header bin-batch ${selected === "batch" ? "selected" : ""}`}
+                  data-group={group.key}
+                  draggable
+                  onDragStart={(e) => startPinDrag(e, batchRecord)}
+                  onContextMenu={(e) => openContext(e, batchRecord)}
+                  onClick={() => setSelected("batch")}
                 >
-                  <option value="">Tag…</option>
-                  {[
-                    "Personal",
-                    "Financial",
-                    "Sensitive",
-                    "Keep for Family",
-                    "Destroy",
-                  ].map((t) => (
-                    <option key={t}>{t}</option>
-                  ))}
-                </select>
-                {selected.kind === "audio" && (
-                  <button
-                    onClick={() =>
-                      open("Waveline", selected.id, selected.title)
-                    }
-                  >
-                    Open in Waveline
-                  </button>
-                )}
-                {selected.kind === "video" && (
-                  <button
-                    onClick={() => open("Reel", selected.id, selected.title)}
-                  >
-                    Play in Reel
-                  </button>
-                )}
-              </div>
-              <EvidenceReader item={selected} />
-            </>
-          ) : (
-            <>
-              {!bin && folder === "Home" && !query && (
-                <div className="folder-grid">
-                  {folders
-                    .filter((f) => f !== "Home")
-                    .map((f) => (
-                      <button
-                        key={f}
-                        onDoubleClick={() => setFolder(f)}
-                        onClick={() => setFolder(f)}
-                      >
-                        <Icon name="My Files" size={40} />
-                        <span>{f}</span>
-                      </button>
-                    ))}
+                  Deleted {when(group.key)} · {group.total} items
+                </button>
+              ) : (
+                <div className="bin-group-header" data-group={group.key}>
+                  Deleted {when(group.key)} · {group.total}{" "}
+                  {group.total === 1 ? "item" : "items"}
                 </div>
-              )}
-              {details && (
-                <div className="file-row file-column-head">
-                  <span>Name</span>
-                  <small>{bin ? "Date deleted" : "Modified"}</small>
-                  <small>Type</small>
-                </div>
-              )}
-              <div className={details ? "file-details" : "file-grid"}>
-                {filtered.slice(0, bin ? 312 : 250).map((i) => (
-                  <button
-                    key={i.id}
-                    className={details ? "file-row" : "file-icon"}
-                    onClick={() => read(i)}
-                    draggable
-                    onDragStart={(e) => startPinDrag(e, i)}
-                    onContextMenu={(e) => openContext(e, i)}
-                  >
-                    <Icon
-                      name={
-                        i.app === "Snapshots"
-                          ? "Snapshots"
-                          : i.kind === "audio"
-                            ? "Waveline"
-                            : i.kind === "video"
-                              ? "Reel"
-                              : i.kind === "pdf"
-                                ? "Notes"
-                                : i.app
-                      }
-                      size={details ? 23 : 35}
-                    />
-                    <span>{i.title}</span>
-                    {details && (
-                      <>
-                        <small>{i.date.replace("T", " ")}</small>
-                        <small>{i.kind || "text"}</small>
-                      </>
-                    )}
-                  </button>
-                ))}
-              </div>
-              <div className="file-summary">
-                {filtered.length} objects ·{" "}
-                {g.gate("binRestored")
-                  ? "Recovered items available"
-                  : "Local device inventory"}
-              </div>
-            </>
-          )}
-        </div>
+              ))}
+            <div className={details ? "file-details" : "file-grid"}>
+              {group.rows.map((r) => (
+                <button
+                  key={r.id}
+                  data-bin-id={r.id}
+                  className={`${details ? "file-row bin-row" : "file-icon"} ${r.id === selected ? "selected" : ""} ${r.restored ? "restored" : ""}`}
+                  onClick={() => {
+                    setSelected(r.id);
+                    if (r.item) g.openEvidence(r.item.id);
+                    if (r.item?.id === "priya_scratch") g.readPriya("scratch");
+                  }}
+                  onContextMenu={(e) => {
+                    setSelected(r.id);
+                    const item: ContentItem = r.item ?? {
+                      id: "file:" + r.original + "\\" + r.name,
+                      title: r.name,
+                      app: "Recycle Bin",
+                      folder: r.original,
+                      body: `${r.name}\n${r.original}`,
+                      date: r.deletedAt,
+                      chapter: 0,
+                    };
+                    openContext(e, item, undefined, {
+                      title: r.name,
+                      rows: [
+                        ["Type", typeLabel({ kind: "text", name: r.name })],
+                        ["Original location", r.original],
+                        ["Date deleted", when(r.deletedAt)],
+                        ["Size", formatSize(r.size)],
+                        ["Status", r.restored ? "Restored (copy kept for the case file)" : "In Recycle Bin"],
+                      ],
+                      meta: r.item?.meta,
+                    });
+                  }}
+                >
+                  <Icon name={fileIconName(kindOfName(r.name))} size={details ? 20 : 34} />
+                  <span>{r.name}</span>
+                  {details && (
+                    <>
+                      <small title={r.original}>{r.original}</small>
+                      <small>{when(r.deletedAt)}</small>
+                      <small>{formatSize(r.size)}</small>
+                    </>
+                  )}
+                  {r.restored && <em className="restored-tag">Restored</em>}
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
+        {!shown.length && <p className="empty-folder">Nothing matches your search.</p>}
       </div>
+      {(selected === "batch" && batchRecord) || current?.item ? (
+        <div className="bin-preview">
+          <EvidenceReader item={selected === "batch" ? batchRecord! : current!.item!} />
+        </div>
+      ) : current ? (
+        <div className="bin-preview bin-details">
+          <strong>{current.name}</strong>
+          <span>Original location: {current.original}</span>
+          <span>Date deleted: {when(current.deletedAt)}</span>
+          <span>
+            {typeLabel({ kind: "text", name: current.name })} · {formatSize(current.size)}
+          </span>
+        </div>
+      ) : null}
+      <div className="file-summary">
+        <span>
+          {rows.length} items · {rows.length - waiting.length} restored
+        </span>
+        <span>Afterword Recovery restores a copy and keeps the deletion record.</span>
+      </div>
+      {stage &&
+        createPortal(
+          <div className="restore-flights" aria-hidden="true">
+            {flights.map((f, i) => (
+              <motion.div
+                key={f.key}
+                className="restore-flight"
+                style={{ left: f.from.x - 14, top: f.from.y - 14 }}
+                initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+                animate={{
+                  x: [0, (f.to.x - f.from.x) * 0.5, f.to.x - f.from.x],
+                  y: [0, Math.min(f.to.y, f.from.y) - f.from.y - 70, f.to.y - f.from.y],
+                  scale: [1, 0.9, 0.5],
+                  opacity: [1, 1, 0],
+                }}
+                transition={{ duration: 0.75, delay: i * 0.05, ease: "easeInOut" }}
+              >
+                <Icon name="Text File" size={28} />
+              </motion.div>
+            ))}
+          </div>,
+          stage,
+        )}
     </div>
   );
 }

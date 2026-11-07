@@ -36,6 +36,7 @@ import {
   toolsLockingAt,
 } from "../systems/tools";
 import { evidenceById } from "../../content/evidence";
+import { deletedBatch, deletedById } from "../../content/recycle";
 import { contentById, revealedFlag, tagTargetApp } from "../../content";
 import {
   MAX_PINS,
@@ -147,6 +148,8 @@ export type GameData = {
   extraObjectives: ObjectiveDef[];
   /** Play second of the player's last progress (pin, solve, new chapter). */
   lastProgressAt: number;
+  /** Recycle Bin entries restored to their folders, one by one or all at once. */
+  restoredFiles: string[];
 };
 export type RunKind = "main" | "select";
 /** Version stamped on every save and expected when restoring the autosave. */
@@ -204,6 +207,7 @@ export const initialData = (): GameData => ({
   objectivesDone: [],
   extraObjectives: [],
   lastProgressAt: 0,
+  restoredFiles: [],
 });
 type Actions = {
   newGame: () => void;
@@ -217,6 +221,11 @@ type Actions = {
   openEvidence: (id: string) => void;
   /** The player used a console tool or an app's own control. */
   useTool: (tool: string, value?: string) => void;
+  /**
+   * Restore Recycle Bin entries to their original folders. `all` is Restore
+   * All; restoring the last file of the deleted batch counts as all too.
+   */
+  restore: (ids: string[], all?: boolean) => void;
   /** A search was run in an app. */
   searched: (app: string, query: string) => void;
   /** Pin any item. Returns false when nothing was pinned. */
@@ -455,6 +464,21 @@ export const useGame = create<Game>()(
         },
         useTool: (tool, value) =>
           get().fire({ type: "toolUsed", id: tool, value }),
+        restore: (ids, all = false) => {
+          const s = get();
+          const fresh = ids.filter((id) => !s.restoredFiles.includes(id));
+          const restoredFiles = [...s.restoredFiles, ...fresh];
+          set({ restoredFiles });
+          audio.sfx("recovered");
+          for (const id of fresh)
+            if (!all || !deletedById[id]) get().useTool("Recovery", id);
+          if (
+            all ||
+            (fresh.some((id) => deletedById[id]) &&
+              deletedBatch.every((f) => restoredFiles.includes(f.id)))
+          )
+            get().useTool("Recovery", "all");
+        },
         searched: (app, query) =>
           get().fire({ type: "searchRun", id: app, app, value: query }),
         pin: (id, item) => {

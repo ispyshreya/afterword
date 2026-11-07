@@ -3,7 +3,11 @@ import { useGame } from "../../engine/state/store";
 import { evidenceById } from "../../content/evidence";
 import { EvidenceReader } from "../AppRouter";
 import { ContentItem } from "../../content/types";
-import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+import {
+  clickTarget,
+  openContext,
+  startPinDrag,
+} from "../../engine/os/ContextMenu";
 import Scene from "../../engine/procedural/Scene";
 import { isRevealed, Knowledge } from "../../content/reveal";
 import {
@@ -104,7 +108,7 @@ export function CorkSurface({
           }}
           draggable
           onDragStart={(e) => startPinDrag(e, corkItem(card.id))}
-          onContextMenu={(e) => openContext(e, corkItem(card.id))}
+          onContextMenu={(e) => openContext(e, corkItem(card.id), clickTarget(e))}
           onClick={() => onCard?.(card)}
         >
           <i className="pin-head" />

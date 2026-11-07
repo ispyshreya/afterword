@@ -107,6 +107,116 @@ export const appNames = [
   "TIDEPOOL",
 ];
 const shapes: Record<string, string[]> = {
+  "Folder Open": [
+    "..kkkkkk........",
+    "..kyyyykkkkkk...",
+    "..kyyyyyyyyyyk..",
+    "kkkkkkkkkkkkkkkk",
+    ".kyyyyyyyyyyyyk.",
+    ".kyyyyyyyyyyyyk.",
+    "..kyyyyyyyyyyk..",
+    "..kkkkkkkkkkkk..",
+  ],
+  Drive: [
+    "................",
+    ".kkkkkkkkkkkkkk.",
+    ".kllllllllllllk.",
+    ".kllllllllllllk.",
+    ".kkkkkkkkkkkkkk.",
+    ".kwwwwwwwwwwmmk.",
+    ".kwwwwwwwwwwwwk.",
+    ".kkkkkkkkkkkkkk.",
+  ],
+  "Text File": [
+    "...kkkkkkkk.....",
+    "...kwwwwwwkk....",
+    "...kwkkkkwwkk...",
+    "...kwwwwwwwwk...",
+    "...kwkkkkkkwk...",
+    "...kwwwwwwwwk...",
+    "...kwkkkkkkwk...",
+    "...kkkkkkkkkk...",
+  ],
+  "Audio File": [
+    "...kkkkkkkk.....",
+    "...kwwwwwwkk....",
+    "...kwwwkkkwwk...",
+    "...kwwwkwwkwk...",
+    "...kwwwkwwwwk...",
+    "...kwkkkwwwwk...",
+    "...kwkkkwwwwk...",
+    "...kkkkkkkkkk...",
+  ],
+  "Image File": [
+    "...kkkkkkkkkk...",
+    "...kllllllyyk...",
+    "...kllllllyyk...",
+    "...klllmllllk...",
+    "...kllmmmlllk...",
+    "...kmmmmmmmlk...",
+    "...kmmmmmmmmk...",
+    "...kkkkkkkkkk...",
+  ],
+  PDF: [
+    "...kkkkkkkk.....",
+    "...kwwwwwwkk....",
+    "...kppppppwwk...",
+    "...kpwpwppwwk...",
+    "...kppppppwwk...",
+    "...kwkkkkkkwk...",
+    "...kwwwwwwwwk...",
+    "...kkkkkkkkkk...",
+  ],
+  Sheet: [
+    "...kkkkkkkkkk...",
+    "...kmmmmmmmmk...",
+    "...kkkkkkkkkk...",
+    "...kwkwwkwwwk...",
+    "...kkkkkkkkkk...",
+    "...kwkwwkwwwk...",
+    "...kkkkkkkkkk...",
+    "................",
+  ],
+  Program: [
+    ".kkkkkkkkkkkkk..",
+    ".kppppppppppkk..",
+    ".kkkkkkkkkkkkk..",
+    ".kwwwwwwwwwwwk..",
+    ".kwkkwwwwwwwwk..",
+    ".kwwwwwkkkkwwk..",
+    ".kwwwwwwwwwwwk..",
+    ".kkkkkkkkkkkkk..",
+  ],
+  Wifi: [
+    "................",
+    "....kkkkkkkk....",
+    "..kk........kk..",
+    ".k...kkkkkk...k.",
+    "....k......k....",
+    "......kkkk......",
+    ".......kk.......",
+    "................",
+  ],
+  Volume: [
+    "................",
+    "......k.........",
+    ".....kk...k.....",
+    "..kkkwk....k....",
+    "..kwwwk..k.k....",
+    "..kkkwk....k....",
+    ".....kk...k.....",
+    "......k.........",
+  ],
+  Battery: [
+    "................",
+    ".kkkkkkkkkkkk...",
+    ".kmmmmmmmmwwkk..",
+    ".kmmmmmmmmwwkk..",
+    ".kmmmmmmmmwwkk..",
+    ".kkkkkkkkkkkk...",
+    "................",
+    "................",
+  ],
   "Hearth Home": [
     ".......kk.......",
     ".....kkyykk.....",
@@ -278,6 +388,24 @@ const shapes: Record<string, string[]> = {
     "....kkkkkkkk....",
   ],
 };
+/** Icon for a file of the given kind in the file explorer. */
+export function fileIconName(kind: string | undefined): string {
+  return (
+    (
+      {
+        folder: "My Files",
+        audio: "Audio File",
+        image: "Image File",
+        video: "Reel",
+        pdf: "PDF",
+        sheet: "Sheet",
+        encrypted: "TIDEPOOL",
+        app: "Program",
+        drive: "Drive",
+      } as Record<string, string>
+    )[kind ?? ""] ?? "Text File"
+  );
+}
 export function Icon({ name, size = 32 }: { name: string; size?: number }) {
   const base =
     shapes[name] ||
@@ -288,7 +416,9 @@ export function Icon({ name, size = 32 }: { name: string; size?: number }) {
           ? "Lockbox"
           : name === "Driftwood"
             ? "Snapshots"
-            : "My Files"
+            : name === "Document"
+              ? "Text File"
+              : "My Files"
     ];
   const rows = [
     ...Array(4).fill("................"),

@@ -4,6 +4,7 @@ import { doorbellFrames, hearthLog, lockEvents } from "./smarthome";
 import { health, healthDayItem } from "./health";
 import { processRows, networkRows } from "./processes";
 import { isToolAvailable, ToolState } from "../engine/systems/tools";
+import { batchFileFor } from "./recycle";
 
 /**
  * What each app lists for the player right now. Components render exactly
@@ -19,10 +20,16 @@ export type PlayerView = {
   mounted: boolean;
   wipeSeconds: number | null;
   tool: (name: string) => boolean;
+  /** Recycle Bin entries restored one by one (Restore All sets `recovered`). */
+  restored?: readonly string[];
 };
 
 export function viewOf(
-  s: ToolState & { mounted: boolean; wipeSeconds: number | null },
+  s: ToolState & {
+    mounted: boolean;
+    wipeSeconds: number | null;
+    restoredFiles?: readonly string[];
+  },
 ): PlayerView {
   return {
     chapter: s.chapter,
@@ -30,8 +37,24 @@ export function viewOf(
     mounted: s.mounted,
     wipeSeconds: s.wipeSeconds,
     tool: (name) => isToolAvailable(name, s),
+    restored: s.restoredFiles ?? [],
   };
 }
+
+/**
+ * Hidden files show only while "Show hidden" is switched on and the tool
+ * that switches it is still available (a locked tool hides them again).
+ */
+export const hiddenShown = (v: PlayerView) =>
+  v.flags.includes("showHidden") && v.tool("Show Hidden");
+
+/** A Recycle Bin entry is back in its folder (restored alone, or with Restore All). */
+export const isRestored = (binId: string, v: PlayerView, inBatch = true) =>
+  (inBatch && v.flags.includes("recovered")) ||
+  (v.restored ?? []).includes(binId);
+
+/** Files in hidden folders. */
+const isHiddenFile = (i: ContentItem) => !!i.hidden || i.folder === "Hidden";
 
 type Source = readonly ContentItem[];
 const find = (source: Source, id: string) =>
@@ -54,10 +77,11 @@ export function myFilesItems(v: PlayerView, source: Source = content) {
       ["My Files", "Notes", "Tally", "Waveline", "Snapshots"].includes(i.app) &&
       i.chapter <= v.chapter &&
       (!i.requires || v.mounted) &&
-      (!i.hidden || v.flags.includes("showHidden")) &&
-      (i.id !== "E_AGEPROG" || v.flags.includes("showHidden")) &&
+      (!isHiddenFile(i) || hiddenShown(v)) &&
       (i.id !== "listener" || v.flags.includes("listenerAppeared")) &&
-      (!i.id.startsWith("episode") || v.flags.includes("recovered")),
+      (i.id !== "E_SESSION_NOTES" || v.flags.includes("sessionDecrypted")) &&
+      // Season 2 files were deleted; they are back once restored.
+      (!batchFileFor[i.id] || isRestored(batchFileFor[i.id].id, v)),
   );
 }
 

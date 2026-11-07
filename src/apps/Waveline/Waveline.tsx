@@ -4,7 +4,11 @@ import { visibleContent, contentById, keyRecordingId } from "../../content";
 import { generateOutro, stft } from "../../engine/procedural/spectrogram";
 import { audio } from "../../engine/audio/AudioEngine";
 import { EvidenceReader } from "../AppRouter";
-import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+import {
+  clickTarget,
+  openContext,
+  startPinDrag,
+} from "../../engine/os/ContextMenu";
 import TypedTranscript from "../../engine/audio/TypedTranscript";
 import { audioProfile } from "../../content/media";
 import { waveformPeaks } from "../../engine/procedural/waveform";
@@ -156,7 +160,7 @@ export default function Waveline({ fileId }: { fileId?: string }) {
               className={current?.id === a.id ? "selected" : ""}
               draggable
               onDragStart={(e) => startPinDrag(e, a)}
-              onContextMenu={(e) => openContext(e, a)}
+              onContextMenu={(e) => openContext(e, a, clickTarget(e))}
               onClick={() => {
                 source.current?.stop();
                 source.current = null;
