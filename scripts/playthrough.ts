@@ -159,6 +159,17 @@ async function pin(id: string) {
       .first()
       .click();
   } else if (item.app === "Processes") {
+    // The System Log filters its lines as the player types.
+    await window.getByRole("button", { name: "System Log", exact: true }).click();
+    const logFilter = window.getByRole("textbox", { name: "Filter system log" });
+    await logFilter.fill("boot");
+    const lines = (await window.locator(".log-lines").innerText())
+      .split("\n")
+      .filter(Boolean);
+    if (!lines.length || lines.some((l) => !l.toLowerCase().includes("boot")))
+      throw new Error("System Log filter did not narrow the lines");
+    await logFilter.fill("");
+    await window.getByRole("button", { name: "Processes", exact: true }).click();
     if (id === "E_AFTERGLOW_NET")
       await window
         .getByRole("button", { name: "Network", exact: true })

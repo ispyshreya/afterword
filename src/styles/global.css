@@ -4573,3 +4573,47 @@ button.bin-group-header.selected {
 .cork-viewport .cork-card {
   cursor: pointer;
 }
+
+/* --- AW-053: System Log filter --- */
+.process-app .terminal {
+  overflow: auto;
+}
+.system-log {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+}
+.log-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.log-filter input {
+  flex: 1;
+  min-width: 140px;
+  font-size: calc(12px * var(--reading-scale, 1)) !important;
+}
+.log-filter button {
+  font-size: calc(11px * var(--reading-scale, 1));
+  padding: 5px 10px;
+}
+.log-filter .local-label {
+  color: var(--static);
+  font-size: calc(8px * var(--reading-scale, 1));
+}
+.log-lines {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: calc(20px * var(--reading-scale, 1));
+}
+.log-lines:focus-visible {
+  outline: 2px dashed var(--hotpink);
+  outline-offset: 2px;
+}

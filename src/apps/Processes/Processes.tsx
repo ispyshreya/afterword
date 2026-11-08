@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { processItems, viewOf } from "../../content/visibility";
+import {
+  processItems,
+  systemLogEntries,
+  viewOf,
+} from "../../content/visibility";
+import {
+  filterSystemLog,
+  SystemLogEntry,
+  systemLogLine,
+} from "../../content/processes";
 import {
   clickTarget,
   openContext,
@@ -11,7 +20,8 @@ export default function Processes() {
   const g = useGame(),
     [tab, setTab] = useState("Processes"),
     [selected, setSelected] = useState("");
-  const rows = processItems(viewOf(g));
+  const rows = processItems(viewOf(g)),
+    log = systemLogEntries(viewOf(g));
   if (!g.toolAvailable("Process & Log Viewer"))
     return (
       <div className="padded">
@@ -49,13 +59,7 @@ export default function Processes() {
       ) : (
         <div className="terminal padded">
           {tab === "System Log" ? (
-            <pre>
-              2025-10-03 22:31:00 service installed: afterglow_svc{`\n`}
-              2026-02-07 01:12:00 hearth.remote_unlock WREN-MBP{`\n`}2026-02-07
-              01:47:00 intake_batch_delete by svc_trustsafety{`\n`}2026-02-07
-              01:47:01 mail.schedule_cancel — Drafts excluded{`\n`}2026-03-14
-              09:16:02 contractor EXEC-0388 REASSIGNED
-            </pre>
+            <SystemLog entries={log} />
           ) : (
             <>
               {(tab === "Processes" ? rows.processes : rows.network).map(
@@ -65,7 +69,9 @@ export default function Processes() {
                     className="process-row"
                     draggable
                     onDragStart={(e) => startPinDrag(e, row.item)}
-                    onContextMenu={(e) => openContext(e, row.item, clickTarget(e))}
+                    onContextMenu={(e) =>
+                      openContext(e, row.item, clickTarget(e))
+                    }
                     onClick={() => {
                       setSelected(row.item.id);
                       g.openEvidence(row.item.id);
@@ -79,6 +85,50 @@ export default function Processes() {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** The System Log: a scrolling VT323 log with a text filter. */
+export function SystemLog({
+  entries,
+  initialFilter = "",
+}: {
+  entries: SystemLogEntry[];
+  initialFilter?: string;
+}) {
+  const [filter, setFilter] = useState(initialFilter);
+  const shown = filterSystemLog(entries, filter);
+  return (
+    <div className="system-log">
+      <div className="log-filter">
+        <input
+          data-app-search
+          aria-label="Filter system log"
+          placeholder="Filter…"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && filter) {
+              e.stopPropagation();
+              setFilter("");
+            }
+          }}
+        />
+        {filter && (
+          <button aria-label="Clear filter" onClick={() => setFilter("")}>
+            Clear
+          </button>
+        )}
+        <span className="local-label" aria-live="polite">
+          {shown.length} of {entries.length} lines
+        </span>
+      </div>
+      <pre className="log-lines" tabIndex={0} aria-label="System log lines">
+        {shown.length
+          ? shown.map(systemLogLine).join("\n")
+          : "No lines match the filter."}
+      </pre>
     </div>
   );
 }

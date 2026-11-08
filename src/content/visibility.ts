@@ -2,7 +2,7 @@ import { content, visibleContent } from "./index";
 import { ContentItem } from "./types";
 import { doorbellFrames, hearthLog, lockEvents } from "./smarthome";
 import { health, healthDayItem } from "./health";
-import { processRows, networkRows } from "./processes";
+import { processRows, networkRows, systemLog } from "./processes";
 import { isToolAvailable, ToolState } from "../engine/systems/tools";
 import { batchFileFor } from "./recycle";
 
@@ -167,6 +167,12 @@ export function processItems(v: PlayerView, source: Source = content) {
       return item ? [{ label: r.label, item }] : [];
     });
   return { processes: resolve(processRows), network: resolve(networkRows) };
+}
+
+/** System Log lines the player may see now (none while the viewer is locked). */
+export function systemLogEntries(v: PlayerView) {
+  if (!v.tool("Process & Log Viewer")) return [];
+  return systemLog.filter((e) => e.chapter <= v.chapter);
 }
 
 /** MedDrop order details; device fingerprint needs the Metadata Inspector. */

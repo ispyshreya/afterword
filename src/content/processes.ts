@@ -1,4 +1,5 @@
 import { canon } from "./canon";
+import { addSeconds } from "./dates";
 import { evidenceById } from "./evidence";
 import { ContentItem } from "./types";
 
@@ -145,3 +146,59 @@ export const networkRows: Row[] = [
     item: evidenceById.E_AFTERGLOW_NET,
   },
 ];
+
+/**
+ * System Log lines, oldest first. `at` is wall-clock "YYYY-MM-DDTHH:MM:SS";
+ * `chapter` is the earliest chapter a line may show (the log itself opens
+ * only with the Process & Log Viewer). Most lines are routine housekeeping.
+ */
+export type SystemLogEntry = { at: string; text: string; chapter: number };
+const LOG_FROM = 3;
+const log = (at: string, text: string, chapter = LOG_FROM): SystemLogEntry => ({
+  at,
+  text,
+  chapter,
+});
+export const systemLog: SystemLogEntry[] = [
+  log("2025-10-01T08:02:11", "boot: Bramble OS 4.2.1 started"),
+  log("2025-10-01T08:02:38", "wifi: connected, signal 4/5"),
+  log("2025-10-03T09:14:05", "update: no updates available"),
+  log(canon.dates.afterglowInstalled, "service installed: afterglow_svc"),
+  log("2025-10-14T03:00:00", "backup: skipped, external drive not connected"),
+  log(
+    "2025-11-02T02:00:00",
+    "clock: daylight saving time ended, set back 1 hour",
+  ),
+  log("2025-11-18T10:41:27", "audio: USB audio interface connected"),
+  log("2025-12-22T19:05:44", "power: battery at 10%, sleep in 5 minutes"),
+  log("2025-12-22T19:10:44", "power: sleep"),
+  log("2026-01-09T08:30:12", "disk: scheduled check finished, no errors"),
+  log(
+    "2026-01-21T07:58:03",
+    "update: Bramble OS 4.2.2 ready, restart required",
+  ),
+  log("2026-01-21T08:01:47", "boot: Bramble OS 4.2.2 started"),
+  log("2026-02-02T13:12:50", "audio: USB audio interface disconnected"),
+  log("2026-02-06T08:02:00", "boot: Bramble OS 4.2.2 started"),
+  log("2026-02-06T08:03:00", "update: no updates available"),
+  log(canon.dates.unlock, `hearth.remote_unlock ${canon.device}`),
+  log(canon.dates.deletion, "intake_batch_delete by svc_trustsafety"),
+  log(
+    addSeconds(canon.dates.deletion, 1),
+    "mail.schedule_cancel — Drafts excluded",
+  ),
+  log("2026-03-14T09:16:02", `contractor ${canon.previousExecutor} REASSIGNED`),
+];
+
+/** "2026-02-07 01:12:00 hearth.remote_unlock …" */
+export const systemLogLine = (e: SystemLogEntry) =>
+  `${e.at.replace("T", " ")} ${e.text}`;
+
+/** Lines whose text or timestamp contains the filter (case-insensitive). */
+export function filterSystemLog(entries: SystemLogEntry[], filter: string) {
+  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+  return entries.filter((e) => {
+    const line = systemLogLine(e).toLowerCase();
+    return words.every((w) => line.includes(w));
+  });
+}
