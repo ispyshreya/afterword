@@ -13,7 +13,7 @@
 - Baseline: six protected screenshots restored to committed versions; Session 12 audit committed as 5914e6a; git status clean. Unit tests at baseline: 452.
 - Per-helper manager verification: npm test, npm run build, test:shell, test:windows, test:environment, test:a11y, test:probe, routes E0/A/B/C/D, drag fps >= 55, git status clean afterwards, diff scan (placeholders/TODO/emoji/story terms). Max 2 continuations per helper. Push after pass; all GitHub Actions workflows green.
 - Current helper: 13f
-- Current step: 13f passed; push and CI recorded in the log below
+- Current step: ROUND 13 COMPLETE. 13a-13f passed, pushed and CI green. Next, if wanted: repeat the independent re-audit (needs a new selector in remaining-runtime.ts).
 - Continuations used (current helper): 0 of 2
 
 ### Round 13 log
@@ -38,6 +38,8 @@
 - 13f: helper started (AW-051, reader/menu accessibility, offline sampler + 480-sample run). Continuations used: 0 of 2.
 - 13f: first helper ended by the usage limit, not a failure, leaving uncommitted keyboard work (no commits). Owner ruled this does not count against the continuation limit. Recovery helper started to review that work, build on it or reset only those files, and do the full task. Continuations used: 0 of 2.
 - 13f: helper built on the leftover work; commits c6f0946 (AW-051), 43b0b8f (keyboard and sweep checks), c4584fc (offline sampler), 601964c (report); 624 tests reported. Manager review: threshold unchanged at 480, sampler failure paths and address classification read through, diff scan clean (no placeholders, TODOs or emoji; story-term scan's only hit is a public sender label in a test fixture; report, commit messages and test names clean). Removing the deduction page remount does not stop the shake replaying, since the shake state resets after 650 ms. Manager verification of 601964c on a package rebuilt from it: unit 624/624 (42 files), build, audio, shell, windows (drag fps 59.7), environment, a11y (16,146 pairs, 0 contrast failures, 23 reader and 7 menu states at corruption 0-5; lowest normal 4.73:1, lowest large 3.81:1), keyboard inside a11y (34 surfaces, 31 pinned with the card confirmed, 3 menu only, 43/43), probe, routes E0/A/B/C/D pass with zero renderer errors; full offline run 630 samples, 627 active (needed 480), 2,506 socket lines, 0 outbound; git status clean apart from this file. Not independently repeated: the helper's removal of focus props to show the check catches the original defect. Continuations used: 0 of 2. PASS.
+- 13f CI: 700fda5 pushed; Tests, UI routes (incl. new Keyboard pinning job) and Windows builds all success.
+- Round 13 complete. Summary appended to audit/session-reports/SUMMARY.md.
 
 ## Earlier rounds (Sessions 8-11)
 
