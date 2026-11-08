@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { visibleContent, contentById, keyRecordingId } from "../../content";
+import { contentById, keyRecordingId, survivesWipe } from "../../content";
+import { appItems, viewOf } from "../../content/visibility";
 import { generateOutro, stft } from "../../engine/procedural/spectrogram";
 import { audio } from "../../engine/audio/AudioEngine";
 import { EvidenceReader } from "../AppRouter";
@@ -15,15 +16,20 @@ import { waveformPeaks } from "../../engine/procedural/waveform";
 import { lineAt, transcriptLines } from "../../engine/audio/transcript";
 export default function Waveline({ fileId }: { fileId?: string }) {
   const g = useGame();
+  // The library list follows the shared visibility model, wipe included,
+  // so an open window drops recordings batch by batch like the explorer.
   const listed = [
-    ...visibleContent("Waveline", g.chapter, g.flags),
+    ...appItems("Waveline", viewOf(g)),
     ...(g.mounted ? [contentById[keyRecordingId]] : []),
   ];
   // A recording opened from My Files plays here even if the library
-  // doesn't list it (restored production tape, stems, cues).
+  // doesn't list it (restored production tape, stems, cues), until the
+  // wipe takes the file.
   const opened = fileId ? contentById[fileId] : undefined;
   const all =
-    opened?.kind === "audio" && !listed.some((i) => i.id === opened.id)
+    opened?.kind === "audio" &&
+    survivesWipe(opened, g.wipeSeconds) &&
+    !listed.some((i) => i.id === opened.id)
       ? [opened, ...listed]
       : listed;
   const [selected, setSelected] = useState(
@@ -35,7 +41,13 @@ export default function Waveline({ fileId }: { fileId?: string }) {
     [high, setHigh] = useState(true);
   const canvas = useRef<HTMLCanvasElement>(null),
     source = useRef<AudioBufferSourceNode | null>(null);
-  const current = all.find((i) => i.id === selected) || all[0],
+  // The recording on screen was deleted by the wipe: say so rather than
+  // keep showing it or jump to another one.
+  const gone =
+    g.wipeSeconds !== null && !!selected && !all.some((i) => i.id === selected);
+  const current = gone
+      ? undefined
+      : all.find((i) => i.id === selected) || all[0],
     profile = current ? audioProfile(current) : null,
     duration = profile?.duration ?? 90;
   // The transcript line under the playhead.
@@ -121,6 +133,12 @@ export default function Waveline({ fileId }: { fileId?: string }) {
     },
     [],
   );
+  useEffect(() => {
+    if (!gone) return;
+    source.current?.stop();
+    source.current = null;
+    setPlaying(false);
+  }, [gone]);
   function toggle() {
     if (playing) {
       source.current?.stop();
@@ -177,6 +195,12 @@ export default function Waveline({ fileId }: { fileId?: string }) {
           ))}
         </aside>
         <div className="audio-main">
+          {gone && (
+            <div className="app-empty" data-wiped>
+              <h2>This recording is no longer here.</h2>
+              <p>Choose another recording from the list.</p>
+            </div>
+          )}
           {current && (
             <>
               <div className="waveform-panel">

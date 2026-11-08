@@ -1,6 +1,7 @@
 import { PointerEvent as ReactPointerEvent, useRef, useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { evidenceById } from "../../content/evidence";
+import { survivesWipe } from "../../content";
 import { EvidenceReader } from "../AppRouter";
 import { ContentItem } from "../../content/types";
 import {
@@ -46,7 +47,8 @@ export default function Corkboard() {
           {Math.round(zoom * 100)}% · READ-ONLY
         </span>
       </div>
-      {selected ? (
+      {selected &&
+      boardCards(g, g.wipeSeconds).some((c) => c.id === selected) ? (
         <>
           <button onClick={() => setSelected("")}>← Board</button>
           <EvidenceReader item={corkItem(selected)} />
@@ -55,6 +57,7 @@ export default function Corkboard() {
         <PanViewport>
           <CorkSurface
             knowledge={g}
+            wipeSeconds={g.wipeSeconds}
             zoom={zoom}
             onCard={(card) => setSelected(card.id)}
           />
@@ -160,16 +163,33 @@ const centre = (c: CorkCard) => [
   CORK_MARGIN + c.col * CORK_COL + 115,
   CORK_MARGIN + c.row * CORK_ROW + 72,
 ];
+/**
+ * Cards on the board now: revealed ones, less those the remote wipe has
+ * taken (each card leaves with the batch of the item it opens).
+ */
+export function boardCards(
+  knowledge: Knowledge,
+  wipeSeconds: number | null = null,
+): CorkCard[] {
+  return visibleCorkCards(knowledge).filter((c) =>
+    survivesWipe(corkItem(c.id), wipeSeconds),
+  );
+}
+/** The board photograph is local data too. */
+const BOARD_PHOTO = { id: "cork_photo", folder: "Research board" };
 export function CorkSurface({
   knowledge,
+  wipeSeconds = null,
   zoom = 1,
   onCard,
 }: {
   knowledge: Knowledge;
+  /** Seconds left on the remote wipe, if it is running. */
+  wipeSeconds?: number | null;
   zoom?: number;
   onCard?: (card: CorkCard) => void;
 }) {
-  const cards = visibleCorkCards(knowledge),
+  const cards = boardCards(knowledge, wipeSeconds),
     byId = Object.fromEntries(cards.map((c) => [c.id, c]));
   const path = corkStrings
     .filter(([a, b]) => byId[a] && byId[b])
@@ -209,11 +229,12 @@ export function CorkSurface({
           <p>{card.body}</p>
         </button>
       ))}
-      {isRevealed(corkPhoto.when, knowledge) && (
-        <div className="board-photo">
-          <Scene scene="jetty" seed="research" width={160} />
-        </div>
-      )}
+      {isRevealed(corkPhoto.when, knowledge) &&
+        survivesWipe(BOARD_PHOTO, wipeSeconds) && (
+          <div className="board-photo">
+            <Scene scene="jetty" seed="research" width={160} />
+          </div>
+        )}
     </div>
   );
 }

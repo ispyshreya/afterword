@@ -74,7 +74,13 @@ import { readerIllustration } from "../content/media";
 import { useSearchReport } from "../engine/os/useSearchReport";
 import { nodeForViewer } from "../engine/os/openFile";
 import { photoArt } from "../content/media";
-import { countUnder, fsView, HOME, typeLabel } from "../content/filesystem";
+import {
+  countUnder,
+  fsView,
+  HOME,
+  nodeSurvivesWipe,
+  typeLabel,
+} from "../content/filesystem";
 import { formatSize } from "../content/recycle";
 import type { OpenApp } from "../engine/os/WindowManager";
 export function EvidenceReader({
@@ -508,7 +514,11 @@ function Route({
  * picture); a restored file whose chapter hasn't come yet is still indexing.
  */
 function FileViewer({ windowId }: { windowId: string }) {
-  const node = nodeForViewer(windowId);
+  const g = useGame();
+  // A viewer closes over its file when the remote wipe deletes it, at the
+  // same moment the file leaves the explorer.
+  const opened = nodeForViewer(windowId),
+    node = opened && nodeSurvivesWipe(opened, g.wipeSeconds) ? opened : null;
   const item = node?.contentRef ? contentById[node.contentRef] : undefined;
   if (item && !node?.indexing)
     return (

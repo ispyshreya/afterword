@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { visibleContent } from "../../content";
+import { appItems, viewOf } from "../../content/visibility";
 import Scene from "../../engine/procedural/Scene";
 import { EvidenceReader } from "../AppRouter";
 import {
@@ -16,7 +16,8 @@ export default function Snapshots() {
     [query, setQuery] = useState(""),
     [selected, setSelected] = useState(""),
     [info, setInfo] = useState(false);
-  const all = visibleContent("Snapshots", g.chapter, g.flags),
+  // Shared visibility model (the wipe removes photographs in batches).
+  const all = appItems("Snapshots", viewOf(g)),
     items = all.filter(
       (i) =>
         (album === "All" || i.folder === album) &&

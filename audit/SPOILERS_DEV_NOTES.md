@@ -501,3 +501,37 @@ research pages web_lowtide/town/2009/voss/team/hearth/meddrop/forum/union.
   to Kessler. Interviewees/hosts/narrators without a recipe share a new
   neutral "Guest" triangle voice pitched by name hash (never a character's
   recipe, so no voice match implies an identity).
+
+## Session 13e — wipe deletion across app views (AW-025), 2026-11-08
+
+- One rule for every app: `survivesWipe(item, wipeSeconds)` (content/index.ts),
+  hash of the item id → batch 0-14, one batch per 20 s. Exempt: folder "T:"
+  (callie_testimony.wav, hi.mp4, dossier.pdf), folder "Drafts" (the Owen
+  draft, so endings C/D stay reachable to 0:01), `web_tips` (the press tip
+  form for ending B), and `listener` / `tidepool_volume` /
+  `tidepool_shortcut` (moved from filesystem.ts WIPE_EXEMPT into the shared
+  `wipeExemptIds`). Postbox's desktop icon stays (existing rule).
+- Per-app policy table: `WIPE_POLICY` in content/visibility.ts. Kept (not
+  device data): Notebook pinned cards (pinned evidence stays readable, incl.
+  pins of wiped files), Chat (Marcus's console channel, so the wipe line and
+  the ending C/D typing window still work), Processes/System Log (live
+  table; This Device / afterglow kill for ending D is a console surface and
+  is untouched).
+- Waveline now lists `appItems("Waveline")` + the mounted testimony; at 60 s
+  left the open list shows 2 rows (1 library item + testimony), matching the
+  Session 12 model. A window opened on a wiped recording shows "no longer
+  here" and stops playback instead of jumping to another file.
+- Pulse: the final night (Feb 7, E_HR_ZERO_130) and the Dec 14 sheet go with
+  their batches like every other day; replay stops if its day is wiped.
+- MedDrop: order card hides when E_MEDDROP_ORDER's batch goes. Tally: the
+  E_DAY749 sheet (with the Priya cell comment) goes with its batch, so Priya
+  note #3 can't be read late in the wipe; endings only need the three notes
+  read before (D condition unchanged).
+- Corkboard: cards leave by `corkItem(id)` id (jaillog card by
+  E_JAIL_REDACTED), the jetty photo by "cork_photo".
+- Driftwood history: visits to cached pages follow their page; uncached
+  visits hash their own `visit_N` id. Recycle Bin batch entries hash
+  DELETED_N ids; priya_scratch goes with its own batch.
+- Runtime check (test:environment → scripts/verify-wipe-views.ts): ch7 save
+  at 100 s, Waveline and Snapshots opened before the 80 s and 60 s edges;
+  recordings 6 → 2 observed live.

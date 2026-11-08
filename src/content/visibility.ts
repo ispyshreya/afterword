@@ -1,11 +1,12 @@
-import { content, visibleContent } from "./index";
+import { content, survivesWipe, visibleContent } from "./index";
 import { ContentItem } from "./types";
 import { doorbellFrames, hearthLog, lockEvents } from "./smarthome";
 import { health, healthDayItem } from "./health";
 import { processRows, networkRows, systemLog } from "./processes";
 import { isToolAvailable, ToolState } from "../engine/systems/tools";
-import { batchFileFor } from "./recycle";
+import { batchFileFor, deletedBatch } from "./recycle";
 import { videoProfile } from "./media";
+import { browserHistory, BrowserVisit } from "./browser";
 
 /**
  * What each app lists for the player right now. Components render exactly
@@ -53,6 +54,12 @@ export const hiddenShown = (v: PlayerView) =>
 export const isRestored = (binId: string, v: PlayerView, inBatch = true) =>
   (inBatch && v.flags.includes("recovered")) ||
   (v.restored ?? []).includes(binId);
+
+/** The deleted batch's entries still in the Recycle Bin store (the wipe empties it too). */
+export const binBatchEntries = (v: Pick<PlayerView, "wipeSeconds">) =>
+  deletedBatch.filter((f) =>
+    survivesWipe({ id: f.id, folder: "" }, v.wipeSeconds),
+  );
 
 /** Files in hidden folders. */
 const isHiddenFile = (i: ContentItem) => !!i.hidden || i.folder === "Hidden";
@@ -116,7 +123,10 @@ export const doorbellFrameItems: ContentItem[] = doorbellFrames
  * entry was in the log from the start); other devices' records and saved
  * frames appear with their chapter.
  */
-export function hearthItems(v: PlayerView, source: Source = content) {
+export function hearthItems(
+  v: Pick<PlayerView, "chapter" | "wipeSeconds">,
+  source: Source = content,
+) {
   const door = lockEvents
     .map((e) =>
       e.evidenceId
@@ -134,14 +144,37 @@ export function hearthItems(v: PlayerView, source: Source = content) {
         i.folder !== "Front Door" &&
         i.chapter <= v.chapter,
     ),
-  ].sort((a, b) => a.date.localeCompare(b.date));
+  ]
+    .filter((i) => survivesWipe(i, v.wipeSeconds))
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export const PULSE_FINAL_DAY = "2026-02-07";
 const PULSE_SLEEP_DAY = "2025-12-14";
 
-/** The sheet Pulse opens for a day, or null when the day has none yet. */
+/**
+ * The sheet Pulse opens for a day, or null when the day has none yet (or
+ * the wipe has removed it).
+ */
 export function pulseSheet(
+  date: string,
+  v: Pick<PlayerView, "chapter"> & { wipeSeconds?: number | null },
+  source: Source = content,
+): ContentItem | null {
+  const sheet = pulseSheetUnwiped(date, v, source);
+  return sheet && survivesWipe(sheet, v.wipeSeconds ?? null) ? sheet : null;
+}
+
+/** Has the wipe removed this day's record from Pulse? */
+export function pulseDayWiped(
+  date: string,
+  v: Pick<PlayerView, "chapter"> & { wipeSeconds?: number | null },
+) {
+  const sheet = pulseSheetUnwiped(date, v) ?? healthDayItem(date);
+  return !!sheet && !survivesWipe(sheet, v.wipeSeconds ?? null);
+}
+
+function pulseSheetUnwiped(
   date: string,
   v: Pick<PlayerView, "chapter">,
   source: Source = content,
@@ -183,12 +216,18 @@ export function medDropItems(v: PlayerView, source: Source = content) {
     v.chapter >= 3 && v.tool("Metadata Inspector")
       ? find(source, "E_MEDDROP_DEVICE")
       : null,
-  ].filter((i): i is ContentItem => !!i);
+  ].filter((i): i is ContentItem => !!i && survivesWipe(i, v.wipeSeconds));
 }
 
-/** Tally always shows its one sheet. */
-export function tallyItems(_v: PlayerView, source: Source = content) {
-  return [find(source, "E_DAY749")].filter((i): i is ContentItem => !!i);
+/** The order card itself shows while its order record is on the device. */
+export const medDropOrderShown = (v: PlayerView, source: Source = content) =>
+  medDropItems(v, source).some((i) => i.id === "E_MEDDROP_ORDER");
+
+/** Tally always shows its one sheet (until the wipe removes it). */
+export function tallyItems(v: PlayerView, source: Source = content) {
+  return [find(source, "E_DAY749")].filter(
+    (i): i is ContentItem => !!i && survivesWipe(i, v.wipeSeconds),
+  );
 }
 
 /** Chat: the contact card is always on screen. Chat lines come from the log. */
@@ -213,7 +252,10 @@ export function appItems(
 ): ContentItem[] {
   switch (app) {
     case "My Files":
-      return myFilesItems(v, source);
+      // The explorer applies the same rule per file node (visibleFiles).
+      return myFilesItems(v, source).filter((i) =>
+        survivesWipe(i, v.wipeSeconds),
+      );
     case "Postbox":
       return postboxItems(v, source);
     case "Hearth Home":
@@ -252,6 +294,66 @@ export function playableVideo(
   }
   return null;
 }
+
+/**
+ * Driftwood history, newest last. A visit to a page the player can't see
+ * (not yet, or wiped) is left out; a visit with no cached copy is itself a
+ * local record and goes with its own wipe batch.
+ */
+export function historyVisits(
+  v: PlayerView,
+  source: Source = content,
+): BrowserVisit[] {
+  const pages = new Set(appItems("Driftwood", v, source).map((p) => p.id));
+  return browserHistory.filter((h) =>
+    h.contentId
+      ? pages.has(h.contentId)
+      : survivesWipe({ id: h.id, folder: "" }, v.wipeSeconds),
+  );
+}
+
+/**
+ * Deletion policy while the remote wipe runs (set piece 8), one entry per
+ * data-backed surface. "batches": the surface's local records leave with
+ * their wipe batch (survivesWipe), in every open view at the same moment
+ * as in the explorer. "kept": the surface is not data stored on the device,
+ * so the wipe does not touch it. In every app the mounted drive, mail
+ * drafts and the cached tips page survive; pinned Notebook cards are the
+ * contractor's own copies and stay readable.
+ */
+export const WIPE_POLICY: Record<
+  string,
+  { rule: "batches" | "kept"; scope: string }
+> = {
+  "My Files": {
+    rule: "batches",
+    scope: "files and folders' contents; the mounted drive and its readme stay",
+  },
+  "Recycle Bin": { rule: "batches", scope: "every deleted entry and record" },
+  Notes: { rule: "batches", scope: "every note" },
+  Snapshots: { rule: "batches", scope: "every photograph" },
+  Waveline: {
+    rule: "batches",
+    scope: "every recording; the mounted drive's recording stays",
+  },
+  Reel: { rule: "batches", scope: "video files and page clips it can play" },
+  Postbox: { rule: "batches", scope: "every folder except Drafts" },
+  Relay: { rule: "batches", scope: "every message" },
+  Driftwood: {
+    rule: "batches",
+    scope: "cached pages and history; the tips page stays",
+  },
+  Calendar: { rule: "batches", scope: "own and shared events" },
+  Corkboard: { rule: "batches", scope: "cards, the photograph and documents" },
+  "Hearth Home": { rule: "batches", scope: "device log and saved frames" },
+  Pulse: { rule: "batches", scope: "each day's health record" },
+  MedDrop: { rule: "batches", scope: "order records" },
+  Tally: { rule: "batches", scope: "the sheet" },
+  Document: { rule: "batches", scope: "a file viewer closes on its file" },
+  Notebook: { rule: "kept", scope: "the contractor's pinned cards" },
+  Chat: { rule: "kept", scope: "the console channel, not device data" },
+  Processes: { rule: "kept", scope: "live process table and system log" },
+};
 
 /** Apps the player can open to look for things. */
 export const browsableApps = [

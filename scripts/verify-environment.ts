@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { verifyGameEnvironment } from "./verify-environment-ui";
 import { captureDir } from "./capture-dirs";
+import { verifyWipeViews } from "./verify-wipe-views";
 
 // Captures and the metrics file go to the scratch folder by default;
 // AFTERWORD_ENVIRONMENT_SCREENSHOTS sends all of them (contact sheets
@@ -110,6 +111,7 @@ async function run() {
 }
 run()
   .then(verifyGameEnvironment)
+  .then(verifyWipeViews)
   .catch((error) => {
     console.error(error);
     process.exitCode = 1;

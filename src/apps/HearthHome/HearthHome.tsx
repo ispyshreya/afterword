@@ -144,6 +144,9 @@ export default function HearthHome() {
       ) : (
         <section className="lock-log">
           <h3>{tab} · Activity</h3>
+          {g.wipeSeconds !== null && tab !== "Thermostat" && !rows.length && (
+            <p className="wiped-note">No records left on this device.</p>
+          )}
           {tab === "Thermostat" ? (
             <p>
               Every night, 10:00 PM · 67°F → 64°F — Routine

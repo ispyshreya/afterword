@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { appItems, viewOf } from "../../content/visibility";
+import { appItems, historyVisits, viewOf } from "../../content/visibility";
 import { EvidenceReader } from "../AppRouter";
 import {
   clickTarget,
   openContext,
   startPinDrag,
 } from "../../engine/os/ContextMenu";
-import { browserHistory } from "../../content/browser";
 import AttachPicker from "../../engine/os/AttachPicker";
 import { keyRecordingId } from "../../content";
 import { clock, pageAt, pageUrl, videoProfile } from "../../content/media";
@@ -50,11 +49,10 @@ export default function Driftwood({
     filtered = pages.filter((i) =>
       `${i.title} ${i.body}`.toLowerCase().includes(query.toLowerCase()),
     ),
-    // History, newest first. A visit to a page the player can't see yet is
-    // left out; visits with no cached copy open the offline page.
-    visits = browserHistory
-      .filter((v) => !v.contentId || pages.some((p) => p.id === v.contentId))
-      .reverse();
+    // History, newest first, from the shared visibility model (pages not
+    // yet seen or already wiped are left out); visits with no cached copy
+    // open the offline page.
+    visits = historyVisits(viewOf(g)).reverse();
   // Each tab keeps its own page and Back/Forward trail ("offline" is the
   // lost-at-sea page).
   const [tabs, setTabs] = useState<Tabs>(() => {

@@ -35,12 +35,32 @@ export const content: ContentItem[] = [
   ...sharedCalendar,
 ];
 export const contentById = Object.fromEntries(content.map((c) => [c.id, c]));
-export function survivesWipe(item: ContentItem, remaining: number | null) {
+/**
+ * Items the remote wipe never reaches: the cached tips page, and the readme
+ * and encrypted volume that belong with the mounted drive.
+ */
+export const wipeExemptIds: ReadonlySet<string> = new Set([
+  "web_tips",
+  "listener",
+  "tidepool_volume",
+  "tidepool_shortcut",
+]);
+/**
+ * Does an item survive the remote wipe with `remaining` seconds left? The
+ * wipe takes local data in fifteen batches, one every twenty seconds; an
+ * item's batch comes from its id, so every app that shows the same item
+ * loses it at the same moment. The mounted drive (folder "T:") and mail
+ * drafts are never deleted.
+ */
+export function survivesWipe(
+  item: Pick<ContentItem, "id" | "folder">,
+  remaining: number | null,
+) {
   if (
     remaining === null ||
     item.folder === "T:" ||
     item.folder === "Drafts" ||
-    item.id === "web_tips"
+    wipeExemptIds.has(item.id)
   )
     return true;
   let hash = 0;

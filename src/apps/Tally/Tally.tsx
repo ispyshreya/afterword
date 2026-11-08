@@ -9,6 +9,15 @@ export default function Tally() {
   const g = useGame(),
     [comment, setComment] = useState(false),
     [start, setStart] = useState(700);
+  const items = tallyItems(viewOf(g));
+  // The sheet goes when the remote wipe takes it.
+  if (!items.length)
+    return (
+      <div className="app-empty" data-wiped>
+        <h2>This sheet is no longer here.</h2>
+        <p>It was removed from the device.</p>
+      </div>
+    );
   return (
     <div className="tally">
       <div className="app-toolbar">
@@ -74,7 +83,7 @@ export default function Tally() {
           her count matters. someone should finish this. — P
         </aside>
       )}
-      {tallyItems(viewOf(g)).map((item) => (
+      {items.map((item) => (
         <EvidenceReader key={item.id} item={item} />
       ))}
     </div>

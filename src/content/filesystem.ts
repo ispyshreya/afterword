@@ -1,4 +1,4 @@
-import { content, contentById, survivesWipe } from "./index";
+import { content, contentById, survivesWipe, wipeExemptIds } from "./index";
 import { ContentItem } from "./types";
 import {
   appItems,
@@ -341,7 +341,7 @@ export function visibleFiles(v: PlayerView, source = content): FsNode[] {
 }
 
 /** Files the remote wipe never reaches: the mounted drive and the readme. */
-const WIPE_EXEMPT = new Set(["listener", "tidepool_volume", "tidepool_shortcut"]);
+const WIPE_EXEMPT = wipeExemptIds;
 
 /** Does a file survive the wipe with `wipeSeconds` left? */
 export function nodeSurvivesWipe(n: FsNode, wipeSeconds: number | null) {

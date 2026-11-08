@@ -10,7 +10,11 @@ import {
   minuteOf,
   REPLAY_SPEED,
 } from "../../content/health";
-import { pulseSheet, PULSE_FINAL_DAY } from "../../content/visibility";
+import {
+  pulseDayWiped,
+  pulseSheet,
+  PULSE_FINAL_DAY,
+} from "../../content/visibility";
 import { flashWindowClass } from "../../engine/vfx/fxStore";
 
 /** The title bar stays grey this long after the replay ends. */
@@ -59,6 +63,11 @@ export default function Pulse() {
   // Every day opens the same kind of sheet; the final night has only its
   // heart-rate record once the investigation reaches it.
   const sheet = pulseSheet(record.date, g);
+  // The remote wipe takes each day's record with its batch.
+  const wiped = pulseDayWiped(record.date, g);
+  useEffect(() => {
+    if (wiped) setPlaying(false);
+  }, [wiped]);
   useEffect(() => {
     if (!playing) return;
     // Silence except the monitor: the replay runs at 60x, the beeps in real
@@ -114,108 +123,118 @@ export default function Pulse() {
           }}
         />
       </header>
-      <div className="health-cards">
-        <article>
-          <small>RESTING HEART RATE</small>
-          <strong>
-            {record.resting}
-            <span> bpm</span>
-          </strong>
-        </article>
-        <article>
-          <small>SLEEP</small>
-          <strong>
-            {Math.floor(record.sleepMinutes / 60)}h {record.sleepMinutes % 60}m
-          </strong>
-        </article>
-        <article>
-          <small>STEPS</small>
-          <strong>{record.steps.toLocaleString()}</strong>
-        </article>
-      </div>
-      <section className="health-chart" data-day={record.date}>
-        <h3>
-          Heart rate · {record.date} · {clock(first)}–{clock(last)}
-        </h3>
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          role="img"
-          aria-label={`Heart rate, ${record.date}`}
-        >
-          <path
-            d={`M${LEFT} ${TOP}H${RIGHT}M${LEFT} ${(TOP + BOTTOM) / 2}H${RIGHT}M${LEFT} ${BOTTOM}H${RIGHT}`}
-            stroke="#d8c6db"
-            strokeDasharray="3 4"
-            fill="none"
-          />
-          <text x="2" y={TOP + 4}>
-            {MAX_BPM}
-          </text>
-          <text x="10" y={BOTTOM + 4}>
-            0
-          </text>
-          {points && (
-            <polyline
-              data-series="heart-rate"
-              points={points}
-              fill="none"
-              stroke={
-                final && progress !== null && progress >= last
-                  ? "#9c4467"
-                  : "#a56c8e"
-              }
-              strokeWidth="2.5"
-            />
-          )}
-          {ticks.map((m, i) => (
-            <text
-              key={i}
-              x={LEFT + (i * (RIGHT - LEFT)) / 2 - (i ? 18 : 0)}
-              y="174"
-            >
-              {clock(m)}
-            </text>
-          ))}
-        </svg>
-        {final && (
-          <button
-            disabled={playing}
-            onClick={() => {
-              setProgress(first);
-              setPlaying(true);
-              // Keep the whole chart in view while it replays.
-              root.current
-                ?.querySelector(".health-chart")
-                ?.scrollIntoView({ block: "center" });
-              if (sheet) g.openEvidence(sheet.id);
-            }}
-          >
-            {playing && progress !== null
-              ? `${clock(progress)} AM · replaying`
-              : progress === null
-                ? "Replay last ten minutes · 60×"
-                : "Replay again · 60×"}
-          </button>
-        )}
-      </section>
-      <section className="sleep-chart">
-        <h3>Sleep stages · {record.date}</h3>
-        <div className="sleep-bars" data-series="sleep">
-          {record.sleepStages.map((stage, i) => (
-            <i
-              key={i}
-              title={stage}
-              data-stage={stage}
-              style={{
-                height: stageStyle[stage].height,
-                background: stageStyle[stage].color,
-              }}
-            />
-          ))}
+      {wiped ? (
+        <div className="app-empty" data-wiped>
+          <h2>This day’s record is no longer here.</h2>
+          <p>It was removed from the device.</p>
         </div>
-        <small>Awake / REM / Light / Deep</small>
-      </section>
-      {sheet && <EvidenceReader item={sheet} />}
+      ) : (
+        <>
+          <div className="health-cards">
+            <article>
+              <small>RESTING HEART RATE</small>
+              <strong>
+                {record.resting}
+                <span> bpm</span>
+              </strong>
+            </article>
+            <article>
+              <small>SLEEP</small>
+              <strong>
+                {Math.floor(record.sleepMinutes / 60)}h{" "}
+                {record.sleepMinutes % 60}m
+              </strong>
+            </article>
+            <article>
+              <small>STEPS</small>
+              <strong>{record.steps.toLocaleString()}</strong>
+            </article>
+          </div>
+          <section className="health-chart" data-day={record.date}>
+            <h3>
+              Heart rate · {record.date} · {clock(first)}–{clock(last)}
+            </h3>
+            <svg
+              viewBox={`0 0 ${W} ${H}`}
+              role="img"
+              aria-label={`Heart rate, ${record.date}`}
+            >
+              <path
+                d={`M${LEFT} ${TOP}H${RIGHT}M${LEFT} ${(TOP + BOTTOM) / 2}H${RIGHT}M${LEFT} ${BOTTOM}H${RIGHT}`}
+                stroke="#d8c6db"
+                strokeDasharray="3 4"
+                fill="none"
+              />
+              <text x="2" y={TOP + 4}>
+                {MAX_BPM}
+              </text>
+              <text x="10" y={BOTTOM + 4}>
+                0
+              </text>
+              {points && (
+                <polyline
+                  data-series="heart-rate"
+                  points={points}
+                  fill="none"
+                  stroke={
+                    final && progress !== null && progress >= last
+                      ? "#9c4467"
+                      : "#a56c8e"
+                  }
+                  strokeWidth="2.5"
+                />
+              )}
+              {ticks.map((m, i) => (
+                <text
+                  key={i}
+                  x={LEFT + (i * (RIGHT - LEFT)) / 2 - (i ? 18 : 0)}
+                  y="174"
+                >
+                  {clock(m)}
+                </text>
+              ))}
+            </svg>
+            {final && (
+              <button
+                disabled={playing}
+                onClick={() => {
+                  setProgress(first);
+                  setPlaying(true);
+                  // Keep the whole chart in view while it replays.
+                  root.current
+                    ?.querySelector(".health-chart")
+                    ?.scrollIntoView({ block: "center" });
+                  if (sheet) g.openEvidence(sheet.id);
+                }}
+              >
+                {playing && progress !== null
+                  ? `${clock(progress)} AM · replaying`
+                  : progress === null
+                    ? "Replay last ten minutes · 60×"
+                    : "Replay again · 60×"}
+              </button>
+            )}
+          </section>
+          <section className="sleep-chart">
+            <h3>Sleep stages · {record.date}</h3>
+            <div className="sleep-bars" data-series="sleep">
+              {record.sleepStages.map((stage, i) => (
+                <i
+                  key={i}
+                  title={stage}
+                  data-stage={stage}
+                  style={{
+                    height: stageStyle[stage].height,
+                    background: stageStyle[stage].color,
+                  }}
+                />
+              ))}
+            </div>
+            <small>Awake / REM / Light / Deep</small>
+          </section>
+          {sheet && <EvidenceReader item={sheet} />}
+        </>
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { useGame } from "../../engine/state/store";
 import {
   appItems,
+  binBatchEntries,
   canSetFlag,
   hiddenShown,
   isRestored,
@@ -449,8 +450,9 @@ function RecycleBin() {
   const authored = appItems("Recycle Bin", view);
   // The deleted batch as a whole is itself a record you can pin (Details view).
   const batchRecord = authored.find((i) => i.evidenceId) ?? null;
+  // The bin is local storage too: the wipe empties it batch by batch.
   const all: BinRow[] = [
-    ...deletedBatch.map((f) => ({
+    ...binBatchEntries(view).map((f) => ({
       id: f.id,
       name: f.name,
       original: f.folder,
