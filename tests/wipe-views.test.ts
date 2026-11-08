@@ -141,7 +141,7 @@ describe("deletion policy", () => {
     }
   });
 
-  test("the mounted drive, mail drafts and the cached tips page survive to the end", () => {
+  test("the exempt items survive to the end", () => {
     const end = viewAt(1);
     expect(
       appItems("Postbox", end).filter((i) => i.folder === "Drafts"),
@@ -180,7 +180,7 @@ describe("deletion policy", () => {
 });
 
 describe("rendered list counts during the wipe match the model", () => {
-  test("recordings list, including the mounted drive's recording", () => {
+  test("recordings list", () => {
     for (const s of [null, ...MOMENTS]) {
       at(s);
       const html = render(createElement(Waveline, { fileId: "Waveline" }));
@@ -329,7 +329,7 @@ describe("views that are already open", () => {
     ).toBe(appItems("Waveline", viewAt(target!.at)).length + 1);
   });
 
-  test("a document viewer closes over a removed file; the drive's files stay readable", () => {
+  test("a document viewer closes over a removed file; exempt files stay readable", () => {
     at(null);
     const files = visibleFiles(viewAt(null)).filter(
       (n) => n.kind !== "folder" && n.kind !== "drive" && n.contentRef,

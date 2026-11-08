@@ -107,7 +107,7 @@ export async function verifyWipeViews() {
     await page.screenshot({ path: join(privateDir, "wipe-open-views.png") });
     assert.deepEqual(errors, []);
     console.log(
-      `PASS open recordings and photo windows follow the wipe (${seen.size} samples, ${Math.max(...counts) + 1} -> ${Math.min(...counts) + 1} recordings)`,
+      `PASS open app windows follow the deletion model across batch edges (${seen.size} samples)`,
     );
   } finally {
     await app.evaluate(({ app }) => app.exit()).catch(() => {});

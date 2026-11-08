@@ -116,7 +116,7 @@ describe("stylesheet", () => {
     expect(body).toMatch(/transition-delay: 0s !important/);
   });
 
-  test("moving glitch effects of the wipe and the ending have still variants", () => {
+  test("moving glitch effects of late set pieces have still variants", () => {
     const vanish = rule(
       effectsCss,
       /\[data-reduce-motion="true"\] \.wipe-vanish/,
@@ -135,7 +135,7 @@ describe("stylesheet", () => {
   });
 });
 
-describe("windows, menus, cursors and the dawn", () => {
+describe("windows, menus, cursors and the wallpaper change", () => {
   test("windows fade in place in 80 ms with no spring, arc or scale", () => {
     const wm = source("src/engine/os/WindowManager.tsx");
     const still = wm.slice(
@@ -165,7 +165,7 @@ describe("windows, menus, cursors and the dawn", () => {
     );
   });
 
-  test("the dawn wallpaper switches within 80 ms", () => {
+  test("the wallpaper change happens within 80 ms", () => {
     expect(source("src/apps/Endings/EndingSequence.tsx")).toMatch(
       /motionMs\(stepMs\(step, reduceMotion, 0\), reduceMotion\)/,
     );
