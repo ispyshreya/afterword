@@ -1,4 +1,6 @@
 import { ContentItem } from "./types";
+import { relaySpeakers } from "./relayThreads";
+import { speakerLabels, stageDirections } from "../engine/audio/transcript";
 
 /**
  * How specific files look and sound. Apps ask these functions instead of
@@ -36,7 +38,11 @@ export function readerIllustration(
 }
 
 /** How Snapshots paints a photo. */
-export function photoArt(item: ContentItem): { scene: string; seed: string; variant?: string } {
+export function photoArt(item: ContentItem): {
+  scene: string;
+  seed: string;
+  variant?: string;
+} {
   const scene =
     item.scene ||
     (/CHIP/.test(item.id)
@@ -46,8 +52,13 @@ export function photoArt(item: ContentItem): { scene: string; seed: string; vari
         : /DOODLE/.test(item.id)
           ? "doodle"
           : "coffee");
-  const variant = item.sceneVariant ?? (/^photo_\d+$/.test(item.id) ? "photo" : undefined);
-  return { scene, seed: item.id === "E_TESS_PHOTO" ? "Tess" : item.id, ...(variant ? { variant } : {}) };
+  const variant =
+    item.sceneVariant ?? (/^photo_\d+$/.test(item.id) ? "photo" : undefined);
+  return {
+    scene,
+    seed: item.id === "E_TESS_PHOTO" ? "Tess" : item.id,
+    ...(variant ? { variant } : {}),
+  };
 }
 
 /** How a saved doorbell frame is painted, and whether a figure stands in it. */
@@ -119,7 +130,10 @@ export type AudioProfile = {
   duration: number;
   /** Ambience under the recording; null for none. */
   bed: "room" | "festival" | "rain" | null;
-  /** Voice-blip character for the live transcript; "" for none. */
+  /**
+   * Voice-blip character for lines without a speaker label of their own
+   * (see transcriptVoices); "" for none.
+   */
   voice: string;
   /** A short synthesized sound at a moment in the recording. */
   cue?: { at: number; kind: "laugh" };
@@ -131,6 +145,38 @@ export type AudioProfile = {
 const isProductionAudio = (item: ContentItem) => item.id.startsWith("rb_");
 /** Does a transcript have spoken lines ("NAME: ...")? */
 const hasSpeech = (body: string) => /^[A-Z][A-Z .'-]*:/m.test(body);
+
+/** Recordings whose unlabelled lines are someone other than Wren. */
+const recordingVoices: Record<string, string> = {
+  testimony: "Callie",
+  // The archive tape has its own recipe (BUILD_SPEC section 6, "Voices").
+  union_tape: "Reyes",
+  E_TAPE_411: "",
+};
+/** Recordings with their own bed (BUILD_SPEC section 6, "Ambience"). */
+const recordingBeds: Record<string, AudioProfile["bed"]> = {
+  outro: null,
+  E_TAPE_411: "festival",
+  E_TESS_VOICEMAIL: "rain",
+};
+const bedFor = (item: ContentItem): AudioProfile["bed"] =>
+  item.id in recordingBeds ? recordingBeds[item.id] : "room";
+
+/**
+ * Relay messages that are recordings, with their length in seconds, beyond
+ * those whose own metadata says so (content/messages.ts marks voice memos).
+ */
+const voiceMessageSeconds: Record<string, number> = { E_TESS_VOICEMAIL: 48 };
+/** Does this Relay message play as a voice message? */
+export const isVoiceMessage = (item: ContentItem) =>
+  item.app === "Relay" &&
+  (item.kind === "audio" || item.id in voiceMessageSeconds);
+
+/** The voice of whoever sends voice messages in a Relay thread. */
+function senderVoice(thread: string) {
+  const label = Object.values(relaySpeakers[thread] ?? {})[0];
+  return label ? speakerVoice(label).voice : GUEST_VOICE;
+}
 
 export function audioProfile(item: ContentItem): AudioProfile {
   const tape = item.id === "E_TAPE_411";
@@ -148,21 +194,102 @@ export function audioProfile(item: ContentItem): AudioProfile {
       voice: hasSpeech(item.body) ? "Wren" : "",
     };
   }
+  // Voice messages in Relay: the thread's sender speaks unlabelled lines.
+  if (item.app === "Relay")
+    return {
+      duration: item.duration || voiceMessageSeconds[item.id] || 30,
+      bed: bedFor(item),
+      voice: senderVoice(item.folder),
+    };
   return {
     duration:
       item.duration || (tape ? 390 : item.id.startsWith("episode") ? 300 : 90),
-    bed:
-      item.id === "outro"
-        ? null
-        : tape
-          ? "festival"
-          : item.id === "E_TESS_VOICEMAIL"
-            ? "rain"
-            : "room",
-    voice: tape ? "" : item.id === "testimony" ? "Callie" : "Wren",
+    bed: bedFor(item),
+    voice: recordingVoices[item.id] ?? "Wren",
     ...(tape ? { cue: { at: 251, kind: "laugh" as const } } : {}),
     ...(item.id === "outro" ? { spectral: true } : {}),
   };
+}
+
+// --- Voices -----------------------------------------------------------------
+
+/** Speaker labels in transcripts and the blip recipe each one speaks with. */
+const speakerVoices: Record<string, string> = {
+  WREN: "Wren",
+  TESS: "Tess",
+  CALLIE: "Callie",
+  MARCUS: "Marcus",
+  DEVAN: "Devan",
+  OWEN: "Owen",
+  KESSLER: "Kessler",
+  FOUNDER: "Kessler",
+  OKAFOR: "Okafor",
+  LENA: "Okafor",
+  REYES: "Reyes",
+};
+/** The recipe for anyone without one of their own. */
+export const GUEST_VOICE = "Guest";
+
+export type SpeakerVoice = { voice: string; pitch: number };
+
+/**
+ * The blip voice for a speaker label. Speakers without their own recipe
+ * share the guest voice, pitched by name so two guests sound different.
+ */
+export function speakerVoice(label: string): SpeakerVoice {
+  const name = label.trim().toUpperCase();
+  const own = speakerVoices[name];
+  if (own) return { voice: own, pitch: 1 };
+  let hash = 7;
+  for (const c of name) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
+  return { voice: GUEST_VOICE, pitch: 0.86 + (hash % 29) / 100 };
+}
+
+/** From character `from` on, this voice speaks ("" is silence). */
+export type VoiceSpan = SpeakerVoice & { from: number };
+
+/**
+ * Who speaks each stretch of each transcript line. A line's own speaker
+ * labels win; a line without one continues the previous speaker; before
+ * any label the recording's default voice speaks. Stage directions in
+ * brackets are silent.
+ */
+export function transcriptVoices(
+  lines: readonly string[],
+  fallback: string,
+): VoiceSpan[][] {
+  let speaking: SpeakerVoice = { voice: fallback, pitch: 1 };
+  return lines.map((line) => {
+    const turns: VoiceSpan[] = [{ from: 0, ...speaking }];
+    for (const label of speakerLabels(line)) {
+      speaking = speakerVoice(label.name);
+      if (label.at === 0) turns[0] = { from: 0, ...speaking };
+      else turns.push({ from: label.at, ...speaking });
+    }
+    const quiet = stageDirections(line);
+    const silent = (i: number) => quiet.some(([a, b]) => i >= a && i < b);
+    const cuts = [...new Set([0, ...turns.map((t) => t.from), ...quiet.flat()])]
+      .filter((at) => at === 0 || at < line.length)
+      .sort((a, b) => a - b);
+    const spans: VoiceSpan[] = [];
+    for (const at of cuts) {
+      const turn = voiceAt(turns, at);
+      const v = silent(at)
+        ? { voice: "", pitch: 1 }
+        : { voice: turn.voice, pitch: turn.pitch };
+      const last = spans[spans.length - 1];
+      if (!last || last.voice !== v.voice || last.pitch !== v.pitch)
+        spans.push({ from: at, ...v });
+    }
+    return spans;
+  });
+}
+
+/** The voice speaking character `index` of a line. */
+export function voiceAt(spans: readonly VoiceSpan[], index: number) {
+  let current = spans[0];
+  for (const s of spans) if (s.from <= index) current = s;
+  return current;
 }
 
 // --- Video ------------------------------------------------------------------

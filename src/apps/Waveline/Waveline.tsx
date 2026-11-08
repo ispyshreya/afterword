@@ -10,7 +10,7 @@ import {
   startPinDrag,
 } from "../../engine/os/ContextMenu";
 import TypedTranscript from "../../engine/audio/TypedTranscript";
-import { audioProfile } from "../../content/media";
+import { audioProfile, transcriptVoices } from "../../content/media";
 import { waveformPeaks } from "../../engine/procedural/waveform";
 import { lineAt, transcriptLines } from "../../engine/audio/transcript";
 export default function Waveline({ fileId }: { fileId?: string }) {
@@ -40,7 +40,9 @@ export default function Waveline({ fileId }: { fileId?: string }) {
     duration = profile?.duration ?? 90;
   // The transcript line under the playhead.
   const lines = current ? transcriptLines(current.body) : [],
-    currentLine = lineAt(lines, time, duration);
+    currentLine = lineAt(lines, time, duration),
+    // Each line is spoken by its own speaker (AW-055), not one fixed voice.
+    voices = transcriptVoices(lines, profile?.voice ?? "Wren");
   useEffect(() => {
     if (!playing) return;
     const stopBed = profile?.bed ? audio.recordingBed(profile.bed) : () => {};
@@ -248,7 +250,7 @@ export default function Waveline({ fileId }: { fileId?: string }) {
               {playing && !profile?.spectral && (
                 <div className="live-transcript">
                   <TypedTranscript
-                    character={profile?.voice ?? "Wren"}
+                    voices={voices[currentLine]}
                     text={lines[currentLine] ?? ""}
                   />
                 </div>

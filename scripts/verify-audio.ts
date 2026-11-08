@@ -131,6 +131,19 @@ async function run() {
     voice.maxWindowDb > music.maxWindowDb + 3,
     "voice blips sit above the music at equal sliders",
   );
+  const turns = one("speakerTurns"),
+    turnsStress = one("speakerTurnsStress");
+  console.log(
+    `  speaker-by-speaker transcript: peak ${f1(turns.peakDb)}, loudest ${f1(turns.maxWindowDb)}; with everything at 100: peak ${f1(turnsStress.peakDb)}`,
+  );
+  check(
+    turns.peak < 1 && turns.maxWindowDb > music.maxWindowDb + 3,
+    "per-speaker transcript voices play above the music and never clip",
+  );
+  check(
+    turnsStress.peak < 1,
+    "per-speaker voices with every slider at 100 never clip",
+  );
   const dv = one("defaultsVoice"),
     dm = one("defaultsMusic");
   console.log(

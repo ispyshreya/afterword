@@ -55,6 +55,9 @@ export const blipVoices: Record<string, BlipVoice> = {
   },
   Okafor: { wave: "triangle", base: 380, jitter: 0.04, ms: 75 },
   Reyes: { wave: "sine", base: 240, jitter: 0.05, ms: 75, tape: true },
+  // Anyone without a recipe of their own (interviewees, hosts, narrators).
+  // A plain, mid-pitched triangle: clearly not the host, never a character.
+  Guest: { wave: "triangle", base: 320, jitter: 0.05, ms: 65 },
 };
 blipVoices.Callie = blipVoices.Tess;
 

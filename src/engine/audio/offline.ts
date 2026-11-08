@@ -8,6 +8,16 @@ import { AudioEngine } from "./AudioEngine";
 import { trackSpecs, TrackId, soundTestTracks } from "./music";
 import { specSfxTable, soundTestSfx } from "./sfx";
 import { AmbienceLayer, ambienceLayers } from "./ambience";
+import { transcriptLines } from "./transcript";
+import { content } from "../../content";
+import { ContentItem } from "../../content/types";
+import {
+  audioProfile,
+  GUEST_VOICE,
+  transcriptVoices,
+  voiceAt,
+} from "../../content/media";
+import { blipVoices } from "./voiceBlips";
 
 export type Levels = {
   /** Highest absolute sample, both channels. */
@@ -30,7 +40,7 @@ type Scene = {
   /** Ambience layers to solo (else the level's own mix). */
   ambienceSolo?: AmbienceLayer;
   sfx?: { name: string; at: number; progress?: number }[];
-  voice?: { character: string; at: number }[];
+  voice?: { character: string; at: number; pitch?: number }[];
   beds?: ("rain" | "festival" | "room")[];
   /** At this time, switch to `then` track (tests the cross-fade). */
   switchAt?: { at: number; track: TrackId };
@@ -98,7 +108,8 @@ export async function renderScene(scene: Scene): Promise<Levels> {
     engine.preview({ kind: "ambience", layer: scene.ambienceSolo });
   for (const s of scene.sfx ?? [])
     engine.sfx(s.name, { progress: s.progress }, s.at);
-  for (const v of scene.voice ?? []) engine.voice(v.character, { delay: v.at });
+  for (const v of scene.voice ?? [])
+    engine.voice(v.character, { delay: v.at, pitch: v.pitch });
   for (const bed of scene.beds ?? []) engine.recordingBed(bed);
   if (scene.switchAt) {
     const { at, track } = scene.switchAt;
@@ -137,6 +148,57 @@ const talking = (character: string, from: number, seconds: number) =>
     character,
     at: from + i * 0.075,
   }));
+
+/**
+ * Recordings typed on at normal speed with their speakers' voices, exactly
+ * as the live transcript dispatches them: one blip every third character in
+ * the voice of whoever speaks it, nothing inside stage directions.
+ */
+function transcriptTurns(items: ContentItem[], from: number, seconds: number) {
+  const events: { character: string; at: number; pitch: number }[] = [];
+  // Each recording gets an equal share of the scene.
+  const share = seconds / Math.max(1, items.length);
+  for (const [k, item] of items.entries()) {
+    const lines = transcriptLines(item.body),
+      voices = transcriptVoices(lines, audioProfile(item).voice),
+      start = from + k * share;
+    let t = start;
+    lines.forEach((line, i) => {
+      for (let c = 2; c < line.length; c += 3) {
+        if (t >= start + share) return;
+        const v = voiceAt(voices[i], c);
+        if (v.voice) events.push({ character: v.voice, at: t, pitch: v.pitch });
+        t += 0.075;
+      }
+    });
+  }
+  return events;
+}
+
+/** Voices a recording's transcript selects, speaker by speaker. */
+const voicesIn = (item: ContentItem) =>
+  new Set(
+    transcriptVoices(transcriptLines(item.body), audioProfile(item).voice)
+      .flat()
+      .map((s) => s.voice)
+      .filter(Boolean),
+  );
+/**
+ * Three recordings back to back: one where two characters with their own
+ * recipes talk, an interview with a guest voice, and one in a tape recipe.
+ */
+function speakerSamples() {
+  const recordings = content.filter((i) => i.kind === "audio");
+  const tape = Object.keys(blipVoices).find((k) => blipVoices[k].tape)!;
+  return [
+    recordings.find((i) => {
+      const v = voicesIn(i);
+      return v.size >= 2 && !v.has(GUEST_VOICE);
+    }),
+    recordings.find((i) => voicesIn(i).has(GUEST_VOICE)),
+    recordings.find((i) => audioProfile(i).voice === tape),
+  ].filter((i): i is ContentItem => !!i);
+}
 
 /** Sound Test numbering: track(1) is "Track 1". */
 const track = (n: number) => soundTestTracks[n - 1];
@@ -181,6 +243,22 @@ export async function runAll() {
     volumes: only("voice"),
     track: QUIET,
     voice: talking("Wren", 0.5, 5),
+  });
+  // Speaker-by-speaker dispatch, as the live transcripts select voices.
+  const turns = transcriptTurns(speakerSamples(), 0.5, 7.5);
+  report.speakerTurns = await renderScene({
+    seconds: 8,
+    volumes: only("voice"),
+    track: QUIET,
+    voice: turns,
+    beds: ["room"],
+  });
+  report.speakerTurnsStress = await renderScene({
+    seconds: 8,
+    volumes: everything,
+    track: track(2),
+    voice: turns,
+    beds: ["room"],
   });
   // Equal sliders: the music the voice has to sit above.
   report.musicAlone = await renderScene({

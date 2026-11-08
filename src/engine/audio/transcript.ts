@@ -32,3 +32,36 @@ export function lineAt(lines: string[], time: number, duration: number) {
   }
   return lines.length - 1;
 }
+
+/**
+ * Where each speaker label ("NAME:") starts in a line, with the label's
+ * name. A label is a run of capital words at the start of the line or
+ * after a space, a closing bracket or sentence punctuation, followed by a
+ * colon and a space. Timecodes ("4:11") are not labels.
+ */
+export function speakerLabels(line: string): { at: number; name: string }[] {
+  const out: { at: number; name: string }[] = [];
+  const label = /(^|[\s\]])([A-Z][A-Z.'-]+(?: [A-Z][A-Z.'-]+){0,2}):(?=\s)/g;
+  let m: RegExpExecArray | null;
+  while ((m = label.exec(line)))
+    out.push({ at: m.index + m[1].length, name: m[2] });
+  return out;
+}
+
+/**
+ * Stage directions ("[long pause]") as [start, end) character ranges. No
+ * voice speaks inside them; only the recording's bed plays.
+ */
+export function stageDirections(line: string): [number, number][] {
+  const out: [number, number][] = [];
+  let open = -1;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === "[" && open < 0) open = i;
+    else if (line[i] === "]" && open >= 0) {
+      out.push([open, i + 1]);
+      open = -1;
+    }
+  }
+  if (open >= 0) out.push([open, line.length]);
+  return out;
+}
