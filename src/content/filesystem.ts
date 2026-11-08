@@ -134,6 +134,7 @@ const byId: Record<string, string> = {
   reyes_obit: `${S2}\\research`,
   festival_map: `${S2}\\research`,
   union_tape: `${S2}\\research`,
+  E_JAIL_REDACTED: `${S2}\\research`,
   E_DOODLE_SCRIPT: `${S2}\\scripts`,
   tidepool_volume: `${HOME}\\.cache\\tp`,
   E_AGEPROG: `${HOME}\\.cache\\tp`,
@@ -331,6 +332,10 @@ export function visibleFiles(v: PlayerView, source = content): FsNode[] {
   for (const i of appItems("Recycle Bin", v, source))
     if (!i.evidenceId && isRestored(i.id, v, false))
       out.push(contentNode(i, folderOf(i)));
+  // Research documents Wren also pinned to her corkboard are files in the
+  // season's research folder, listed from the same chapter as the board.
+  for (const i of appItems("Corkboard", v, source))
+    if (byId[i.id]) out.push(contentNode(i, byId[i.id]));
   // The remote wipe removes local files in batches (set piece 8).
   return out.filter((n) => nodeSurvivesWipe(n, v.wipeSeconds));
 }
