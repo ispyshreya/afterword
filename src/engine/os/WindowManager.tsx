@@ -21,6 +21,7 @@ import {
 } from "./windowGeometry";
 import { setDragging, showBusy } from "./cursors";
 import { useFx } from "../vfx/fxStore";
+import { REDUCED_MS } from "../vfx/effects";
 
 /** One open window. Its geometry lives here, never only in the DOM. */
 export type OSWindow = {
@@ -305,6 +306,17 @@ function ClosePuff({ x, y }: Point) {
   );
 }
 
+/**
+ * Reduce Motion: a window fades in and out where it stands in 80 ms, with
+ * no spring, arc or scale.
+ */
+const fade = { duration: REDUCED_MS / 1000, ease: "linear" } as const;
+const stillVariants = {
+  hidden: { opacity: 0 },
+  shown: { opacity: 1, x: 0, y: 0, scale: 1, transition: fade },
+  gone: () => ({ opacity: 0, transition: fade }),
+};
+
 function WindowFrame({
   w,
   wm,
@@ -324,48 +336,51 @@ function WindowFrame({
   const live = useRef<Rect | null>(null);
   const r = live.current ?? shownRect(w);
   const origin = w.origin;
-  const variants = {
-    hidden: origin
-      ? {
-          opacity: 0,
-          scale: 0.85,
-          x: origin.x - (r.x + r.w / 2),
-          y: origin.y - (r.y + r.h / 2),
-        }
-      : { opacity: 0, scale: 0.85, x: 0, y: 0 },
-    shown: {
-      opacity: 1,
-      scale: 1,
-      x: 0,
-      y: 0,
-      transition: {
-        type: "spring",
-        stiffness: 420,
-        damping: 26,
-        opacity: { duration: 0.12 },
-      },
-    },
-    gone: (exits: Record<string, Exit>) => {
-      const e = exits[w.id];
-      return e?.kind === "minimize"
-        ? {
-            x: e.to.x,
-            y: e.to.y,
-            scale: 0.12,
-            opacity: 0,
-            transition: {
-              duration: 0.26,
-              x: { duration: 0.26, ease: [0.55, 0, 0.9, 0.6] },
-              y: { duration: 0.26, ease: [0.2, -0.45, 0.6, 1] },
-            },
-          }
-        : {
-            scale: 0.9,
-            opacity: 0,
-            transition: { duration: 0.14, ease: "easeIn" },
-          };
-    },
-  };
+  const reduceMotion = useGame((s) => s.settings.reduceMotion);
+  const variants = reduceMotion
+    ? stillVariants
+    : {
+        hidden: origin
+          ? {
+              opacity: 0,
+              scale: 0.85,
+              x: origin.x - (r.x + r.w / 2),
+              y: origin.y - (r.y + r.h / 2),
+            }
+          : { opacity: 0, scale: 0.85, x: 0, y: 0 },
+        shown: {
+          opacity: 1,
+          scale: 1,
+          x: 0,
+          y: 0,
+          transition: {
+            type: "spring",
+            stiffness: 420,
+            damping: 26,
+            opacity: { duration: 0.12 },
+          },
+        },
+        gone: (exits: Record<string, Exit>) => {
+          const e = exits[w.id];
+          return e?.kind === "minimize"
+            ? {
+                x: e.to.x,
+                y: e.to.y,
+                scale: 0.12,
+                opacity: 0,
+                transition: {
+                  duration: 0.26,
+                  x: { duration: 0.26, ease: [0.55, 0, 0.9, 0.6] },
+                  y: { duration: 0.26, ease: [0.2, -0.45, 0.6, 1] },
+                },
+              }
+            : {
+                scale: 0.9,
+                opacity: 0,
+                transition: { duration: 0.14, ease: "easeIn" },
+              };
+        },
+      };
   function settle() {
     const el = section.current;
     if (!el || useGame.getState().settings.reduceMotion) return;

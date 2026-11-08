@@ -1588,10 +1588,17 @@ textarea {
     transform: translateY(0);
   }
 }
+/* Reduce Motion: every animation and transition finishes at once (a
+   repeating one plays a single, instant cycle, so it can't strobe), with no
+   delays. Effects with their own still variant override this below. */
 [data-reduce-motion="true"] *,
-[data-reduce-motion="true"] *:before {
+[data-reduce-motion="true"] *::before,
+[data-reduce-motion="true"] *::after {
   animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
 .address-bar {
@@ -3704,6 +3711,12 @@ button.saved-frame:focus-visible {
 }
 [data-reduce-flashing="true"] .wipe-frozen.glitching {
   animation: none;
+}
+/* Reduce Motion alone: the freeze holds a still tint instead of jittering. */
+[data-reduce-motion="true"]:not([data-reduce-flashing="true"])
+  .wipe-frozen.glitching {
+  animation: none;
+  filter: hue-rotate(90deg);
 }
 .webcam-led.on.held {
   position: absolute;

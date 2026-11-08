@@ -281,6 +281,14 @@
     filter: hue-rotate(22deg) saturate(0.8);
   }
 }
+/* Reduce Motion: a still tint for 80 ms, no strips or split; softer when
+   Reduce Flashing is on too. No animation, so nothing moves or fades. */
+.stage[data-glitch="still"] {
+  filter: hue-rotate(38deg) saturate(1.25) contrast(1.06);
+}
+.stage[data-reduce-flashing="true"][data-glitch="still"] {
+  filter: hue-rotate(22deg) saturate(0.8);
+}
 .stage[data-reduce-flashing="true"]:is(
     [data-corruption="4"],
     [data-corruption="5"]
@@ -790,6 +798,10 @@
 }
 [data-reduce-flashing="true"] .wipe-vanish {
   animation: wipe-fade 0.9s ease forwards;
+}
+/* Reduce Motion: an 80 ms fade where it stands, no jitter or shrink. */
+[data-reduce-motion="true"] .wipe-vanish {
+  animation: wipe-fade 80ms ease forwards !important;
 }
 .stage .wipe-bar {
   left: 10px;

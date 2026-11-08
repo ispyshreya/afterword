@@ -10,6 +10,7 @@ import TypedTranscript from "../../engine/audio/TypedTranscript";
 import { audio } from "../../engine/audio/AudioEngine";
 import { endingChat } from "../../content/chat";
 import { TypingIndicator } from "../Chat/Chat";
+import { motionMs } from "../../engine/vfx/effects";
 
 /** Steps drawn over the live desktop as one continuous finale. */
 const FINALE = ["wipeFreezes", "chatTypingCloses", "windowsClose", "dawn"];
@@ -154,7 +155,11 @@ export default function EndingSequence({
       <div className="ending-finale" data-step={step.kind}>
         {step.kind === "dawn" && (
           <div className="dawn-layer">
-            <DawnWallpaper ms={stepMs(step, reduceMotion, 0)} />
+            {/* Reduce Motion: the tide and light switch in 80 ms; the
+                step itself still holds for its shortened time. */}
+            <DawnWallpaper
+              ms={motionMs(stepMs(step, reduceMotion, 0), reduceMotion)}
+            />
           </div>
         )}
         <div className={`wipe-frozen ${at === 0 ? "glitching" : ""}`}>

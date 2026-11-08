@@ -3,6 +3,7 @@ import { useGame } from "../state/store";
 import { audio } from "../audio/AudioEngine";
 import { glitchBurst, useFx } from "./fxStore";
 import { glitchShape, GlitchShape, nextGlitchDelay } from "./schedule";
+import { glitchVariant, STILL_GLITCH_MS } from "./effects";
 
 const FILTER_ID = "aw-glitch";
 const GENTLE_MS = 1200;
@@ -12,7 +13,8 @@ const GENTLE_MS = 1200;
  * horizontal strips that jump sideways, with a red/cyan split, for a few
  * frames, and a burst of static. Built as an SVG filter applied to the stage,
  * so the real desktop is what tears. With Reduce Flashing the stage only
- * shifts colour gently.
+ * shifts colour gently. With Reduce Motion nothing moves: the stage holds a
+ * still tint for 80 ms (softer when Reduce Flashing is on too).
  *
  * Bursts come from `glitchBurst()` (story beats) and on their own at
  * corruption level 5 and every 20–30 s while the wipe runs.
@@ -21,7 +23,8 @@ export default function GlitchLayer() {
   const burst = useFx((s) => s.glitch),
     level = useGame((s) => s.corruption),
     wiping = useGame((s) => s.wipeSeconds !== null),
-    gentle = useGame((s) => s.settings.reduceFlashing),
+    reduceFlashing = useGame((s) => s.settings.reduceFlashing),
+    reduceMotion = useGame((s) => s.settings.reduceMotion),
     [shape, setShape] = useState<GlitchShape | null>(null),
     first = useRef(burst);
   // Random bursts.
@@ -44,14 +47,18 @@ export default function GlitchLayer() {
     const stage = document.querySelector<HTMLElement>(".stage");
     if (!stage) return;
     audio.sfx("glitch");
-    if (gentle) {
+    const variant = glitchVariant({ reduceMotion, reduceFlashing });
+    if (variant !== "strips") {
       // A data attribute, not a class: React owns the stage's className.
       delete stage.dataset.glitch;
       void stage.offsetWidth;
-      stage.dataset.glitch = "gentle";
-      setTimeout(() => {
-        if (stage.dataset.glitch === "gentle") delete stage.dataset.glitch;
-      }, GENTLE_MS);
+      stage.dataset.glitch = variant;
+      setTimeout(
+        () => {
+          if (stage.dataset.glitch === variant) delete stage.dataset.glitch;
+        },
+        variant === "gentle" ? GENTLE_MS : STILL_GLITCH_MS,
+      );
       return;
     }
     setShape(glitchShape());

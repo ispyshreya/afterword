@@ -7,6 +7,8 @@
 //      accessible name and shows a visible focus indicator; nothing is
 //      clickable by mouse only.
 //   3. Text size 115% and 130%: no text is clipped in any app.
+//   4. Reduce Motion (alone and with Reduce Flashing) and Reduce Flashing
+//      alone: glitch variants and animation timings (verify-reduce-motion.ts).
 //
 // Prints component selectors, colours and counts only (never the text).
 // Run after `npm run build`:  npm run test:a11y
@@ -19,6 +21,7 @@ import { PNG } from "pngjs";
 import { initialData, pickData } from "../src/engine/state/store";
 import { captureDir } from "./capture-dirs";
 import { passBoot } from "./boot";
+import { verifyReduceMotion } from "./verify-reduce-motion";
 
 const levels = (process.env.AFTERWORD_A11Y_LEVELS || "0,1,2,3,4,5")
   .split(",")
@@ -526,7 +529,9 @@ async function main() {
   } else console.log("ALL ACCESSIBILITY CHECKS PASSED");
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+main()
+  .then(verifyReduceMotion)
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });

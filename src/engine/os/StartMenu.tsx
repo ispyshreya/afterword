@@ -7,6 +7,7 @@ import { FsNode, fsView } from "../../content/filesystem";
 import { openNode } from "./openFile";
 import { useSearchReport } from "./useSearchReport";
 import type { OpenApp } from "./WindowManager";
+import { REDUCED_MS } from "../vfx/effects";
 
 export function startMenuApps(tidepoolListed: boolean): string[] {
   return [
@@ -69,18 +70,23 @@ export default function StartMenu({
     openNode(open, f);
     onClose();
   };
+  // Reduce Motion: the menu and its entries fade in together in 80 ms.
+  const still = g.settings.reduceMotion,
+    fade = { duration: REDUCED_MS / 1000 };
   let n = 0;
   const item = () => ({
-    initial: { opacity: 0, y: 8 },
+    initial: { opacity: 0, y: still ? 0 : 8 },
     animate: { opacity: 1, y: 0 },
-    transition: { delay: 0.02 * n++, duration: 0.16 },
+    transition: still ? fade : { delay: 0.02 * n++, duration: 0.16 },
   });
   return (
     <motion.div
       className="start-menu"
-      initial={{ y: 24, opacity: 0 }}
+      initial={{ y: still ? 0 : 24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ type: "spring", stiffness: 520, damping: 34 }}
+      transition={
+        still ? fade : { type: "spring", stiffness: 520, damping: 34 }
+      }
     >
       <header className="start-head">
         <h2>Wren Castellano</h2>

@@ -20,6 +20,8 @@ export function showBusy(ms = 450) {
   if (busyTimer) return;
   let frame = 0;
   el.dataset.busy = "0";
+  // Reduce Motion: the shell holds its first frame instead of spinning.
+  const still = el.dataset.reduceMotion === "true";
   busyTimer = setInterval(() => {
     const s = stage();
     if (!s || Date.now() > busyUntil) {
@@ -28,7 +30,7 @@ export function showBusy(ms = 450) {
       busyTimer = null;
       return;
     }
-    frame = (frame + 1) % 4;
+    if (!still) frame = (frame + 1) % 4;
     s.dataset.busy = String(frame);
   }, 110);
 }
