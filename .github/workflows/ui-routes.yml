@@ -24,6 +24,20 @@ jobs:
         run: npm run test:ui
         env:
           AFTERWORD_ENDING: ${{ matrix.ending }}
+  keyboard:
+    name: Keyboard pinning
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Pin from every surface with real key presses
+        run: npm run test:keyboard
   probe:
     name: Audit probe
     runs-on: windows-latest

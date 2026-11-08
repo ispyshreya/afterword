@@ -9,6 +9,14 @@
 //   3. Text size 115% and 130%: no text is clipped in any app.
 //   4. Reduce Motion (alone and with Reduce Flashing) and Reduce Flashing
 //      alone: glitch variants and animation timings (verify-reduce-motion.ts).
+//   5. Reader and menu states, not only initial views: a reader open in each
+//      app type (text, image, audio, sheet, video, file viewer, messages, the
+//      Notebook's pages and card list) and the context menu open (default,
+//      keyboard-focused entry, ticked tag, Properties dialog) get the contrast
+//      check at every corruption level, and the clipping and text-size checks
+//      at 115% and 130%.
+//   6. Keyboard-only pinning with real key presses (verify-keyboard-pin.ts,
+//      also npm run test:keyboard).
 //
 // Prints component selectors, colours and counts only (never the text).
 // Run after `npm run build`:  npm run test:a11y
@@ -18,10 +26,12 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PNG } from "pngjs";
+import { chapterStartState } from "../src/engine/state/startAtChapter";
 import { initialData, pickData } from "../src/engine/state/store";
 import { captureDir } from "./capture-dirs";
 import { passBoot } from "./boot";
 import { verifyReduceMotion } from "./verify-reduce-motion";
+import { verifyKeyboardPin } from "./verify-keyboard-pin";
 
 const levels = (process.env.AFTERWORD_A11Y_LEVELS || "0,1,2,3,4,5")
   .split(",")
@@ -31,8 +41,9 @@ const CHAPTER = 5;
 
 async function profileAt(corruption: number, textSize = 100) {
   const profile = await mkdtemp(join(tmpdir(), "afterword-a11y-"));
+  // The chapter's real starting state: a chat log, pinned cards, open pages.
   const state = {
-    ...pickData({ ...initialData(), started: true }),
+    ...pickData({ ...chapterStartState(CHAPTER, initialData()), started: true }),
     chapter: CHAPTER,
     corruption,
   };
@@ -111,6 +122,130 @@ async function openSurface(page: Page, kind: "program" | "tool", name: string) {
   await page.waitForTimeout(900);
   return (await page.locator(".os-window.active").count()) > 0;
 }
+
+// ------------------------------------------------------------ states
+
+/** A view past the initial one: how to get there (mouse is fine for setup). */
+type StateView = {
+  name: string;
+  program?: string;
+  tool?: string;
+  /** Start-menu search that lists a file to open. */
+  file?: string;
+  /** Clicked in order, in the active window; the last must exist. */
+  steps: string[];
+};
+
+/** A reader or page open in each app type. */
+const READER_STATES: StateView[] = [
+  { name: "Postbox reader", program: "Postbox", steps: [".item-list .item", ".reader"] },
+  { name: "Notes reader", program: "Notes", steps: ['.notes-sidebar > button[draggable="true"]', ".reader"] },
+  { name: "Snapshots photo", program: "Snapshots", steps: [".photo-grid .photo-open", ".polaroid.large"] },
+  { name: "Waveline recording", program: "Waveline", steps: ['.audio-sidebar > button[draggable="true"]', ".reader"] },
+  { name: "Driftwood page", program: "Driftwood", steps: ['.browser-sidebar > button[draggable="true"]', ".reader"] },
+  { name: "Calendar event", program: "Calendar", steps: ['button[draggable="true"]', ".reader"] },
+  { name: "Recycle Bin item", program: "Recycle Bin", steps: ["button[data-bin-id]", ".reader"] },
+  { name: "Corkboard card", program: "Corkboard", steps: [".cork-card", ".reader"] },
+  { name: "Process viewer row", tool: "Process & Log Viewer", steps: [".process-row", ".reader"] },
+  { name: "Hearth Home log", program: "Hearth Home", steps: ['[data-device="Front Door"]', ".log-entry", ".reader"] },
+  { name: "Hearth Home frame", program: "Hearth Home", steps: ['[data-device="Doorbell Cam"]', ".saved-frame", ".reader"] },
+  { name: "Pulse sheet", program: "Pulse", steps: [".reader"] },
+  { name: "Tally sheet", program: "Tally", steps: [".reader"] },
+  { name: "MedDrop order", program: "MedDrop", steps: [".meddrop-order button", ".reader"] },
+  { name: "Relay thread", program: "Relay", steps: [".relay-message"] },
+  { name: "Chat log", program: "Chat", steps: [".chat-bubble"] },
+  { name: "Reel video", file: ".mp4", steps: [".reel-screen"] },
+  { name: "File viewer", file: ".txt", steps: [".reader"] },
+  { name: "Notebook questions", program: "Notebook", steps: [".questions-layout"] },
+  { name: "Notebook card list", program: "Notebook", steps: [".card-slot", "@enter", ".slot-picker"] },
+  { name: "Notebook evidence", program: "Notebook", steps: ['[role="tab"]:has-text("Evidence")', ".evidence-card"] },
+  { name: "Notebook people", program: "Notebook", steps: ['[role="tab"]:has-text("People")', ".people-grid"] },
+  { name: "Notebook timeline", program: "Notebook", steps: ['[role="tab"]:has-text("Timeline")', ".timeline"] },
+];
+
+/** Where the context menu is opened (right-click), per kind of surface. */
+const MENU_STATES: (StateView & { target: string })[] = [
+  { name: "row menu", program: "Postbox", steps: [".item-list .item"], target: ".item-list .item" },
+  { name: "reader menu", program: "Postbox", steps: [".item-list .item", ".reader"], target: ".reader h1" },
+  { name: "message menu", program: "Relay", steps: [".relay-message"], target: ".relay-message" },
+  { name: "chat bubble menu", program: "Chat", steps: [".chat-bubble"], target: ".chat-bubble" },
+  { name: "photo menu", program: "Snapshots", steps: [".photo-open"], target: ".photo-open" },
+  { name: "folder menu", program: "My Files", steps: [".tree-row .tree-label"], target: ".tree-row .tree-label" },
+  { name: "desktop icon menu", steps: [], target: ".desktop-icon" },
+];
+
+/**
+ * Fonts the text-size setting must move, per reader state, at 100/115/130.
+ * It scales reading text: documents, messages, sheets, deduction sentences
+ * and Notebook cards. Window chrome and the context menu stay fixed by design.
+ */
+const textFonts: Record<string, Record<number, number>> = {};
+const fontSample = `(() => {
+  const el = document.querySelector(".os-window.active :is(.document-text, .pdf-page, .sheet-view, .reader [style*='font-size'], .relay-message > p, .chat-bubble p, .deduction-sentence, .evidence-card p, .people-grid p, .timeline p)");
+  return el ? parseFloat(getComputedStyle(el).fontSize) : 0;
+})()`;
+
+async function clickWhen(page: Page, selector: string) {
+  const el = page.locator(`.os-window.active ${selector}`).first();
+  if (!(await el.count())) return false;
+  await el.click({ timeout: 4000 });
+  await page.waitForTimeout(250);
+  return true;
+}
+
+async function openState(page: Page, s: StateView) {
+  await closeAll(page);
+  if (s.program) {
+    await page.locator(".taskbar .start").click();
+    await page.locator(".start-menu .start-grid").getByRole("button", { name: s.program, exact: true }).click();
+  } else if (s.tool) {
+    await page.locator(".executor .tools-grid").getByRole("button", { name: s.tool, exact: true }).click();
+  } else if (s.file) {
+    await page.locator(".taskbar .start").click();
+    await page.locator(".start-search").fill(s.file);
+    await page.waitForTimeout(150);
+    await page.locator(".start-results button:not([aria-label])").first().click();
+  }
+  await page.waitForTimeout(500);
+  for (let i = 0; i < s.steps.length; i++) {
+    const step = s.steps[i];
+    if (step === "@enter") {
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(200);
+      continue;
+    }
+    const last = i === s.steps.length - 1;
+    const found = last
+      ? (await page.locator(`.os-window.active ${step}`).count()) > 0
+      : await clickWhen(page, step).catch(() => false);
+    if (!found) return false;
+  }
+  return true;
+}
+
+/** Right-click the state's target. Opens the menu; false if it did not. */
+async function openMenuOn(page: Page, m: StateView & { target: string }) {
+  const scope = m.program ? ".os-window.active " : "";
+  await page.locator(`${scope}${m.target}`).first().click({ button: "right", timeout: 4000 });
+  await page.waitForTimeout(200);
+  return (await page.locator(".context-menu").count()) > 0;
+}
+
+/** Inside the stage, with no entry cut off. */
+const collectMenuFit = `(() => {
+  const menu = document.querySelector(".context-menu");
+  if (!menu) return ["no menu"];
+  const out = [];
+  const stage = document.querySelector(".stage").getBoundingClientRect();
+  const r = menu.getBoundingClientRect();
+  if (r.bottom > stage.bottom + 1 || r.right > stage.right + 1 || r.top < stage.top - 1 || r.left < stage.left - 1) out.push("menu leaves the stage");
+  for (const b of menu.querySelectorAll("button")) {
+    if (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1) out.push("entry clipped");
+    const e = b.getBoundingClientRect();
+    if (e.bottom > r.bottom + 1 || e.right > r.right + 1) out.push("entry outside the menu");
+  }
+  return [...new Set(out)];
+})()`;
 
 // ------------------------------------------------------------ contrast
 
@@ -257,9 +392,12 @@ const hex = (c: number[]) =>
 
 /** Per corruption level: text pairs checked and the lowest ratio met. */
 const perLevel: Record<number, { pairs: number; lowest: number; lowestLarge: number }> = {};
+/** The same per kind of state: initial views, readers, menus. */
+const perScope: Record<string, { pairs: number; lowest: number; lowestLarge: number }> = {};
 
-async function contrastPass(page: Page, level: number, failures: Failure[], counts: { pairs: number }) {
+async function contrastPass(page: Page, level: number, failures: Failure[], counts: { pairs: number }, scope = "initial") {
   const stats = (perLevel[level] ??= { pairs: 0, lowest: Infinity, lowestLarge: Infinity });
+  const scoped = (perScope[scope] ??= { pairs: 0, lowest: Infinity, lowestLarge: Infinity });
   const samples = (await page.evaluate(collectText)) as TextSample[];
   const scale = await page.evaluate(() => devicePixelRatio);
   let png: PNG | null = null;
@@ -285,8 +423,14 @@ async function contrastPass(page: Page, level: number, failures: Failure[], coun
     }
     if (ratio !== null) {
       stats.pairs++;
-      if (s.large) stats.lowestLarge = Math.min(stats.lowestLarge, ratio);
-      else stats.lowest = Math.min(stats.lowest, ratio);
+      scoped.pairs++;
+      if (s.large) {
+        stats.lowestLarge = Math.min(stats.lowestLarge, ratio);
+        scoped.lowestLarge = Math.min(scoped.lowestLarge, ratio);
+      } else {
+        stats.lowest = Math.min(stats.lowest, ratio);
+        scoped.lowest = Math.min(scoped.lowest, ratio);
+      }
     }
     if (ratio !== null && ratio < needed)
       failures.push({ level, selector: s.selector, ratio: Number(ratio.toFixed(2)), needed, fg: hex(s.fg) + (s.fg[3] < 1 ? `@${s.fg[3].toFixed(2)}` : ""), bg: bgHex });
@@ -332,7 +476,8 @@ const collectControls = `(() => {
       path: path(el),
       index: out.length,
       mouseOnly,
-      tabbable: el.tabIndex >= 0,
+      // A roving list's items are one tab stop and the arrow keys.
+      tabbable: el.tabIndex >= 0 || el.hasAttribute("data-roving"),
       named: !!name(el),
     });
     el.setAttribute("data-a11y-probe", String(out.length - 1));
@@ -442,6 +587,8 @@ async function main() {
   const keyboard: KeyboardIssue[] = [];
   const totals = { controls: 0 };
   const clipping: Record<string, string[]> = {};
+  const missing = new Set<string>();
+  const corruptionMoved = new Set<string>();
   let surfaceCount = 0;
   let app: ElectronApplication | undefined;
 
@@ -462,6 +609,46 @@ async function main() {
         if (!(await openSurface(page, kind, name))) continue;
         await contrastPass(page, level, failures, counts);
         if (level === levels[0]) await keyboardPass(page, name, keyboard, totals);
+      }
+      // Reader states: a reader open in each app type.
+      for (const s of READER_STATES) {
+        if (!(await openState(page, s).catch(() => false))) {
+          missing.add(s.name);
+          continue;
+        }
+        await contrastPass(page, level, failures, counts, "reader");
+        if (level === levels[0]) {
+          await keyboardPass(page, s.name, keyboard, totals);
+          (textFonts[s.name] ??= {})[100] = (await page.evaluate(fontSample)) as number;
+        }
+        if ((await page.locator(".stage").getAttribute("data-corruption")) !== String(level)) corruptionMoved.add(s.name);
+      }
+      // Menu states: default, with the keyboard on an entry, a ticked tag,
+      // and the Properties dialog.
+      for (const m of MENU_STATES) {
+        if (!(await openState(page, m).catch(() => false)) || !(await openMenuOn(page, m).catch(() => false))) {
+          missing.add(m.name);
+          continue;
+        }
+        await contrastPass(page, level, failures, counts, "menu");
+        await page.keyboard.press("ArrowDown");
+        await page.waitForTimeout(100);
+        await contrastPass(page, level, failures, counts, "menu");
+        const tag = page.locator(".context-menu button", { hasText: "Keep for Family" });
+        if (await tag.count()) {
+          await tag.click();
+          await page.waitForTimeout(150);
+          if (!(await openMenuOn(page, m).catch(() => false))) missing.add(m.name + " (tagged)");
+          else await contrastPass(page, level, failures, counts, "menu");
+        }
+        const properties = page.locator(".context-menu button", { hasText: "Properties" });
+        if (await properties.count()) {
+          await properties.click();
+          await page.waitForTimeout(200);
+          await contrastPass(page, level, failures, counts, "menu");
+          await page.locator(".properties-dialog button").click();
+          await page.waitForTimeout(150);
+        } else missing.add(m.name + " (properties)");
       }
       await closeAll(page);
     } finally {
@@ -484,6 +671,25 @@ async function main() {
         const clipped = (await page.evaluate(collectClipping)) as string[];
         if (clipped.length) clipping[`${size}% ${name}`] = clipped;
       }
+      for (const s of READER_STATES) {
+        if (!(await openState(page, s).catch(() => false))) {
+          missing.add(`${s.name} at ${size}%`);
+          continue;
+        }
+        const clipped = (await page.evaluate(collectClipping)) as string[];
+        if (clipped.length) clipping[`${size}% ${s.name}`] = clipped;
+        (textFonts[s.name] ??= {})[size] = (await page.evaluate(fontSample)) as number;
+      }
+      for (const m of MENU_STATES) {
+        if (!(await openState(page, m).catch(() => false)) || !(await openMenuOn(page, m).catch(() => false))) {
+          missing.add(`${m.name} at ${size}%`);
+          continue;
+        }
+        const fit = (await page.evaluate(collectMenuFit)) as string[];
+        if (fit.length) clipping[`${size}% ${m.name}`] = fit;
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(100);
+      }
     } finally {
       await app.evaluate(({ app }) => app.exit()).catch(() => {});
     }
@@ -503,6 +709,16 @@ async function main() {
     console.log(`CONTRAST ${u.ratio}:1 < ${u.needed}:1  ${u.fg} on ${u.bg}  ${u.selector}  (levels ${[...new Set(u.levels)].join(",")})`);
   for (const k of keyboard) console.log(`KEYBOARD ${k.app} :: ${k.path} — ${k.issue}`);
   for (const [k, v] of Object.entries(clipping)) console.log(`CLIPPED ${k}: ${v.join(", ")}`);
+  for (const k of missing) console.log(`MISSING state ${k}`);
+  for (const k of corruptionMoved) console.log(`NOTE corruption level moved while in ${k}`);
+  // A larger text size must really make the text larger in these states.
+  // A state with no reading text at all (a video frame) is listed, not failed.
+  const noReadingText = Object.entries(textFonts).filter(([, f]) => !f[100] && !f[115] && !f[130]).map(([k]) => k);
+  if (noReadingText.length) console.log(`NOTE no reading text in: ${noReadingText.join(", ")}`);
+  const textSizeIssues = Object.entries(textFonts).filter(
+    ([k, f]) => !noReadingText.includes(k) && !(f[100] > 0 && f[130] > f[115] && f[115] > f[100]),
+  );
+  for (const [k, f] of textSizeIssues) console.log(`TEXT SIZE ${k}: ${JSON.stringify(f)}`);
   const summary = {
     levels,
     surfaces: surfaceCount,
@@ -511,6 +727,16 @@ async function main() {
     controlsChecked: totals.controls,
     keyboardIssues: keyboard.length,
     clippedSurfaces: Object.keys(clipping).length,
+    readerStates: READER_STATES.length,
+    menuStates: MENU_STATES.length,
+    missingStates: missing.size,
+    textSizeIssues: textSizeIssues.length,
+    perScope: Object.fromEntries(
+      Object.entries(perScope).map(([k, v]) => [
+        k,
+        { pairs: v.pairs, lowestNormal: Number(v.lowest.toFixed(2)), lowestLarge: Number(v.lowestLarge.toFixed(2)) },
+      ]),
+    ),
     perLevel: Object.fromEntries(
       Object.entries(perLevel).map(([k, v]) => [
         k,
@@ -523,7 +749,7 @@ async function main() {
     join(out, "accessibility-report.json"),
     JSON.stringify({ summary, contrast: [...unique.values()], keyboard, clipping }, null, 2),
   );
-  if (unique.size || keyboard.length || Object.keys(clipping).length) {
+  if (unique.size || keyboard.length || Object.keys(clipping).length || missing.size || textSizeIssues.length) {
     console.log("FAIL accessibility checks");
     process.exitCode = 1;
   } else console.log("ALL ACCESSIBILITY CHECKS PASSED");
@@ -531,6 +757,7 @@ async function main() {
 
 main()
   .then(verifyReduceMotion)
+  .then(verifyKeyboardPin)
   .catch((e) => {
     console.error(e);
     process.exitCode = 1;

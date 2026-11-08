@@ -22,6 +22,7 @@
     "record:setpieces": "tsx scripts/record-setpieces.ts",
     "measure:perf": "tsx scripts/measure-performance.ts",
     "test:a11y": "tsx scripts/verify-accessibility.ts",
+    "test:keyboard": "tsx scripts/verify-keyboard-pin.ts",
     "test:probe": "tsx audit/scripts/probe.ts",
     "test:offline": "tsx scripts/verify-offline.ts"
   },
