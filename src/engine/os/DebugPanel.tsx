@@ -55,7 +55,9 @@ export default function DebugPanel({
       </button>
       <button
         onClick={() =>
-          useGame.setState({ toolsUnlocked: Object.keys(toolUnlocks) })
+          // Through the rule actions, so the unlock is checkpointed like
+          // any other (one autosave for the whole batch).
+          g.perform(Object.keys(toolUnlocks).map((t) => ({ unlockTool: t })))
         }
       >
         Unlock all tools

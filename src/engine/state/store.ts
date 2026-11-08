@@ -325,14 +325,30 @@ const gameStore = create<Game>()(
         markFired: (id) => set((s) => ({ firedRules: [...s.firedRules, id] })),
         run: (action: Action) => runAction(action),
       };
+      /** Autosaves requested so far; lets a tool unlock see a later save. */
+      let autosaves = 0;
+      /**
+       * Checkpoint after a tool unlock (F11). The save waits for the current
+       * action to finish: if that action saves on its own (a solved
+       * deduction, a new chapter), its save already holds the tool and no
+       * second write is made.
+       */
+      function checkpointUnlock() {
+        const seen = autosaves;
+        queueMicrotask(() => {
+          if (autosaves === seen) void get().save("autosave");
+        });
+      }
       function runAction(a: Action) {
         const g = get();
         if ("setFlag" in a) g.flag(a.setFlag);
         else if ("clearFlag" in a)
           set((s) => ({ flags: s.flags.filter((f) => f !== a.clearFlag) }));
         else if ("unlockTool" in a) {
-          if (!g.toolsUnlocked.includes(a.unlockTool))
+          if (!g.toolsUnlocked.includes(a.unlockTool)) {
             set((s) => ({ toolsUnlocked: [...s.toolsUnlocked, a.unlockTool] }));
+            checkpointUnlock();
+          }
         } else if ("revealFile" in a) g.flag(revealedFlag(a.revealFile));
         else if ("chat" in a) g.say(a.chat, a.vars);
         else if ("sayEvidence" in a) {
@@ -775,6 +791,7 @@ const gameStore = create<Game>()(
           get().fire({ type: "settingChanged", id: key, value: String(value) });
         },
         save: async (slot) => {
+          if (slot === "autosave") autosaves++;
           const state = pickData(get());
           await writeSave(slotKey(slot, state.run), {
             state,
