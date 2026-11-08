@@ -12,13 +12,15 @@
   - 13f: AW-051 + 4.6 reader/menu accessibility + offline sampler root cause and full-length 480-sample run
 - Baseline: six protected screenshots restored to committed versions; Session 12 audit committed as 5914e6a; git status clean. Unit tests at baseline: 452.
 - Per-helper manager verification: npm test, npm run build, test:shell, test:windows, test:environment, test:a11y, test:probe, routes E0/A/B/C/D, drag fps >= 55, git status clean afterwards, diff scan (placeholders/TODO/emoji/story terms). Max 2 continuations per helper. Push after pass; all GitHub Actions workflows green.
-- Current helper: 13a
-- Current step: 13a passed; pushing and checking CI
+- Current helper: 13b
+- Current step: 13b helper running
 - Continuations used (current helper): 0 of 2
 
 ### Round 13 log
 - Setup: protected screenshots restored (git checkout); audit/v2, session-12.md and SUMMARY.md Session 12 note committed (5914e6a); git status clean.
 - 13a: helper commit e5e18dc (store unlock checkpoint, debug unlock via action, 7 new tests; 459 tests reported). Manager verification of e5e18dc: unit 459/459 (30 files, was 452), build, shell, windows (drag fps 8 windows 58.7), environment, a11y, probe, routes E0/A/B/C/D pass with zero renderer errors; git status clean apart from this file; diff scan clean; test names neutral. Continuations used: 0. PASS.
+- 13a CI: 2f4f8a5 pushed; Tests, UI routes and Windows builds all success.
+- 13b: helper started (AW-014, AW-029). Continuations used: 0 of 2.
 
 ## Earlier rounds (Sessions 8-11)
 
