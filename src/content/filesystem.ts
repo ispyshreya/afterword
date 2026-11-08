@@ -278,7 +278,10 @@ function contentNode(i: ContentItem, folder: string): FsNode {
   };
 }
 function batchNode(f: DeletedFile, item: ContentItem | null): FsNode {
-  const created = f.name.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "2025-12-16";
+  const created =
+    f.name.match(/\d{4}-\d{2}-\d{2}/)?.[0] ??
+    item?.date.slice(0, 10) ??
+    "2025-12-16";
   return {
     id: item ? item.id : f.id,
     name: f.name,
@@ -290,7 +293,7 @@ function batchNode(f: DeletedFile, item: ContentItem | null): FsNode {
     size: f.size,
     ...(item
       ? { contentRef: item.id, evidenceId: item.evidenceId, meta: item.meta }
-      : { indexing: !!f.contentRef }),
+      : { indexing: true }),
   };
 }
 

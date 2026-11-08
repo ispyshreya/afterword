@@ -968,6 +968,38 @@ textarea {
   line-height: 1.9;
   overflow-wrap: anywhere;
 }
+.sheet-title {
+  margin: 0 0 6px;
+  font-weight: 700;
+}
+.sheet-scroll {
+  overflow-x: auto;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: #fff;
+}
+.sheet-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: "VT323";
+  font-size: 1.25em;
+}
+.sheet-table th,
+.sheet-table td {
+  border: 1px solid #cdb8f099;
+  padding: 2px 8px;
+  text-align: left;
+  white-space: nowrap;
+}
+.sheet-table thead th {
+  background: var(--lilac);
+  color: var(--ink);
+}
+.sheet-table tbody th {
+  background: #eae5f0;
+  color: var(--plum);
+  width: 1%;
+}
 .metadata {
   margin-top: 25px;
   padding: 15px;
@@ -4154,22 +4186,6 @@ button.saved-frame:focus-visible {
 button.bin-group-header:hover,
 button.bin-group-header.selected {
   background: #cdb8f044;
-}
-.file-row.restored,
-.file-icon.restored {
-  opacity: 0.55;
-}
-.restored-tag {
-  font-style: normal;
-  font-family: "Silkscreen";
-  font-size: 7px;
-  background: var(--mint);
-  border: 1px solid var(--ink);
-  border-radius: 3px;
-  padding: 1px 4px;
-}
-.file-row .restored-tag {
-  margin-left: 4px;
 }
 .bin-preview {
   max-height: 210px;

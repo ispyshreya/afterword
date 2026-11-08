@@ -25,6 +25,7 @@ import { mailThreads } from "../src/content/mailThreads";
 import { relayThreads } from "../src/content/relayThreads";
 import { notes } from "../src/content/library";
 import { browserHistory } from "../src/content/browser";
+import { reservedVocabulary } from "./reserved-vocabulary";
 
 const digest = (v: unknown) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
@@ -412,10 +413,7 @@ describe("correspondence and browsing variety (AW-016, AW-017)", () => {
     }
   });
   test("ordinary content avoids reserved clue vocabulary", () => {
-    // Words that belong to the investigation. Everyday mail, texts, notes and
-    // browsing must never echo them, so a clue only ever lives in its own file.
-    const reserved =
-      /\bscars?\b|eyebrow|\blanterns?\b|doodle|door code|keypad|\bremote(ly)?\b|\bdelet(e|ed|es|ing|ion|ions)\b|offline|\busb\b|original record|sleeping pill|zolpidem|meddrop|telehealth|pharmac|webcam|camera|\bjunk\b|mail rule|rule created|\bforg(e|ed|ery)\b|spyware|afterglow|lossless|confess|real name|identity|tide ?pool|location data|\bgps\b|callie|brandt|kessler|dunleavy|reyes|\bvoss\b|priya|\bowen\b|jetty|\bpiers?\b|wharf/i;
+    const reserved = reservedVocabulary;
     // Authored research notes and saved pages that predate the everyday
     // archive and are part of the investigation by design.
     const research = new Set([

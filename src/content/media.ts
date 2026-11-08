@@ -21,13 +21,17 @@ const portraitSeeds: Record<string, string> = {
  */
 export function readerIllustration(
   item: ContentItem,
-): { scene: string; seed: string } | null {
+): { scene: string; seed: string; variant?: string } | null {
   if (item.app === "Snapshots") return null;
   if (portraitSeeds[item.id])
     return { scene: "portrait", seed: portraitSeeds[item.id] };
   if (item.id === "E_DOODLE_SCRIPT") return { scene: "doodle", seed: item.id };
   if (item.kind === "image")
-    return { scene: item.scene || "beach", seed: item.id };
+    return {
+      scene: item.scene || "beach",
+      seed: item.id,
+      ...(item.sceneVariant ? { variant: item.sceneVariant } : {}),
+    };
   return null;
 }
 
@@ -123,8 +127,27 @@ export type AudioProfile = {
   spectral?: boolean;
 };
 
+/** Restored Season 2 production audio (content/seasonTwo.ts). */
+const isProductionAudio = (item: ContentItem) => item.id.startsWith("rb_");
+/** Does a transcript have spoken lines ("NAME: ...")? */
+const hasSpeech = (body: string) => /^[A-Z][A-Z .'-]*:/m.test(body);
+
 export function audioProfile(item: ContentItem): AudioProfile {
   const tape = item.id === "E_TAPE_411";
+  if (isProductionAudio(item)) {
+    const name = item.title.toLowerCase();
+    return {
+      duration: item.duration || 90,
+      bed: /music|cue|sting|bed_|transition|_mx|master/.test(name)
+        ? null
+        : /rain/.test(name)
+          ? "rain"
+          : /festival|crowd|brass|night_water/.test(name)
+            ? "festival"
+            : "room",
+      voice: hasSpeech(item.body) ? "Wren" : "",
+    };
+  }
   return {
     duration:
       item.duration || (tape ? 390 : item.id.startsWith("episode") ? 300 : 90),

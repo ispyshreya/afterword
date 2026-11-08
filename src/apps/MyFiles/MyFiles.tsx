@@ -449,7 +449,7 @@ function RecycleBin() {
   const authored = appItems("Recycle Bin", view);
   // The deleted batch as a whole is itself a record you can pin (Details view).
   const batchRecord = authored.find((i) => i.evidenceId) ?? null;
-  const rows: BinRow[] = [
+  const all: BinRow[] = [
     ...deletedBatch.map((f) => ({
       id: f.id,
       name: f.name,
@@ -470,12 +470,15 @@ function RecycleBin() {
         item: i,
       })),
   ];
+  // A restored file leaves the bin for its original folder.
+  const rows = all.filter((r) => !r.restored);
+  const restoredCount = all.length - rows.length;
   const q = query.trim().toLowerCase();
   const shown = rows
     .filter((r) => `${r.name} ${r.original}`.toLowerCase().includes(q))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   const canRestore = canSetFlag("recovered", view);
-  const waiting = rows.filter((r) => !r.restored);
+  const waiting = rows;
   const current =
     selected === "batch"
       ? null
@@ -516,17 +519,26 @@ function RecycleBin() {
         : `${list.length} items restored to their original folders.`,
     );
   }
-  // Details view groups the bin by when things were deleted.
+  // Details view groups the bin by when things were deleted. The batch keeps
+  // its deletion record even after every file in it has been restored.
+  const batchKey = deletedBatch[0].deletedAt.slice(0, 16);
+  const keyOf = (r: BinRow) => r.deletedAt.slice(0, 16);
   const groups = details
-    ? [...new Set(shown.map((r) => r.deletedAt.slice(0, 16)))]
+    ? [
+        ...new Set([
+          ...shown.map(keyOf),
+          ...(batchRecord ? [batchKey] : []),
+        ]),
+      ]
         .sort((a, b) => b.localeCompare(a))
         .map((key) => ({
           key,
-          rows: shown.filter((r) => r.deletedAt.slice(0, 16) === key),
-          total: rows.filter((r) => r.deletedAt.slice(0, 16) === key).length,
+          rows: shown.filter((r) => keyOf(r) === key),
+          total: (key === batchKey ? all : rows).filter((r) => keyOf(r) === key)
+            .length,
+          restored: all.filter((r) => keyOf(r) === key && r.restored).length,
         }))
-    : [{ key: "", rows: shown, total: shown.length }];
-  const batchKey = deletedBatch[0].deletedAt.slice(0, 16);
+    : [{ key: "", rows: shown, total: shown.length, restored: 0 }];
   const stage =
     typeof document === "undefined" ? null : document.querySelector(".stage");
   return (
@@ -549,7 +561,7 @@ function RecycleBin() {
           </button>
         </div>
         <button
-          disabled={!canRestore || !current || current.restored}
+          disabled={!canRestore || !current}
           title={canRestore ? "Restore the selected item" : "Requires Afterword Recovery"}
           onClick={() => current && restore([current], false)}
         >
@@ -596,6 +608,7 @@ function RecycleBin() {
                   onClick={() => setSelected("batch")}
                 >
                   Deleted {when(group.key)} · {group.total} items
+                  {group.restored > 0 && ` · ${group.restored} restored`}
                 </button>
               ) : (
                 <div className="bin-group-header" data-group={group.key}>
@@ -608,7 +621,7 @@ function RecycleBin() {
                 <button
                   key={r.id}
                   data-bin-id={r.id}
-                  className={`${details ? "file-row bin-row" : "file-icon"} ${r.id === selected ? "selected" : ""} ${r.restored ? "restored" : ""}`}
+                  className={`${details ? "file-row bin-row" : "file-icon"} ${r.id === selected ? "selected" : ""}`}
                   title={details ? undefined : r.name}
                   onClick={() => {
                     setSelected(r.id);
@@ -629,11 +642,10 @@ function RecycleBin() {
                     openContext(e, item, undefined, {
                       title: r.name,
                       rows: [
-                        ["Type", typeLabel({ kind: "text", name: r.name })],
+                        ["Type", typeLabel({ kind: kindOfName(r.name), name: r.name })],
                         ["Original location", r.original],
                         ["Date deleted", when(r.deletedAt)],
                         ["Size", formatSize(r.size)],
-                        ["Status", r.restored ? "Restored (copy kept for the case file)" : "In Recycle Bin"],
                       ],
                       meta: r.item?.meta,
                     });
@@ -648,7 +660,6 @@ function RecycleBin() {
                       <small>{formatSize(r.size)}</small>
                     </>
                   )}
-                  {r.restored && <em className="restored-tag">Restored</em>}
                 </button>
               ))}
             </div>
@@ -666,15 +677,17 @@ function RecycleBin() {
           <span>Original location: {current.original}</span>
           <span>Date deleted: {when(current.deletedAt)}</span>
           <span>
-            {typeLabel({ kind: "text", name: current.name })} · {formatSize(current.size)}
+            {typeLabel({ kind: kindOfName(current.name), name: current.name })} ·{" "}
+            {formatSize(current.size)}
           </span>
         </div>
       ) : null}
       <div className="file-summary">
         <span>
-          {rows.length} items · {rows.length - waiting.length} restored
+          {rows.length} {rows.length === 1 ? "item" : "items"} · {restoredCount}{" "}
+          restored
         </span>
-        <span>Afterword Recovery restores a copy and keeps the deletion record.</span>
+        <span>Restored files go back to their original folders.</span>
       </div>
       {stage &&
         createPortal(

@@ -14,6 +14,7 @@ import { messages } from "./messages";
 import { episodes, voiceMemos, scripts } from "./audio";
 import { calendar, sharedCalendar } from "./calendar";
 import { homeFiles } from "./files";
+import { seasonTwoFiles } from "./seasonTwo";
 export const content: ContentItem[] = [
   ...evidence,
   ...notes,
@@ -29,6 +30,7 @@ export const content: ContentItem[] = [
   ...episodes,
   ...voiceMemos,
   ...scripts,
+  ...seasonTwoFiles,
   ...calendar,
   ...sharedCalendar,
 ];

@@ -2,9 +2,10 @@ import { canon } from "./canon";
 
 /**
  * The Recycle Bin manifest: Wren's whole Season 2 production folder, deleted
- * in one batch. Every entry is a real-looking file with its original folder,
- * size and deletion time. A few entries are the authored episodes and scripts
- * (`contentRef`); restoring brings those back as readable files.
+ * in one batch. Every entry is a real file with its original folder, size
+ * and deletion time, and every entry names the content item it opens as
+ * (`contentRef`): the episodes and scripts, or the production file written
+ * for it in content/seasonTwo.ts. Restoring brings each back readable.
  */
 export type DeletedFile = {
   id: string;
@@ -14,8 +15,8 @@ export type DeletedFile = {
   /** Bytes. */
   size: number;
   deletedAt: string;
-  /** Authored content item this file is, if any. */
-  contentRef?: string;
+  /** Content item the file opens as (an episode, a script, or its own production file). */
+  contentRef: string;
 };
 
 export const SEASON2_FOLDER =
@@ -181,15 +182,17 @@ const editVersion = [4, 6, 3, 5, 7, 4, 5, 6];
 
 function build(): DeletedFile[] {
   const out: DeletedFile[] = [];
-  const add = (sub: string, name: string, contentRef?: string) =>
+  const add = (sub: string, name: string, contentRef?: string) => {
+    const id = `rb_${sub}_${name}`.replace(/[^A-Za-z0-9_.-]/g, "_");
     out.push({
-      id: `rb_${sub}_${name}`.replace(/[^A-Za-z0-9_.-]/g, "_"),
+      id,
       name,
       folder: `${SEASON2_FOLDER}\\${sub}`,
       size: sizeFor(sub, name),
       deletedAt: canon.dates.deletion,
-      ...(contentRef ? { contentRef } : {}),
+      contentRef: contentRef ?? id,
     });
+  };
   eps.forEach((n, i) => add("episodes", `ep${n}.wav`, `episode${i + 1}`));
   eps.forEach((n, i) => {
     add("scripts", `ep${n}_script.pdf`, `script${i + 1}`);
@@ -230,10 +233,12 @@ export const deletedBatch: DeletedFile[] = build();
 export const deletedById: Record<string, DeletedFile> = Object.fromEntries(
   deletedBatch.map((f) => [f.id, f]),
 );
-/** Content items that came back with the batch, by content id. */
+/** The batch file each content item came back as, by content id. */
 export const batchFileFor: Record<string, DeletedFile> = Object.fromEntries(
-  deletedBatch.filter((f) => f.contentRef).map((f) => [f.contentRef!, f]),
+  deletedBatch.map((f) => [f.contentRef, f]),
 );
+/** Batch files that are an authored episode or script (not their own production file). */
+export const isAuthoredBatchFile = (f: DeletedFile) => f.contentRef !== f.id;
 
 /** "38.4 MB", "212 KB". */
 export function formatSize(bytes: number): string {

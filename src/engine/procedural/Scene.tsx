@@ -150,6 +150,102 @@ export function paintScene(
     ctx.fillStyle = "#b9ddf5";
     for (let i = 0; i < 35; i++)
       ctx.fillRect((i * 17) % 160, (i * 23) % 120, 1, 5);
+  } else if (scene === "scan") {
+    // A scanned printed page on the scanner glass: header, columns, a picture.
+    ctx.fillStyle = "#3b2e4a";
+    ctx.fillRect(0, 0, 160, 120);
+    const tilt = (n % 5) - 2;
+    ctx.fillStyle = "#f4ead6";
+    ctx.fillRect(28 + tilt, 5, 104, 112);
+    ctx.fillStyle = "#e6d8bd";
+    ctx.fillRect(28 + tilt, 113, 104, 4);
+    ctx.fillStyle = "#6b4e7a";
+    ctx.fillRect(36 + tilt, 12, 88, 8);
+    ctx.fillStyle = "#f4ead6";
+    for (let i = 0; i < 6; i++) ctx.fillRect(40 + tilt + i * 14, 15, 9, 2);
+    const cols = 1 + (n % 2);
+    const picRow = (n >>> 3) % 3;
+    for (let row = 0; row < 3; row++) {
+      const y = 28 + row * 28;
+      if (row === picRow) {
+        ctx.fillStyle = ["#abbeca", "#c5d7d3", "#e4c9d6"][n % 3];
+        ctx.fillRect(36 + tilt, y, 88, 22);
+        ctx.fillStyle = "#8b819a";
+        ctx.fillRect(36 + tilt, y + 15, 88, 7);
+        ctx.fillStyle = "#ffe7a3";
+        ctx.fillRect(100 + tilt - (n % 30), y + 4, 6, 6);
+        continue;
+      }
+      for (let c = 0; c < cols; c++) {
+        const w = cols === 1 ? 88 : 41,
+          x = 36 + tilt + c * 47;
+        ctx.fillStyle = "#8d8296";
+        for (let l = 0; l < 5; l++)
+          ctx.fillRect(x, y + l * 5, w - ((n >>> (l + c)) % 4) * 6, 2);
+      }
+    }
+    ctx.fillStyle = "#bfa0a033";
+    ctx.beginPath();
+    ctx.arc(116 + tilt, 100, 9, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (scene === "cover") {
+    // Square podcast cover art: dusk sky, water, one warm light, wordmark.
+    const v = n % 5;
+    ctx.fillStyle = "#2a1b33";
+    ctx.fillRect(0, 0, 160, 120);
+    ctx.fillStyle = ["#6b4e7a", "#3b2e4a", "#4a3a5e", "#5c4a70", "#6b4e7a"][v];
+    ctx.fillRect(20, 0, 120, 120);
+    ctx.fillStyle = ["#c58c9b", "#847693", "#b9ddf5", "#cdb8f0", "#f7c6d0"][v];
+    ctx.fillRect(20, 40, 120, 26);
+    ctx.fillStyle = "#3b2e4a";
+    ctx.fillRect(20, 66, 120, 54);
+    ctx.fillStyle = "#cdb8f055";
+    for (let i = 0; i < 12; i++)
+      ctx.fillRect(24 + ((i * 37 + n) % 108), 70 + ((i * 13) % 40), 8 + (i % 4) * 4, 1);
+    ctx.fillStyle = "#fff6ec";
+    ctx.beginPath();
+    ctx.arc(108 - v * 6, 24, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffe7a3";
+    ctx.fillRect(70, 74, 4, 4);
+    ctx.fillStyle = "#ffe7a344";
+    ctx.fillRect(68, 79, 8, 12);
+    ctx.fillStyle = "#fff6ec";
+    ctx.font = `${v >= 2 ? 11 : 8}px monospace`;
+    ctx.fillText("LOW TIDE", 32, 106);
+    ctx.fillRect(32, 110, 20 + v * 4, 2);
+  } else if (scene === "streetmap") {
+    // A folded paper street map: harbor on the left, a grid of streets uphill.
+    ctx.fillStyle = "#efe4cc";
+    ctx.fillRect(0, 0, 160, 120);
+    ctx.fillStyle = "#b9ddf5";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(46, 0);
+    ctx.lineTo(38, 40);
+    ctx.lineTo(52, 72);
+    ctx.lineTo(40, 120);
+    ctx.lineTo(0, 120);
+    ctx.fill();
+    ctx.fillStyle = "#fff6ec";
+    for (let i = 0; i < 6; i++) ctx.fillRect(58 + i * 17, 6, 3, 108);
+    for (let i = 0; i < 5; i++) ctx.fillRect(48, 14 + i * 22, 108, 3);
+    ctx.fillStyle = "#c8a46e";
+    ctx.fillRect(52, 50, 104, 4);
+    ctx.fillStyle = "#bde8d4";
+    ctx.fillRect(110, 18, 26, 16);
+    ctx.fillStyle = "#cdb8f0";
+    ctx.fillRect(64, 82, 10, 10);
+    ctx.fillRect(98, 60, 8, 8);
+    ctx.fillStyle = "#6b4e7a";
+    ctx.fillRect(18, 90, 14, 3);
+    ctx.fillRect(24, 84, 3, 9);
+    ctx.fillStyle = "#d9c9a8";
+    ctx.fillRect(79, 0, 1, 120);
+    ctx.fillRect(0, 59, 160, 1);
+    ctx.fillStyle = "#3b2e4a";
+    ctx.font = "6px monospace";
+    ctx.fillText("PORT ELLERY", 92, 112);
   } else if (scene === "doodle") {
     ctx.fillStyle = "#fff6ec";
     ctx.fillRect(20, 9, 120, 104);

@@ -515,6 +515,8 @@ const gameStore = create<Game>()(
               deletedBatch.every((f) => restoredFiles.includes(f.id)))
           )
             get().useTool("Recovery", "all");
+          // Files leave the bin for their folders; keep that on disk at once.
+          if (fresh.length) void get().save("autosave");
         },
         searched: (app, query) =>
           get().fire({ type: "searchRun", id: app, app, value: query }),

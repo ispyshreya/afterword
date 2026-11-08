@@ -15,10 +15,17 @@ import { waveformPeaks } from "../../engine/procedural/waveform";
 import { lineAt, transcriptLines } from "../../engine/audio/transcript";
 export default function Waveline({ fileId }: { fileId?: string }) {
   const g = useGame();
-  const all = [
+  const listed = [
     ...visibleContent("Waveline", g.chapter, g.flags),
     ...(g.mounted ? [contentById[keyRecordingId]] : []),
   ];
+  // A recording opened from My Files plays here even if the library
+  // doesn't list it (restored production tape, stems, cues).
+  const opened = fileId ? contentById[fileId] : undefined;
+  const all =
+    opened?.kind === "audio" && !listed.some((i) => i.id === opened.id)
+      ? [opened, ...listed]
+      : listed;
   const [selected, setSelected] = useState(
       fileId && contentById[fileId] ? fileId : all[0]?.id || "",
     ),

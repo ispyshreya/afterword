@@ -106,10 +106,17 @@ export function EvidenceReader({
       <div className="file-date">{item.date.replace("T", " · ")}</div>
       {picture && (
         <div className="reader-illustration">
-          <Scene scene={picture.scene} seed={picture.seed} width={240} />
+          <Scene
+            scene={picture.scene}
+            seed={picture.seed}
+            variant={picture.variant}
+            width={240}
+          />
         </div>
       )}
-      {item.kind === "pdf" || item.title.endsWith(".pdf") ? (
+      {item.kind === "sheet" && item.body.includes("\t") ? (
+        <SheetView body={item.body} fontSize={(13 * g.settings.textSize) / 100} />
+      ) : item.kind === "pdf" || item.title.endsWith(".pdf") ? (
         <PdfDocument
           title={item.title}
           body={item.body}
@@ -140,6 +147,46 @@ export function EvidenceReader({
         </section>
       )}
     </article>
+  );
+}
+/** A spreadsheet: title lines, then tab-separated rows as a grid. */
+function SheetView({ body, fontSize }: { body: string; fontSize: number }) {
+  const lines = body.split("\n");
+  const rows = lines.filter((l) => l.includes("\t")).map((l) => l.split("\t"));
+  const heading = lines.filter((l) => l.trim() && !l.includes("\t"));
+  const [head, ...rest] = rows;
+  return (
+    <div className="sheet-view" style={{ fontSize }}>
+      {heading.map((h, i) => (
+        <p key={i} className="sheet-title">
+          {h}
+        </p>
+      ))}
+      <div className="sheet-scroll">
+        <table className="sheet-table">
+          <thead>
+            <tr>
+              <th aria-hidden="true" />
+              {head.map((cell, i) => (
+                <th key={i} scope="col">
+                  {cell}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rest.map((row, r) => (
+              <tr key={r}>
+                <th scope="row">{r + 2}</th>
+                {head.map((_, c) => (
+                  <td key={c}>{row[c] ?? ""}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 /** A transcript shown line by line, the current line highlighted and kept in view. */
@@ -457,8 +504,8 @@ function Route({
   return <EvidenceList app={app} />;
 }
 /**
- * A file's own viewer window. Authored files open their reader (photos with
- * their picture); restored files that were never indexed say so.
+ * A file's own viewer window. Every file opens its reader (photos with their
+ * picture); a restored file whose chapter hasn't come yet is still indexing.
  */
 function FileViewer({ windowId }: { windowId: string }) {
   const node = nodeForViewer(windowId);
@@ -474,22 +521,15 @@ function FileViewer({ windowId }: { windowId: string }) {
         <EvidenceReader item={item} />
       </div>
     );
-  if (!node)
+  if (!node?.indexing)
     return (
       <div className="app-empty">
         <h2>This file is no longer here.</h2>
         <p>Open it again from My Files.</p>
       </div>
     );
-  const note = node.indexing
-    ? "Bramble is still indexing this file after the restore. It will open here once indexing finishes."
-    : node.kind === "audio"
-      ? "Raw tape. Waveline only lists recordings that were indexed for the archive, and this one never was."
-      : node.kind === "app"
-        ? "Edit session. The editing software that made this file is not installed on this laptop."
-        : node.kind === "image"
-          ? "Scanned image. No preview was cached for this file on this device."
-          : "No preview was cached for this file. Only files opened on this device recently keep one.";
+  const note =
+    "Bramble is still indexing this file after the restore. It will open here once indexing finishes.";
   return (
     <div className="file-viewer padded">
       <div className="file-placeholder">
