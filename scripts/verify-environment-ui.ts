@@ -191,6 +191,30 @@ export async function verifyGameEnvironment() {
     await page
       .locator('.os-window[data-window-id="Calendar"]')
       .screenshot({ path: join(privateDir, "calendar-ordinary.png") });
+    await page
+      .locator(".calendar-app .view-switch")
+      .getByRole("button", { name: "Week", exact: true })
+      .click();
+    assert.equal(await page.locator(".calendar-week .week-day").count(), 7);
+    const firstWeek = await page
+      .locator(".week-stepper .month-label")
+      .innerText();
+    await page
+      .getByRole("button", { name: "Previous week", exact: true })
+      .click();
+    assert.notEqual(
+      await page.locator(".week-stepper .month-label").innerText(),
+      firstWeek,
+    );
+    await page.locator(".calendar-week .week-day button").first().click();
+    assert.ok((await page.locator(".reader").count()) > 0);
+    await page
+      .locator(".calendar-app .view-switch")
+      .getByRole("button", { name: "Month", exact: true })
+      .click();
+    assert.ok((await page.locator(".calendar-grid button").count()) > 0);
+    console.log("PASS calendar week view navigation and event selection");
+
 
     await open("Pulse");
     const day = page.getByLabel("Health day", { exact: true });

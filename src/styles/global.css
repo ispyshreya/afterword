@@ -4468,3 +4468,92 @@ button.bin-group-header.selected {
   font-size: 12px;
   color: var(--plum);
 }
+
+/* --- AW-053: Calendar Month/Week views --- */
+.view-switch {
+  display: flex;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 2px 2px 0 #6b4e7a35;
+}
+.view-switch button {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 4px 11px;
+  font-size: calc(11px * var(--reading-scale, 1));
+}
+.view-switch button + button {
+  border-left: 1.5px solid var(--ink);
+}
+.view-switch button.on {
+  background: var(--lilac);
+}
+.week-stepper .month-label {
+  display: inline-block;
+  padding: 4px 6px;
+  font-size: calc(12px * var(--reading-scale, 1));
+}
+.calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(92px, 1fr));
+  border-top: 1px solid #c8b8cb;
+  border-left: 1px solid #c8b8cb;
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+.week-day {
+  min-height: 260px;
+  border-right: 1px solid #c8b8cb;
+  border-bottom: 1px solid #c8b8cb;
+  padding: 0 5px 6px;
+  min-width: 0;
+}
+.week-day header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 -5px 6px;
+  padding: 6px 7px;
+  background: var(--lilac);
+  color: var(--ink);
+}
+.week-day header strong {
+  font-family: "Pixelify Sans";
+  font-weight: 400;
+  font-size: calc(12px * var(--reading-scale, 1));
+}
+.week-day header span {
+  font-family: "VT323";
+  font-size: calc(17px * var(--reading-scale, 1));
+  color: var(--plum);
+}
+.week-day button {
+  display: block;
+  width: 100%;
+  border: 0;
+  box-shadow: none;
+  background: #e4ede5;
+  color: var(--ink);
+  text-align: left;
+  padding: 4px;
+  margin-bottom: 5px;
+  font-size: calc(10px * var(--reading-scale, 1));
+  overflow-wrap: anywhere;
+}
+.week-day button time {
+  display: block;
+  font-family: "VT323";
+  font-size: calc(14px * var(--reading-scale, 1));
+  color: var(--plum);
+}
+.week-day button.shared-event {
+  background: var(--butter);
+}
+.week-empty {
+  margin: 4px 0;
+  font-size: calc(9px * var(--reading-scale, 1));
+  color: var(--plum);
+}
+
