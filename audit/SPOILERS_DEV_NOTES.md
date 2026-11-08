@@ -430,3 +430,27 @@ spyware, afterglow, lossless, confess, real name, identity, tide pool,
 location data, GPS, the gated surnames, jetty, pier, Wharf). Exempt by ID:
 pre-Session-8 authored research notes note_12/13/15/16/18/21/24 and cached
 research pages web_lowtide/town/2009/voss/team/hearth/meddrop/forum/union.
+
+## Session 13b (AW-014 restored-file contents, AW-029 research path)
+- AW-029: the missing section 11 research node was Voss_jail_log.pdf. It is
+  E_JAIL_REDACTED (Corkboard, chapter 4). filesystem.ts maps it into
+  S2\research and visibleFiles lists it from appItems("Corkboard"), so it
+  appears exactly when the corkboard card does and pins the same evidence.
+  The evidence item itself is unchanged (protected digest).
+- AW-014: content/seasonTwo.ts authors the 296 non-episode batch files. They
+  are chapter 0, app "My Files", visible only once restored, and pass the
+  shared reserved-vocabulary regex plus a name check (no Marcus/Hale/
+  Afterword/Tomas/Daniel/Nand). Deliberate avoidances: no Callie/Tess link,
+  Tess is never placed in Port Ellery, no Nova Scotia/Halifax/border/north
+  route detail, no Zoom recorder, no flashlights (Reyes motif), no tide times
+  for Oct 17 2009 (tide table is the wrong-station print), no stringer with a
+  2009 recorder (would read as the lantern_keeper), ep05-08 drafts/notes stay
+  production-only (no jail, union, runaway content), ep09 title withheld.
+- Interviews dated before Aug 15 2025 are marked "by phone" to fit the Relay
+  travel texts (Wren flew out Aug 15). Field tape Aug 12-14 filenames predate
+  the trip; logs describe sound only.
+- Episodes/scripts keep their chapter gating via the existing indexing card;
+  that card is now the only non-reader state in FileViewer.
+- Restored entries leave the bin. The Details-view batch header stays
+  (showing "312 items · N restored") so E_DELETED_147 is still pinnable after
+  Restore All; route scripts pin it after restoring.
