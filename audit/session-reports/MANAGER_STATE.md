@@ -12,8 +12,8 @@
   - 13f: AW-051 + 4.6 reader/menu accessibility + offline sampler root cause and full-length 480-sample run
 - Baseline: six protected screenshots restored to committed versions; Session 12 audit committed as 5914e6a; git status clean. Unit tests at baseline: 452.
 - Per-helper manager verification: npm test, npm run build, test:shell, test:windows, test:environment, test:a11y, test:probe, routes E0/A/B/C/D, drag fps >= 55, git status clean afterwards, diff scan (placeholders/TODO/emoji/story terms). Max 2 continuations per helper. Push after pass; all GitHub Actions workflows green.
-- Current helper: 13d
-- Current step: 13c passed and pushed; 13d helper running
+- Current helper: 13e
+- Current step: 13d passed and pushed; 13e helper running
 - Continuations used (current helper): 0 of 2
 
 ### Round 13 log
@@ -26,7 +26,10 @@
 - 13b CI: bbfdf17 pushed; Tests, UI routes and Windows builds all success.
 - 13c: helper started (AW-053). Continuations used: 0 of 2.
 - 13c: helper commits 27533fc (Calendar week view), 70cda82 (Corkboard pan), 91e9175 (System Log data + filter), 4ac71d8 (Driftwood tabs), 4bf8f8a (report); 506 tests reported. Manager review: System Log keeps original lines verbatim, added lines are ordinary housekeeping, gated with the viewer. Manager verification of 4bf8f8a: unit 506/506 (36 files), build, shell, windows (drag fps 59.7), environment, a11y, probe, routes E0/A/B/C/D pass with zero renderer errors; git status clean apart from this file; diff scan clean. Continuations used: 0. PASS.
+- 13c CI: 6216396 pushed; Tests, UI routes and Windows builds all success.
 - 13d: helper started (AW-052, AW-055). Continuations used: 0 of 2.
+- 13d: helper commits 56186e9 (AW-055), 9761527 (AW-052), b2fb442 (report); 531 tests reported. Manager review: new clip transcripts ordinary; voice bubbles used for ordinary memos too, so evidence stays visually neutral; Reel gated by current visibility. Manager verification of b2fb442: unit 531/531 (38 files), build, audio, shell, windows (drag fps 59.7), environment, a11y, probe, routes E0/A/B/C/D pass with zero renderer errors; git status clean apart from this file; diff scan clean. Continuations used: 0. PASS.
+- 13e: helper started (AW-025, AW-056). Continuations used: 0 of 2.
 
 ## Earlier rounds (Sessions 8-11)
 
