@@ -34,6 +34,7 @@ import {
   openPlainContext,
   startPinDrag,
 } from "../../engine/os/ContextMenu";
+import { useRovingFocus } from "../../engine/os/keyboard";
 import { useSearchReport } from "../../engine/os/useSearchReport";
 import { centerOf, OpenApp } from "../../engine/os/WindowManager";
 import type { Point } from "../../engine/os/windowGeometry";
@@ -415,6 +416,9 @@ function FolderTree({
             className="tree-label"
             aria-current={here === HOME ? "location" : undefined}
             onClick={() => go(HOME)}
+            onContextMenu={(e) =>
+              openPlainContext(e, nodeProperties(home), () => go(HOME))
+            }
           >
             <Icon name="Folder Open" size={16} />
             <span>wren</span>
@@ -543,6 +547,7 @@ function RecycleBin() {
     : [{ key: "", rows: shown, total: shown.length, restored: 0 }];
   const stage =
     typeof document === "undefined" ? null : document.querySelector(".stage");
+  const roving = useRovingFocus(groups.flatMap((g) => g.rows.map((r) => r.id)));
   return (
     <div className="explorer recycle-bin">
       <div className="app-toolbar bin-toolbar">
@@ -588,7 +593,7 @@ function RecycleBin() {
         <Icon name="Recycle Bin" size={18} />
         <input className="address-input" aria-label="Folder address" readOnly value="Recycle Bin" />
       </div>
-      <div className="file-pane bin-pane">
+      <div className="file-pane bin-pane" {...roving.listProps}>
         {details && (
           <div className="file-row file-column-head bin-row">
             <span>Name</span>
@@ -623,6 +628,7 @@ function RecycleBin() {
                 <button
                   key={r.id}
                   data-bin-id={r.id}
+                  {...roving.itemProps(r.id)}
                   className={`${details ? "file-row bin-row" : "file-icon"} ${r.id === selected ? "selected" : ""}`}
                   title={details ? undefined : r.name}
                   onClick={() => {

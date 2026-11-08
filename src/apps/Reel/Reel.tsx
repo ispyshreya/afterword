@@ -12,7 +12,11 @@ import Scene from "../../engine/procedural/Scene";
 import { audio } from "../../engine/audio/AudioEngine";
 import TypedTranscript from "../../engine/audio/TypedTranscript";
 import { lineAt, videoCaptions } from "../../engine/audio/transcript";
-import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+import {
+  menuOnEnter,
+  openContext,
+  startPinDrag,
+} from "../../engine/os/ContextMenu";
 
 /**
  * The video player. Any item content/media describes as a video plays here:
@@ -81,8 +85,11 @@ function Player({
   const pin = item
     ? {
         draggable: true,
+        tabIndex: 0,
+        "aria-label": "Video frame",
         onDragStart: (e: React.DragEvent) => startPinDrag(e, item),
         onContextMenu: (e: React.MouseEvent) => openContext(e, item),
+        onKeyDown: menuOnEnter,
       }
     : {};
   return (

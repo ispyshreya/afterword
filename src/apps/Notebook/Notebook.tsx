@@ -126,7 +126,10 @@ function CardTray() {
         onChange={(e) => setQuery(e.target.value)}
       />
       {cards.length === 0 && (
-        <p>Nothing pinned yet. Right-click anything to keep it.</p>
+        <p>
+          Nothing pinned yet. Right-click anything, or focus it and press
+          Shift+F10, to keep it.
+        </p>
       )}
       {shown.map((c) => (
         <div
@@ -192,8 +195,8 @@ export function EvidenceTab() {
       <div className="evidence-grid">
         {cards.length === 0 ? (
           <p>
-            Right-click anything, or drag it onto the Notebook tab, to keep it
-            here.
+            Right-click anything (or focus it and press Shift+F10 or the menu
+            key), or drag it onto the Notebook tab, to keep it here.
           </p>
         ) : shown.length === 0 ? (
           <p>No pinned cards match.</p>
@@ -267,7 +270,8 @@ function CardSlot({
   const chosen = value ? pinnedCard(value, snapshots) : null;
   useEffect(() => {
     if (picking)
-      list.current?.querySelector<HTMLElement>("[role=option]")?.focus();
+      // The first card, or the Close button when there are none.
+      list.current?.querySelector<HTMLElement>("button")?.focus();
   }, [picking]);
   const close = () => {
     setPicking(false);
@@ -415,7 +419,6 @@ function DeductionPage({
     setAnswers((a) => a.map((x, j) => (i === j ? v : x)));
   return (
     <article
-      key={shake}
       className={`deduction-page ${solved ? "solved" : ""} ${shake ? "wrong-shake" : ""}`}
       data-deduction={d.id}
     >

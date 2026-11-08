@@ -73,6 +73,22 @@ select:focus-visible {
   outline: 2px dashed var(--hotpink);
   outline-offset: 3px;
 }
+/* Pinnable things that are not buttons (messages, readers, photos, video):
+   the ring sits inside, so a scrolling list never clips it. */
+.reader:focus-visible,
+.relay-message:focus-visible,
+.chat-bubble:focus-visible,
+.polaroid.large:focus-visible,
+.reel-screen:focus-visible,
+.relay-thread:focus-visible,
+.chat-messages:focus-visible {
+  outline: 2px dashed var(--hotpink);
+  outline-offset: -2px;
+}
+/* A window holding focus shows it in its title bar, not with a ring. */
+.os-window:focus {
+  outline: none;
+}
 ::selection {
   background: var(--lilac);
 }
@@ -169,6 +185,9 @@ h3 {
   border: 1px dotted var(--lilac);
   outline: 1px dotted var(--plum);
   outline-offset: -1px;
+}
+.desktop-icon:focus-visible {
+  outline: 2px dashed var(--hotpink);
 }
 .desktop-icon span {
   font-family: "Silkscreen";
@@ -914,7 +933,7 @@ textarea {
   font-family: "M PLUS Rounded 1c";
   font-size: 10px;
   line-height: 1.5;
-  opacity: 0.75;
+  opacity: 0.85;
 }
 .reading-pane {
   flex: 1;
@@ -2927,8 +2946,12 @@ button.process-row:focus-visible {
   font-size: 13px;
   padding: 7px 10px;
 }
-.context-menu button:hover {
+.context-menu button:hover,
+.context-menu button:focus-visible {
   background: var(--lilac);
+}
+.context-menu button:focus-visible {
+  outline-offset: -2px;
 }
 .context-menu hr {
   border: 0;
@@ -3140,8 +3163,13 @@ input[type="checkbox"]:checked:after {
 .document-text {
   font-size: calc(14px * var(--reading-scale, 1));
 }
-.hint {
+.hint,
+.evidence-card p,
+.people-grid p {
   font-size: calc(11px * var(--reading-scale, 1));
+}
+.timeline p {
+  font-size: calc(12px * var(--reading-scale, 1));
 }
 [data-corruption="5"] .desktop-brand {
   opacity: 0;
@@ -3613,7 +3641,7 @@ button.saved-frame:focus-visible {
 .device-sub {
   display: block;
   font-size: 9px;
-  opacity: 0.75;
+  opacity: 0.85;
 }
 .timeline-scrub [data-scrub-time] {
   display: inline-block;
@@ -4102,7 +4130,13 @@ button.saved-frame:focus-visible {
   background: #cdb8f066;
 }
 .tree-row.ghost {
-  opacity: 0.55;
+  opacity: 0.85;
+}
+/* Hidden entries read as hidden by slant too: fading alone failed contrast. */
+.tree-row.ghost span,
+.file-icon.ghost span,
+.file-row.ghost span {
+  font-style: italic;
 }
 .app-sidebar .tree-arrow {
   width: 14px;
@@ -4155,7 +4189,7 @@ button.saved-frame:focus-visible {
 }
 .file-icon.ghost,
 .file-row.ghost {
-  opacity: 0.6;
+  opacity: 0.85;
 }
 .file-row {
   padding: 5px 12px;

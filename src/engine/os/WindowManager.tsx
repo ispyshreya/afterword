@@ -1,6 +1,6 @@
 import { useGame } from "../state/store";
 import { audio } from "../audio/AudioEngine";
-import { ReactNode, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "../sprites/PixelSprite";
 import { WindowBoundary } from "./ErrorBoundary";
@@ -20,6 +20,7 @@ import {
   STAGE_W,
 } from "./windowGeometry";
 import { setDragging, showBusy } from "./cursors";
+import { isEditable } from "./shortcuts";
 import { useFx } from "../vfx/fxStore";
 import { REDUCED_MS } from "../vfx/effects";
 
@@ -255,6 +256,20 @@ export function Windows({
 }) {
   const visible = wm.windows.filter((w) => !w.minimized);
   const active = Math.max(0, ...visible.map((w) => w.z));
+  // Tab with focus nowhere (the focused control was removed) starts in the
+  // active window, not back at the desktop icons.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const el = document.activeElement;
+      if (el && el !== document.body) return;
+      document
+        .querySelector<HTMLElement>(".os-window.active")
+        ?.focus({ preventScroll: true });
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, []);
   return (
     <>
       <AnimatePresence custom={wm.exits}>
@@ -317,6 +332,8 @@ const stillVariants = {
   gone: () => ({ opacity: 0, transition: fade }),
 };
 
+/** A window closed this soon after a press on it was closed with the mouse. */
+const CLOSE_PRESS_MS = 1500;
 function WindowFrame({
   w,
   wm,
@@ -329,6 +346,41 @@ function WindowFrame({
   children: (w: OSWindow) => ReactNode;
 }) {
   const section = useRef<HTMLElement>(null);
+  // Keyboard focus follows the active window: opening, closing or switching
+  // windows from the keyboard lands inside the right one, back on the control
+  // last used in it. A press on the window is left to the browser, and a text
+  // field being typed in elsewhere keeps its focus.
+  const pressedAt = useRef(-Infinity),
+    lastFocus = useRef<HTMLElement | null>(null);
+  // Closed from the keyboard with no window left, focus goes back to whatever
+  // had it when this window opened (a desktop icon).
+  const [openedFrom] = useState(() =>
+    typeof document === "undefined"
+      ? null
+      : (document.activeElement as HTMLElement | null),
+  );
+  useEffect(
+    () => () => {
+      if (performance.now() - pressedAt.current < CLOSE_PRESS_MS) return;
+      const now = document.activeElement;
+      if (
+        (!now || now === document.body) &&
+        openedFrom?.isConnected &&
+        !document.querySelector(".os-window.active")
+      )
+        openedFrom.focus({ preventScroll: true });
+    },
+    [],
+  );
+  useEffect(() => {
+    if (!active || performance.now() - pressedAt.current < 100) return;
+    const el = section.current,
+      now = document.activeElement;
+    if (!el || el.contains(now) || isEditable(now)) return;
+    (lastFocus.current?.isConnected ? lastFocus.current : el).focus({
+      preventScroll: true,
+    });
+  }, [active]);
   // Set pieces can mark a window for a moment (e.g. a greyed title bar).
   const extra = useFx((s) => s.windowClass[w.id] ?? "");
   // While a drag or resize is in progress the live bounds win over state,
@@ -460,6 +512,14 @@ function WindowFrame({
       data-window-id={w.id}
       data-app={w.app}
       className={`os-window ${active ? "active" : ""} ${w.maximized ? "maximized" : ""} ${wm.animating === w.id ? "bounds-anim" : ""} ${extra}`}
+      tabIndex={-1}
+      onPointerDownCapture={() => {
+        pressedAt.current = performance.now();
+      }}
+      onFocus={(e) => {
+        if (e.target !== e.currentTarget)
+          lastFocus.current = e.target as HTMLElement;
+      }}
       style={{
         left: r.x,
         top: r.y,

@@ -2,21 +2,34 @@ import { useEffect, useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { appItems, viewOf } from "../../content/visibility";
 import { ContentItem } from "../../content/types";
-import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
+import {
+  menuOnEnter,
+  openContext,
+  startPinDrag,
+} from "../../engine/os/ContextMenu";
+import {
+  FocusProps,
+  standaloneFocus,
+  useRovingFocus,
+} from "../../engine/os/keyboard";
 import { useSearchReport } from "../../engine/os/useSearchReport";
 import { VoiceMessageBody } from "./VoiceMessage";
 import { isVoiceMessage } from "../../content/media";
 
 /**
  * One message. Every message renders the same way, whatever it holds; a
- * voice message adds its player above the transcript.
+ * voice message adds its player above the transcript. Every message takes
+ * keyboard focus (one tab stop per thread, arrows between messages); Enter,
+ * the context-menu key or Shift+F10 opens its menu.
  */
 export function RelayMessage({
   item,
   showDevice,
+  focus = standaloneFocus,
 }: {
   item: ContentItem;
   showDevice: boolean;
+  focus?: FocusProps;
 }) {
   const openEvidence = useGame((s) => s.openEvidence);
   useEffect(() => {
@@ -26,9 +39,11 @@ export function RelayMessage({
     <div
       className={`relay-message ${item.body.startsWith("WREN:") ? "from-wren" : ""}`}
       data-item={item.id}
+      {...focus}
       draggable
       onDragStart={(e) => startPinDrag(e, item)}
       onContextMenu={(e) => openContext(e, item)}
+      onKeyDown={menuOnEnter}
     >
       <small>{item.date.replace("T", " · ")}</small>
       {/* Voice messages (texts, memos, voicemail) play as audio bubbles. */}
@@ -56,6 +71,7 @@ export default function Relay() {
       )
       .sort((a, b) => a.date.localeCompare(b.date));
   useSearchReport("Relay", query);
+  const roving = useRovingFocus(items.map((i) => i.id));
   return (
     <div className="app-list-layout">
       <div className="app-toolbar">
@@ -92,7 +108,7 @@ export default function Relay() {
             </button>
           ))}
         </aside>
-        <div className="relay-thread">
+        <div className="relay-thread" {...roving.listProps}>
           <div className="relay-thread-heading">
             <h2>{thread}</h2>
             <select
@@ -117,6 +133,7 @@ export default function Relay() {
               key={i.id}
               item={i}
               showDevice={g.toolAvailable("Metadata Inspector")}
+              focus={roving.itemProps(i.id)}
             />
           ))}
           {items.length === 0 && (

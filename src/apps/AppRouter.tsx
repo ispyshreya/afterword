@@ -66,9 +66,11 @@ import { appItems, viewOf } from "../content/visibility";
 import Scene, { Portrait } from "../engine/procedural/Scene";
 import {
   clickTarget,
+  menuOnEnter,
   openContext,
   startPinDrag,
 } from "../engine/os/ContextMenu";
+import { useRovingFocus } from "../engine/os/keyboard";
 import PdfDocument from "./PDF/PdfDocument";
 import { readerIllustration } from "../content/media";
 import { useSearchReport } from "../engine/os/useSearchReport";
@@ -97,7 +99,12 @@ export function EvidenceReader({
   }, [item.id]);
   const picture = readerIllustration(item);
   return (
-    <article className="reader" onContextMenu={(e) => openContext(e, item)}>
+    <article
+      className="reader"
+      tabIndex={0}
+      onContextMenu={(e) => openContext(e, item)}
+      onKeyDown={menuOnEnter}
+    >
       <div
         className="reader-top"
         draggable
@@ -247,6 +254,7 @@ export function EvidenceList({ app }: { app: string }) {
   );
   const current = all.find((item) => item.id === selected);
   useSearchReport(app, query);
+  const roving = useRovingFocus(items.map((item) => item.id));
   return (
     <div className="app-list-layout">
       <div className="app-toolbar">
@@ -284,11 +292,12 @@ export function EvidenceList({ app }: { app: string }) {
           ))}
           <small>{all.length} objects</small>
         </aside>
-        <div className="item-list">
+        <div className="item-list" {...roving.listProps}>
           {items.map((item) => (
             <button
               className={selected === item.id ? "item selected" : "item"}
               key={item.id}
+              {...roving.itemProps(item.id)}
               draggable
               onDragStart={(e) => startPinDrag(e, item)}
               onContextMenu={(e) => openContext(e, item, clickTarget(e))}

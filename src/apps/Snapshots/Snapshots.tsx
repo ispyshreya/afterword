@@ -5,6 +5,7 @@ import Scene from "../../engine/procedural/Scene";
 import { EvidenceReader } from "../AppRouter";
 import {
   clickTarget,
+  menuOnEnter,
   openContext,
   startPinDrag,
 } from "../../engine/os/ContextMenu";
@@ -75,9 +76,11 @@ export default function Snapshots() {
               </div>
               <div
                 className="polaroid large"
+                tabIndex={0}
                 draggable
                 onDragStart={(e) => startPinDrag(e, current)}
                 onContextMenu={(e) => openContext(e, current)}
+                onKeyDown={menuOnEnter}
               >
                 <Scene {...photoArt(current)} width={400} />
                 <p>{current.body}</p>

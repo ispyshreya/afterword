@@ -10,6 +10,7 @@ import {
 } from "../../engine/os/ContextMenu";
 import AttachPicker from "../../engine/os/AttachPicker";
 import { draftSendAction } from "../../content/media";
+import { useRovingFocus } from "../../engine/os/keyboard";
 import { useSearchReport } from "../../engine/os/useSearchReport";
 export default function Postbox({
   initialFolder = "Inbox",
@@ -34,6 +35,7 @@ export default function Postbox({
       .sort((a, b) => b.date.localeCompare(a.date));
   const current = all.find((i) => i.id === selected);
   useSearchReport("Postbox", query);
+  const roving = useRovingFocus(items.map((i) => i.id));
   return (
     <div className="app-list-layout">
       <div className="app-toolbar">
@@ -90,11 +92,12 @@ export default function Postbox({
           ))}
           <small>All mail is cached locally.</small>
         </aside>
-        <div className="item-list">
+        <div className="item-list" {...roving.listProps}>
           {items.map((i) => (
             <button
               className={`item ${selected === i.id ? "selected" : ""}`}
               key={i.id}
+              {...roving.itemProps(i.id)}
               draggable
               onDragStart={(e) => startPinDrag(e, i)}
               onContextMenu={(e) => openContext(e, i, clickTarget(e))}
