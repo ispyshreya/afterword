@@ -454,3 +454,16 @@ research pages web_lowtide/town/2009/voss/team/hearth/meddrop/forum/union.
 - Restored entries leave the bin. The Details-view batch header stays
   (showing "312 items · N restored") so E_DELETED_147 is still pinnable after
   Restore All; route scripts pin it after restoring.
+
+## Session 13c (AW-053)
+- System Log: the five original lines (spyware install, remote unlock,
+  intake delete, Drafts-excluded cancel, previous-executor reassignment) now
+  live in content/processes.ts systemLog, timestamps from canon where canon
+  has them. They show only with the Process & Log Viewer (Ch 3, closes in
+  lockdown). Filler lines are routine housekeeping dated Oct 2025 - Feb 6
+  2026 08:03, deliberately nothing inside the Feb 6 22:00 - Feb 7 04:00
+  night window except the canon lines, and nothing after Feb 7 except the
+  original reassignment line. The Feb 6 08:02 boot / 08:03 update lines match
+  the process start times and updater network row.
+- Log filter is not reported to the search trigger bus (no story rule can
+  fire from typing in it).
