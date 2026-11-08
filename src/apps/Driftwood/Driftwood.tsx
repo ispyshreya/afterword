@@ -12,6 +12,25 @@ import AttachPicker from "../../engine/os/AttachPicker";
 import { keyRecordingId } from "../../content";
 import { pageAt, pageUrl } from "../../content/media";
 import { useSearchReport } from "../../engine/os/useSearchReport";
+import {
+  activeTab,
+  canOpenTab,
+  closeTab,
+  current as currentVisit,
+  MAX_TABS,
+  neighbourTab,
+  OFFLINE,
+  openTab,
+  startTabs,
+  step as stepTab,
+  switchTab,
+  Tab,
+  Tabs,
+  visit,
+  Visit,
+} from "./tabs";
+
+const HOME = "lowtidepod.com";
 export default function Driftwood({
   initialPage = "web_lowtide",
 }: {
@@ -19,13 +38,6 @@ export default function Driftwood({
 }) {
   const g = useGame(),
     [query, setQuery] = useState(""),
-    [url, setUrl] = useState("lowtidepod.com"),
-    [selected, setSelected] = useState(initialPage),
-    // Back/Forward: visited page ids ("offline" for the lost-at-sea page).
-    [trail, setTrail] = useState<{ ids: string[]; at: number }>({
-      ids: [initialPage],
-      at: 0,
-    }),
     [mode, setMode] = useState("Bookmarks"),
     [attached, setAttached] = useState<string[]>([]),
     [tip, setTip] = useState("");
@@ -33,39 +45,118 @@ export default function Driftwood({
     filtered = pages.filter((i) =>
       `${i.title} ${i.body}`.toLowerCase().includes(query.toLowerCase()),
     ),
-    current = pages.find((i) => i.id === selected),
     // History, newest first. A visit to a page the player can't see yet is
     // left out; visits with no cached copy open the offline page.
     visits = browserHistory
       .filter((v) => !v.contentId || pages.some((p) => p.id === v.contentId))
       .reverse();
+  // Each tab keeps its own page and Back/Forward trail ("offline" is the
+  // lost-at-sea page).
+  const [tabs, setTabs] = useState<Tabs>(() => {
+      const first = pages.find((p) => p.id === initialPage);
+      return startTabs({
+        id: initialPage,
+        url: first ? pageUrl(first) : HOME,
+      });
+    }),
+    tab = activeTab(tabs),
+    here = currentVisit(tab),
+    selected = here.id,
+    [url, setUrl] = useState(here.url);
+  const current = pages.find((i) => i.id === selected);
   useSearchReport("Driftwood", query);
-  /** Show a page (or the offline page) and remember it for Back/Forward. */
-  function show(id: string, address: string) {
-    setSelected(id);
-    setUrl(address);
-    setTrail((t) => {
-      const ids = [...t.ids.slice(0, t.at + 1), id];
-      return { ids, at: ids.length - 1 };
-    });
-    if (id !== "offline") g.openEvidence(id);
+  /** Switch to a new tab state and put its page's address in the bar. */
+  function apply(next: Tabs) {
+    setTabs(next);
+    setUrl(currentVisit(activeTab(next)).url);
+  }
+  /** Show a page (or the offline page) in the active tab, or in a new one. */
+  function show(id: string, address: string, inNewTab = false) {
+    const v: Visit = { id, url: address };
+    if (inNewTab && !canOpenTab(tabs)) {
+      g.toast(`Driftwood keeps up to ${MAX_TABS} tabs open.`);
+      return;
+    }
+    apply(inNewTab ? openTab(tabs, v) : visit(tabs, v));
+    if (id !== OFFLINE) g.openEvidence(id);
   }
   /** The address bar loads exact cached addresses only. */
   function navigate(value: string) {
     const page = pageAt(pages, value);
-    show(page?.id || "offline", value);
+    show(page?.id || OFFLINE, value);
   }
-  function step(by: number) {
-    const at = trail.at + by;
-    if (at < 0 || at >= trail.ids.length) return;
-    const id = trail.ids[at],
-      page = pages.find((p) => p.id === id);
-    setTrail({ ...trail, at });
-    setSelected(id);
-    if (page) setUrl(pageUrl(page));
+  function newTab() {
+    const home = pageAt(pages, HOME);
+    show(home?.id || OFFLINE, HOME, true);
   }
+  /** Ctrl/Cmd-click or middle-click opens a link in a new tab. */
+  const wantsNewTab = (e: React.MouseEvent) =>
+    e.ctrlKey || e.metaKey || e.button === 1;
+  const tabLabel = (t: Tab) => {
+    const v = currentVisit(t);
+    return pages.find((p) => p.id === v.id)?.title ?? "Lost at sea";
+  };
   return (
     <div className="app-list-layout">
+      <nav
+        className="browser-tabs"
+        aria-label="Open pages"
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          if (!(e.target as HTMLElement).classList.contains("browser-tab"))
+            return;
+          e.preventDefault();
+          const key = neighbourTab(tabs, e.key === "ArrowLeft" ? -1 : 1),
+            nav = e.currentTarget;
+          apply(switchTab(tabs, key));
+          requestAnimationFrame(() =>
+            nav.querySelector<HTMLElement>(`[data-tab="${key}"]`)?.focus(),
+          );
+        }}
+      >
+        {tabs.tabs.map((t) => {
+          const label = tabLabel(t),
+            on = t.key === tabs.active;
+          return (
+            <div className={`browser-tab-wrap${on ? " on" : ""}`} key={t.key}>
+              <button
+                type="button"
+                className="browser-tab"
+                data-tab={t.key}
+                aria-current={on ? "page" : undefined}
+                title={label}
+                onClick={() => apply(switchTab(tabs, t.key))}
+                onAuxClick={(e) => {
+                  if (e.button === 1) apply(closeTab(tabs, t.key));
+                }}
+              >
+                {label}
+              </button>
+              {tabs.tabs.length > 1 && (
+                <button
+                  type="button"
+                  className="tab-close"
+                  aria-label={`Close tab: ${label}`}
+                  title="Close tab"
+                  onClick={() => apply(closeTab(tabs, t.key))}
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          className="tab-new"
+          aria-label="New tab"
+          title={canOpenTab(tabs) ? "New tab" : `Up to ${MAX_TABS} tabs`}
+          disabled={!canOpenTab(tabs)}
+          onClick={newTab}
+        >
+          +
+        </button>
+      </nav>
       <form
         className="app-toolbar"
         onSubmit={(e) => {
@@ -77,8 +168,8 @@ export default function Driftwood({
           type="button"
           title="Back"
           aria-label="Back"
-          disabled={trail.at === 0}
-          onClick={() => step(-1)}
+          disabled={tab.at === 0}
+          onClick={() => apply(stepTab(tabs, -1))}
         >
           ←
         </button>
@@ -86,8 +177,8 @@ export default function Driftwood({
           type="button"
           title="Forward"
           aria-label="Forward"
-          disabled={trail.at >= trail.ids.length - 1}
-          onClick={() => step(1)}
+          disabled={tab.at >= tab.trail.length - 1}
+          onClick={() => apply(stepTab(tabs, 1))}
         >
           →
         </button>
@@ -122,7 +213,10 @@ export default function Driftwood({
               draggable
               onDragStart={(e) => startPinDrag(e, page)}
               onContextMenu={(e) => openContext(e, page, clickTarget(e))}
-              onClick={() => show(page.id, pageUrl(page))}
+              onClick={(e) => show(page.id, pageUrl(page), wantsNewTab(e))}
+              onAuxClick={(e) => {
+                if (e.button === 1) show(page.id, pageUrl(page), true);
+              }}
             >
               {page.title}
               <small>{page.date.slice(0, 10)}</small>
@@ -138,7 +232,13 @@ export default function Driftwood({
                 .map((v) => (
                   <button
                     key={v.id}
-                    onClick={() => show(v.contentId ?? "offline", v.url)}
+                    onClick={(e) =>
+                      show(v.contentId ?? OFFLINE, v.url, wantsNewTab(e))
+                    }
+                    onAuxClick={(e) => {
+                      if (e.button === 1)
+                        show(v.contentId ?? OFFLINE, v.url, true);
+                    }}
                   >
                     {v.date.slice(0, 16).replace("T", " ")} · {v.url}
                   </button>
@@ -190,9 +290,7 @@ export default function Driftwood({
               </div>
               <h1>Driftwood is lost at sea.</h1>
               <p>This page isn’t in Wren’s offline cache.</p>
-              <button onClick={() => navigate("lowtidepod.com")}>
-                Sail home
-              </button>
+              <button onClick={() => navigate(HOME)}>Sail home</button>
             </div>
           )}
         </div>

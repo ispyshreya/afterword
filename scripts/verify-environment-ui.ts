@@ -262,6 +262,37 @@ export async function verifyGameEnvironment() {
     assert.ok((await page.locator(".corkboard-app .reader").count()) > 0);
     console.log("PASS corkboard drag-to-pan with cards still opening");
 
+    await open("Driftwood");
+    const address = page.getByRole("textbox", {
+      name: "Cached website address",
+    });
+    const homeAddress = await address.inputValue();
+    await page.getByRole("button", { name: "New tab", exact: true }).click();
+    assert.equal(await page.locator(".browser-tab").count(), 2);
+    await address.fill("not-a-cached-page.test");
+    await address.press("Enter");
+    await page.getByText("Driftwood is lost at sea.").waitFor();
+    await page.locator(".browser-tab").first().click();
+    assert.equal(await address.inputValue(), homeAddress);
+    assert.equal(await page.getByText("Driftwood is lost at sea.").count(), 0);
+    await page.locator(".browser-tab").nth(1).click();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    assert.equal(await address.inputValue(), homeAddress);
+    await page.locator(".tab-close").nth(1).click();
+    assert.equal(await page.locator(".browser-tab").count(), 1);
+    for (let i = 0; i < 8; i++) {
+      const add = page.getByRole("button", { name: "New tab", exact: true });
+      if (await add.isDisabled()) break;
+      await add.click();
+    }
+    assert.ok(
+      await page
+        .getByRole("button", { name: "New tab", exact: true })
+        .isDisabled(),
+    );
+    console.log(
+      "PASS Driftwood tabs open, switch, keep their own history and close",
+    );
 
     await open("Pulse");
     const day = page.getByLabel("Health day", { exact: true });

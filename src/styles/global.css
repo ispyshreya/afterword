@@ -4617,3 +4617,79 @@ button.bin-group-header.selected {
   outline: 2px dashed var(--hotpink);
   outline-offset: 2px;
 }
+
+/* --- AW-053: Driftwood page tabs --- */
+.browser-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 6px 8px 0;
+  background: #dfe6df;
+  border-bottom: 1px solid #6b4e7a30;
+  overflow: hidden;
+}
+.browser-tab-wrap {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 0 1 170px;
+  background: #eef2ee;
+  border: 1px solid #6b4e7a40;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+}
+.browser-tab-wrap.on {
+  background: #fffaf3;
+  border-color: #6b4e7a80;
+  margin-bottom: -1px;
+  padding-bottom: 1px;
+}
+.browser-tab {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 6px 0 0 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  padding: 6px 8px;
+  font-family: "M PLUS Rounded 1c";
+  font-size: calc(10px * var(--reading-scale, 1));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.browser-tab-wrap.on .browser-tab {
+  font-weight: 700;
+}
+.browser-tab:hover,
+.tab-close:hover {
+  translate: none;
+}
+.tab-close {
+  flex-shrink: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--ink);
+  padding: 2px 7px;
+  margin-right: 3px;
+  font-size: calc(12px * var(--reading-scale, 1));
+  line-height: 1;
+}
+.tab-close:hover {
+  background: var(--blush);
+}
+.tab-new {
+  flex-shrink: 0;
+  align-self: center;
+  padding: 2px 9px;
+  margin: 0 0 4px 3px;
+  font-size: calc(13px * var(--reading-scale, 1));
+  line-height: 1.2;
+}
+.browser-tab:focus-visible,
+.tab-close:focus-visible {
+  outline-offset: -3px;
+}
