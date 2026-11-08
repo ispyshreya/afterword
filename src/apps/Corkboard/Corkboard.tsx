@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { PointerEvent as ReactPointerEvent, useRef, useState } from "react";
 import { useGame } from "../../engine/state/store";
 import { evidenceById } from "../../content/evidence";
 import { EvidenceReader } from "../AppRouter";
@@ -28,8 +28,20 @@ export default function Corkboard() {
     <div className="corkboard-app">
       <div className="app-toolbar">
         <h3>Wren’s research</h3>
-        <button onClick={() => setZoom(Math.max(0.7, zoom - 0.1))}>−</button>
-        <button onClick={() => setZoom(Math.min(1.5, zoom + 0.1))}>+</button>
+        <button
+          aria-label="Zoom out"
+          disabled={zoom <= MIN_ZOOM + 0.001}
+          onClick={() => setZoom(stepZoom(zoom, -1))}
+        >
+          −
+        </button>
+        <button
+          aria-label="Zoom in"
+          disabled={zoom >= MAX_ZOOM - 0.001}
+          onClick={() => setZoom(stepZoom(zoom, 1))}
+        >
+          +
+        </button>
         <span className="local-label">
           {Math.round(zoom * 100)}% · READ-ONLY
         </span>
@@ -40,14 +52,93 @@ export default function Corkboard() {
           <EvidenceReader item={corkItem(selected)} />
         </>
       ) : (
-        <div className="cork-viewport">
+        <PanViewport>
           <CorkSurface
             knowledge={g}
             zoom={zoom}
             onCard={(card) => setSelected(card.id)}
           />
-        </div>
+        </PanViewport>
       )}
+    </div>
+  );
+}
+export const MIN_ZOOM = 0.7,
+  MAX_ZOOM = 1.5;
+/** One zoom step in or out, kept to tenths inside the allowed range. */
+export function stepZoom(zoom: number, by: 1 | -1) {
+  const next = Math.round((zoom + by * 0.1) * 10) / 10;
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next));
+}
+/** Pixels the pointer must travel before a press on the board becomes a pan. */
+export const PAN_THRESHOLD = 3;
+type PanStart = { x: number; y: number; left: number; top: number };
+/** Where the viewport should scroll to while the board is dragged. */
+export function panScroll(start: PanStart, x: number, y: number) {
+  return {
+    left: Math.max(0, start.left - (x - start.x)),
+    top: Math.max(0, start.top - (y - start.y)),
+  };
+}
+/** Only empty board space starts a pan; cards keep their own drag and click. */
+export function startsPan(target: Element | null) {
+  return !target?.closest(".cork-card, button, a, input, textarea");
+}
+/**
+ * The scrolling cork viewport. Dragging empty board space pans it, the
+ * scrollbars still work, and arrow keys scroll it once it has focus.
+ */
+function PanViewport({ children }: { children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null),
+    pan = useRef<(PanStart & { id: number; moved: boolean }) | null>(null),
+    [panning, setPanning] = useState(false);
+  const end = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!pan.current || pan.current.id !== e.pointerId) return;
+    if (box.current?.hasPointerCapture(e.pointerId))
+      box.current.releasePointerCapture(e.pointerId);
+    pan.current = null;
+    setPanning(false);
+  };
+  return (
+    <div
+      ref={box}
+      className={`cork-viewport${panning ? " panning" : ""}`}
+      tabIndex={0}
+      role="region"
+      aria-label="Research board. Drag empty space or use the arrow keys to move around."
+      onPointerDown={(e) => {
+        if (e.button !== 0 || !box.current) return;
+        if (!startsPan(e.target as Element)) return;
+        pan.current = {
+          id: e.pointerId,
+          x: e.clientX,
+          y: e.clientY,
+          left: box.current.scrollLeft,
+          top: box.current.scrollTop,
+          moved: false,
+        };
+      }}
+      onPointerMove={(e) => {
+        const p = pan.current;
+        if (!p || p.id !== e.pointerId || !box.current) return;
+        if (
+          !p.moved &&
+          Math.hypot(e.clientX - p.x, e.clientY - p.y) < PAN_THRESHOLD
+        )
+          return;
+        if (!p.moved) {
+          p.moved = true;
+          box.current.setPointerCapture(e.pointerId);
+          setPanning(true);
+        }
+        const to = panScroll(p, e.clientX, e.clientY);
+        box.current.scrollLeft = to.left;
+        box.current.scrollTop = to.top;
+      }}
+      onPointerUp={end}
+      onPointerCancel={end}
+    >
+      {children}
     </div>
   );
 }
@@ -108,7 +199,9 @@ export function CorkSurface({
           }}
           draggable
           onDragStart={(e) => startPinDrag(e, corkItem(card.id))}
-          onContextMenu={(e) => openContext(e, corkItem(card.id), clickTarget(e))}
+          onContextMenu={(e) =>
+            openContext(e, corkItem(card.id), clickTarget(e))
+          }
           onClick={() => onCard?.(card)}
         >
           <i className="pin-head" />

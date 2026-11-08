@@ -215,6 +215,53 @@ export async function verifyGameEnvironment() {
     assert.ok((await page.locator(".calendar-grid button").count()) > 0);
     console.log("PASS calendar week view navigation and event selection");
 
+    await open("Corkboard");
+    const viewport = page.locator(".cork-viewport");
+    for (let i = 0; i < 5; i++) {
+      const fits = await viewport.evaluate(
+        (el) =>
+          el.scrollWidth <= el.clientWidth &&
+          el.scrollHeight <= el.clientHeight,
+      );
+      if (!fits) break;
+      await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+    }
+    // A point on empty board space (not a card) to grab.
+    const grab = await viewport.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const bottom = Math.min(r.bottom, window.innerHeight) - 20,
+        right = Math.min(r.right, window.innerWidth) - 20;
+      for (let y = r.top + 160; y < bottom; y += 12)
+        for (let x = r.left + 160; x < right; x += 12) {
+          const hit = document.elementFromPoint(x, y);
+          if (hit && el.contains(hit) && !hit.closest(".cork-card, button"))
+            return { x, y };
+        }
+      return null;
+    });
+    assert.ok(grab, "corkboard has empty space to grab");
+    const before = await viewport.evaluate((el) => [
+      el.scrollLeft,
+      el.scrollTop,
+    ]);
+    await page.mouse.move(grab.x, grab.y);
+    await page.mouse.down();
+    await page.mouse.move(grab.x - 60, grab.y - 40, { steps: 6 });
+    await page.mouse.move(grab.x - 140, grab.y - 90, { steps: 6 });
+    await page.mouse.up();
+    const after = await viewport.evaluate((el) => [
+      el.scrollLeft,
+      el.scrollTop,
+    ]);
+    assert.ok(
+      after[0] > before[0] || after[1] > before[1],
+      `board panned (${before} -> ${after})`,
+    );
+    assert.equal(await page.locator(".corkboard-app .reader").count(), 0);
+    await page.locator(".cork-card").first().click();
+    assert.ok((await page.locator(".corkboard-app .reader").count()) > 0);
+    console.log("PASS corkboard drag-to-pan with cards still opening");
+
 
     await open("Pulse");
     const day = page.getByLabel("Health day", { exact: true });
