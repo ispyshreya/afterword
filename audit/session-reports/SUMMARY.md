@@ -32,3 +32,9 @@ Reason:
   with the opt-in on purpose and commit the result as its own change.
 
 Nothing was restored or committed for these files; the choice is the owner's.
+
+## Session 12 independent re-audit
+
+Commit reviewed: `0459d95`. **PLAYABLE WITH ISSUES**, overall implementation 7/10, A-L verified coverage 89.32%. Unit suite 452/452; build, five routes and probe pass. Offline sampler failed its active-sample threshold (473/480), with zero outbound endpoints observed. Original AW defects: 47 fixed, 3 partial; six additional findings. No game code or protected screenshot changed.
+
+Reports: `audit/v2/`; exact targeted reruns: `audit/v2/AFTERWORD_IMPROVEMENT_ROADMAP.md`. Re-run portions of Sessions 3/4, 5, 6, 9, 10 and 11, then Session 12. See `session-12.md` for the validation limits. Keep raw audit captures private.
