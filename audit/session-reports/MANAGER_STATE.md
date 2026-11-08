@@ -1,5 +1,26 @@
 # Manager state
 
+## Round 13 (fix round from the Session 12 re-audit, audit/v2/)
+
+- Scope: every remaining item in audit/v2/AFTERWORD_IMPROVEMENT_ROADMAP.md: AW-054, AW-014, AW-029, AW-053, AW-052, AW-055, AW-025, AW-056, AW-051, plus a full-length offline network check (480/480 samples).
+- Helper plan (sequential, one helper at a time):
+  - 13a: AW-054 (tool-unlock autosave; first because it touches saves)
+  - 13b: AW-014, AW-029 (restored-file contents, canonical filesystem path)
+  - 13c: AW-053 (app navigation controls)
+  - 13d: AW-052, AW-055 (media playback, recording speaker dispatch)
+  - 13e: AW-025, AW-056 (deletion across open app views, Reduce Motion)
+  - 13f: AW-051 + 4.6 reader/menu accessibility + offline sampler root cause and full-length 480-sample run
+- Baseline: six protected screenshots restored to committed versions; Session 12 audit committed as 5914e6a; git status clean. Unit tests at baseline: 452.
+- Per-helper manager verification: npm test, npm run build, test:shell, test:windows, test:environment, test:a11y, test:probe, routes E0/A/B/C/D, drag fps >= 55, git status clean afterwards, diff scan (placeholders/TODO/emoji/story terms). Max 2 continuations per helper. Push after pass; all GitHub Actions workflows green.
+- Current helper: 13a
+- Current step: setup done, starting 13a
+- Continuations used (current helper): 0 of 2
+
+### Round 13 log
+- Setup: protected screenshots restored (git checkout); audit/v2, session-12.md and SUMMARY.md Session 12 note committed (5914e6a); git status clean.
+
+## Earlier rounds (Sessions 8-11)
+
 - Scope: run Sessions 8, 9, 10, 11 from audit/FIX_PLAN.md in order. Session 12 is skipped (run separately in Codex).
 - Current session: 11
 - Current step: RUN COMPLETE. Sessions 8-11 passed. Session 12 (independent re-audit) is to be run separately in Codex.
