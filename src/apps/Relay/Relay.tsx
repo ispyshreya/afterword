@@ -4,8 +4,13 @@ import { appItems, viewOf } from "../../content/visibility";
 import { ContentItem } from "../../content/types";
 import { openContext, startPinDrag } from "../../engine/os/ContextMenu";
 import { useSearchReport } from "../../engine/os/useSearchReport";
+import { VoiceMessageBody } from "./VoiceMessage";
+import { isVoiceMessage } from "../../content/media";
 
-/** One text message. Every message renders the same way, whatever it holds. */
+/**
+ * One message. Every message renders the same way, whatever it holds; a
+ * voice message adds its player above the transcript.
+ */
 export function RelayMessage({
   item,
   showDevice,
@@ -26,7 +31,12 @@ export function RelayMessage({
       onContextMenu={(e) => openContext(e, item)}
     >
       <small>{item.date.replace("T", " · ")}</small>
-      <p>{item.body}</p>
+      {/* Voice messages (texts, memos, voicemail) play as audio bubbles. */}
+      {isVoiceMessage(item) ? (
+        <VoiceMessageBody item={item} />
+      ) : (
+        <p>{item.body}</p>
+      )}
       {showDevice && (
         <small>Sent via {item.meta?.["Sent via"] || "Phone"}</small>
       )}

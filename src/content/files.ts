@@ -160,6 +160,7 @@ export const homeFiles: ContentItem[] = [
     "Videos",
     "2023-04-09",
     "Video · 0:42\nProfessor on the window sill, tail going like a metronome, watching two crows argue on the wire. Wren, off camera: “he thinks he’s on a nature documentary.” He chirps at the crows. The crows are unimpressed.",
+    { kind: "video", duration: 42, scene: "cat" },
   ),
   file(
     "jules_lesson",
@@ -167,5 +168,6 @@ export const homeFiles: ContentItem[] = [
     "Videos",
     "2025-10-25",
     "Screen recording · 18:03\nWren walking Jules through a dialogue edit: cutting breaths, keeping the ones that mean something, never cutting a laugh in half. At 11:40 the kettle screams and both of them pretend it was a sound effect.",
+    { kind: "video", duration: 1083, scene: "mic" },
   ),
 ];

@@ -201,7 +201,12 @@ export function paintScene(
     ctx.fillRect(20, 66, 120, 54);
     ctx.fillStyle = "#cdb8f055";
     for (let i = 0; i < 12; i++)
-      ctx.fillRect(24 + ((i * 37 + n) % 108), 70 + ((i * 13) % 40), 8 + (i % 4) * 4, 1);
+      ctx.fillRect(
+        24 + ((i * 37 + n) % 108),
+        70 + ((i * 13) % 40),
+        8 + (i % 4) * 4,
+        1,
+      );
     ctx.fillStyle = "#fff6ec";
     ctx.beginPath();
     ctx.arc(108 - v * 6, 24, 7, 0, Math.PI * 2);
@@ -246,6 +251,70 @@ export function paintScene(
     ctx.fillStyle = "#3b2e4a";
     ctx.font = "6px monospace";
     ctx.fillText("PORT ELLERY", 92, 112);
+  } else if (scene === "stage") {
+    // A small stage seen from the back of the room: banner, spotlight, two
+    // people at the front, a row of heads in the dark.
+    ctx.fillStyle = "#2a1b33";
+    ctx.fillRect(0, 0, 160, 120);
+    ctx.fillStyle = "#3b2e4a";
+    ctx.fillRect(0, 8, 160, 80);
+    ctx.fillStyle = ["#bde8d4", "#cdb8f0", "#f7c6d0"][n % 3];
+    ctx.fillRect(30, 14, 100, 14);
+    ctx.fillStyle = "#3b2e4a";
+    for (let i = 0; i < 5; i++) ctx.fillRect(40 + i * 17, 19, 11, 3);
+    ctx.fillStyle = "#fff6ec22";
+    ctx.beginPath();
+    ctx.moveTo(70, 8);
+    ctx.lineTo(90, 8);
+    ctx.lineTo(118, 88);
+    ctx.lineTo(42, 88);
+    ctx.fill();
+    ctx.fillStyle = "#6b4e7a";
+    ctx.fillRect(0, 84, 160, 10);
+    ctx.fillStyle = "#8d6951";
+    ctx.fillRect(0, 84, 160, 2);
+    for (const [x, tone] of [
+      [64, "#4d425d"],
+      [90, "#262332"],
+    ] as const) {
+      ctx.fillStyle = tone;
+      ctx.fillRect(x, 58, 12, 26);
+      ctx.fillStyle = "#e8c1b5";
+      ctx.fillRect(x + 2, 48, 8, 9);
+    }
+    ctx.fillStyle = "#1b1925";
+    for (let i = 0; i < 9; i++) {
+      ctx.beginPath();
+      ctx.arc(9 + i * 18, 112 + (i % 2) * 3, 8, Math.PI, 0);
+      ctx.fill();
+    }
+  } else if (scene === "handover") {
+    // Close on two hands over a small gift: a steel watch, mint dial.
+    ctx.fillStyle = "#3b2e4a";
+    ctx.fillRect(0, 0, 160, 120);
+    ctx.fillStyle = "#4d425d";
+    ctx.fillRect(0, 52, 52, 26);
+    ctx.fillStyle = "#262332";
+    ctx.fillRect(108, 56, 52, 26);
+    ctx.fillStyle = "#e8c1b5";
+    ctx.fillRect(50, 54, 26, 20);
+    ctx.fillStyle = "#d9a98f";
+    ctx.fillRect(86, 58, 24, 20);
+    ctx.fillStyle = "#c8ccd1";
+    ctx.fillRect(62, 64, 36, 6);
+    ctx.fillStyle = "#c8ccd1";
+    ctx.fillRect(72, 56, 16, 16);
+    ctx.fillStyle = "#bde8d4";
+    ctx.fillRect(74, 58, 12, 12);
+    ctx.fillStyle = "#3b2e4a";
+    ctx.fillRect(79, 60, 1, 5);
+    ctx.fillRect(80, 64, 4, 1);
+    ctx.fillStyle = "#fff6ec";
+    ctx.fillRect(75, 59, 2, 2);
+    ctx.fillStyle = "#bde8d433";
+    ctx.beginPath();
+    ctx.arc(80, 64, 14, 0, Math.PI * 2);
+    ctx.fill();
   } else if (scene === "doodle") {
     ctx.fillStyle = "#fff6ec";
     ctx.fillRect(20, 9, 120, 104);

@@ -467,3 +467,37 @@ research pages web_lowtide/town/2009/voss/team/hearth/meddrop/forum/union.
   the process start times and updater network row.
 - Log filter is not reported to the search trigger bus (no story rule can
   fire from typing in it).
+
+## Session 13d (AW-052, AW-055)
+- Keynote clip (E_KEYNOTE_WATCH, Driftwood, Ch 6) now plays in Reel from a
+  player card on the cached page. Frames per caption line: stage (title
+  card), Kessler portrait (KESSLER line), "handover" close-up (stage
+  direction line), Marcus portrait (MARCUS line). The handover painter uses
+  the same steel #c8ccd1 band/border and mint #bde8d4 dial as the doorbell
+  frame's .watch-dial, so D6.2's comparison works on the pictures, not only
+  the text. Title card line is silent; KESSLER/MARCUS lines use their own
+  recipes (Marcus "in recordings" square voice).
+- Clue neutrality: three ordinary cached pages also carry clips with the
+  identical card (moonrabbitpdx.com/events, almostdinner.blog/lemon-chickpeas,
+  roomtone.audio/guide), all chapter 0, transcripts are new but ordinary
+  (HOST/NARRATOR, guest voice). The karaoke clip reuses the "stage" scene so
+  the keynote's first frame is not unique. Test asserts one shared card shape.
+- E_TESS_VOICEMAIL is now a playable voice message in Relay (48 s, rain bed,
+  Tess voice from the thread sender; leading "[Rain. Car engine idling.
+  Breathing.]" and "[long pause]"/"[click]" are silent). The evidence object
+  itself is unchanged (protected digest): its audio length lives in
+  media.ts voiceMessageSeconds. The 33 ordinary "[Voice memo · m:ss]" Relay
+  messages became the same kind of voice bubble, so the voicemail is one of
+  many audio bubbles (identical markup, markup test compares voice-to-voice).
+- hi.mp4 plays through the same profile path (Wren default voice, 160 s,
+  still reports playback "hi" for the wipe trigger; drive gate via
+  playableVideo/myFilesItems requires mount). Captions now proportional
+  across sentences instead of 8 s per sentence (old timing never reached
+  the last sentences in 160 s).
+- AW-055: testimony WREN lines now Wren's voice (CALLIE lines keep the
+  shared Tess/Callie recipe, as specified); union_tape defaults to the
+  Reyes tape recipe; episode 8's inline "[Tape noise.] REYES:" switches to
+  Reyes mid-line; episode 6 TESS lines use Tess; FOUNDER (onboarding) maps
+  to Kessler. Interviewees/hosts/narrators without a recipe share a new
+  neutral "Guest" triangle voice pitched by name hash (never a character's
+  recipe, so no voice match implies an identity).

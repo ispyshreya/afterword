@@ -355,7 +355,7 @@ function Route({
   if (app === "Snapshots") return <Snapshots />;
   if (app === "Waveline") return <Waveline fileId={id} />;
   if (app === "Postbox") return <Postbox />;
-  if (app === "Driftwood") return <Driftwood />;
+  if (app === "Driftwood") return <Driftwood open={open} />;
   if (app === "Hearth Home") return <HearthHome />;
   if (app === "Pulse") return <Pulse />;
   if (app === "Calendar") return <Calendar />;

@@ -65,3 +65,17 @@ export function stageDirections(line: string): [number, number][] {
   if (open >= 0) out.push([open, line.length]);
   return out;
 }
+
+/**
+ * Caption units for a video: one per transcript line, with long paragraphs
+ * broken at sentence ends so a caption fits the screen.
+ */
+export function videoCaptions(body: string, longest = 160) {
+  return transcriptLines(body).flatMap((line) =>
+    line.length <= longest
+      ? [line]
+      : (line.match(/[^.!?]+(?:[.!?]+["”’)\]]*|$)\s*/g) ?? [line])
+          .map((s) => s.trim())
+          .filter(Boolean),
+  );
+}

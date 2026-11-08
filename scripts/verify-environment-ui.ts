@@ -294,6 +294,91 @@ export async function verifyGameEnvironment() {
       "PASS Driftwood tabs open, switch, keep their own history and close",
     );
 
+    // A cached page's clip plays in Reel from the page's own player card.
+    await open("Driftwood");
+    await address.fill("moonrabbitpdx.com/events");
+    await address.press("Enter");
+    await page.locator(".cached-video").waitFor();
+    await readyCanvas(".cached-video canvas");
+    await page
+      .locator('.os-window[data-window-id="Driftwood"]')
+      .screenshot({ path: join(privateDir, "driftwood-page-clip.png") });
+    await page.locator(".cached-video-poster").click();
+    const clip = page.locator('.os-window[data-app="Reel"] .reel');
+    await clip.waitFor();
+    const clipId = await clip.getAttribute("data-video");
+    assert.ok(clipId && clipId !== "onboarding", `clip ${clipId} plays`);
+    await readyCanvas('.os-window[data-app="Reel"] .reel-screen canvas');
+    await clip.getByRole("button", { name: "▷ Play", exact: true }).click();
+    await page.waitForFunction(
+      () =>
+        !/^0:00 /.test(
+          document.querySelector('.os-window[data-app="Reel"] .transport span')
+            ?.textContent ?? "",
+        ),
+      undefined,
+      { timeout: 5000 },
+    );
+    assert.ok(
+      (await clip.locator(".video-caption").innerText()).trim().length > 0,
+    );
+    await page
+      .locator('.os-window[data-app="Reel"]')
+      .screenshot({ path: join(privateDir, "reel-page-clip.png") });
+    console.log(
+      "PASS a cached page's clip plays in Reel with frames and captions",
+    );
+
+    // An ordinary video file opens in Reel from the file explorer.
+    await open("My Files");
+    await page
+      .getByRole("textbox", { name: "Folder address", exact: true })
+      .fill("C:\\Users\\wren\\Videos");
+    await page
+      .getByRole("textbox", { name: "Folder address", exact: true })
+      .press("Enter");
+    await page.locator(".file-grid .file-icon").first().dblclick();
+    const fileVideo = page.locator('.os-window[data-app="Reel"] .reel');
+    await fileVideo.waitFor();
+    assert.ok(
+      ((await fileVideo.getAttribute("data-video")) ?? "onboarding") !==
+        "onboarding",
+    );
+    console.log("PASS ordinary video files open and play in Reel");
+
+    // Voice messages play in Relay with position, length and transcript.
+    await open("Relay");
+    await page
+      .locator(".app-sidebar")
+      .getByRole("button", { name: "Dr. Lena Okafor", exact: true })
+      .click();
+    const bubble = page
+      .locator(".relay-message")
+      .filter({ has: page.locator(".voice-player") })
+      .first();
+    await bubble.scrollIntoViewIfNeeded();
+    const length = await bubble.locator(".voice-time").innerText();
+    await bubble
+      .getByRole("button", { name: "Play voice message", exact: true })
+      .click();
+    await bubble
+      .getByRole("button", { name: "Pause voice message", exact: true })
+      .waitFor();
+    await page.waitForTimeout(1300);
+    const position = Number(
+      await bubble.locator(".voice-progress").inputValue(),
+    );
+    assert.ok(position > 0, `voice message advanced (${position}s)`);
+    assert.ok((await bubble.locator(".voice-heard").count()) > 0);
+    await bubble
+      .getByRole("button", { name: "Pause voice message", exact: true })
+      .click();
+    assert.match(length, /^0:00 \/ \d+:\d\d$/);
+    await bubble.screenshot({
+      path: join(privateDir, "relay-voice-message.png"),
+    });
+    console.log("PASS Relay voice messages play with position and transcript");
+
     await open("Pulse");
     const day = page.getByLabel("Health day", { exact: true });
     await day.fill("2026-01-10");

@@ -9,11 +9,9 @@ import { evidence, evidenceById } from "../src/content/evidence";
 import { deductions } from "../src/content/deductions";
 import { chatLineEvidence } from "../src/content/pins";
 import { ContentItem } from "../src/content/types";
+import { isVoiceMessage } from "../src/content/media";
 import { initialData, useGame } from "../src/engine/state/store";
-import AppRouter, {
-  EvidenceReader,
-  preloadApps,
-} from "../src/apps/AppRouter";
+import AppRouter, { EvidenceReader, preloadApps } from "../src/apps/AppRouter";
 
 // Apps are code-split; load them so every surface renders synchronously.
 beforeAll(() => preloadApps());
@@ -32,11 +30,11 @@ const plain = (item: ContentItem): ContentItem => {
   delete copy.evidenceId;
   return copy;
 };
-/** Markup with text and per-item ids removed: what the eye sees as layout. */
+/** Markup with text, per-item ids and lengths removed: what the eye sees as layout. */
 const shape = (html: string) =>
   html
     .replace(/>[^<]+</g, "><")
-    .replace(/ (data-item|data-chat|aria-label|title)="[^"]*"/g, "");
+    .replace(/ (data-item|data-chat|aria-label|title|max)="[^"]*"/g, "");
 
 /** A late-game state with every tool and reveal flag, so every surface renders. */
 function lateGame() {
@@ -83,12 +81,17 @@ describe("identical markup for evidence and ordinary items", () => {
 
   test("text messages ignore the evidence flag and share one layout", () => {
     const messages = content.filter((c) => c.app === "Relay");
-    const ordinaryShape = (fromWren: boolean) =>
+    // Compare like with like: a voice message with an ordinary voice
+    // message, a text with an ordinary text.
+    const ordinaryShape = (fromWren: boolean, voice: boolean) =>
       shape(
         render(
           createElement(RelayMessage, {
             item: messages.find(
-              (m) => !m.evidenceId && m.body.startsWith("WREN:") === fromWren,
+              (m) =>
+                !m.evidenceId &&
+                isVoiceMessage(m) === voice &&
+                m.body.startsWith("WREN:") === fromWren,
             )!,
             showDevice: true,
           }),
@@ -100,7 +103,9 @@ describe("identical markup for evidence and ordinary items", () => {
           createElement(RelayMessage, { item: plain(item), showDevice: true }),
         );
       expect(a).toBe(b);
-      expect(shape(a)).toBe(ordinaryShape(item.body.startsWith("WREN:")));
+      expect(shape(a)).toBe(
+        ordinaryShape(item.body.startsWith("WREN:"), isVoiceMessage(item)),
+      );
     }
   });
 

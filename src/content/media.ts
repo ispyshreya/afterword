@@ -298,34 +298,128 @@ export function voiceAt(spans: readonly VoiceSpan[], index: number) {
 export const HI_VIDEO_ID = "hi";
 export const HI_VIDEO_SECONDS = 160;
 
+/** One picture on the video screen, drawn by engine/procedural/Scene. */
+export type VideoFrame = { scene: string; seed: string; variant?: string };
+
 export type VideoProfile = {
   id: string;
   duration: number;
-  seed: string;
+  /** Voice for caption lines without a speaker label; "" for none. */
   voice: string;
+  bed: "room" | "festival" | "rain" | null;
   mark: string;
   heading: string;
+  /** The transcript the captions are cut from. */
+  body: string;
+  /** One frame per caption; the last frame holds to the end. */
+  frames: VideoFrame[];
   /** The viewer can jump to the end. */
   skippable: boolean;
 };
 
-export const onboardingVideo = {
+export const onboardingVideo: VideoProfile = {
   id: "onboarding",
   duration: 65,
-  seed: "Kessler",
   voice: "Kessler",
+  bed: "room",
+  frames: [{ scene: "portrait", seed: "Kessler" }],
   mark: "AFTERWORD · EXECUTOR ONBOARDING",
   heading: "Everyone deserves a gentle goodbye.",
   skippable: false,
   body: "FOUNDER: Everyone deserves a gentle goodbye. Even their data.\n\nFOUNDER: At Afterword we believe the things a person leaves behind deserve the same care as the person. Our executors don’t just remove data. They preserve what matters.\n\nFOUNDER: Take your time with each device. Be gentle with what you find. And whenever you aren’t sure, ask your supervisor. That’s what we’re here for.",
 };
 
-export const recoveredVideo = {
-  id: HI_VIDEO_ID,
-  duration: HI_VIDEO_SECONDS,
-  seed: "Wren",
-  voice: "Wren",
-  mark: "FEB 3, 2026 · WREN’S COUCH",
-  heading: "hi.mp4",
-  skippable: true,
+type VideoSpec = Partial<Omit<VideoProfile, "id" | "heading">>;
+
+/**
+ * Items that play as videos beyond their file type: the recovered drive's
+ * video and the clips embedded in cached web pages. Other video files play
+ * with defaults (their own scene and a silent description).
+ */
+const videoSpecs: Record<string, VideoSpec> = {
+  [HI_VIDEO_ID]: {
+    duration: HI_VIDEO_SECONDS,
+    voice: "Wren",
+    mark: "FEB 3, 2026 · WREN’S COUCH",
+    frames: [{ scene: "portrait", seed: "Wren" }],
+  },
+  E_KEYNOTE_WATCH: {
+    duration: 40,
+    mark: "AFTERWORD · FIVE YEARS",
+    frames: [
+      { scene: "stage", seed: "afterword" },
+      { scene: "portrait", seed: "Kessler" },
+      { scene: "handover", seed: "afterword" },
+      { scene: "portrait", seed: "Marcus" },
+    ],
+  },
+  web_karaoke: {
+    duration: 30,
+    mark: "MOON RABBIT · THURSDAYS",
+    frames: [
+      { scene: "stage", seed: "moonrabbit" },
+      { scene: "mic", seed: "moonrabbit" },
+    ],
+    body: "HOST: Welcome to Karaoke Thursdays at Moon Rabbit!\n[Cheering. Someone taps the mic twice.]\nHOST: The sign-up sheet is by the bar from eight. First-timers, we love you already.\nHOST: And yes. The fries are still the fries.",
+  },
+  web_recipe: {
+    duration: 48,
+    mark: "ALMOST DINNER · CHICKPEAS",
+    frames: [
+      { scene: "food", seed: "almostdinner" },
+      { scene: "coffee", seed: "almostdinner" },
+    ],
+    body: "HOST: Dry your chickpeas. Properly. Towel, wait, towel again.\n[A tray rattles into the oven.]\nHOST: Twenty-five minutes at four hundred. Shake the tray halfway.\nHOST: Then the yogurt. Lemon, salt, done. Eat them warm if you can.",
+  },
+  web_sound: {
+    duration: 36,
+    mark: "ROOMTONE · LESSON 1",
+    frames: [{ scene: "mic", seed: "roomtone" }],
+    body: "NARRATOR: Before you record anything, record the room.\n[Thirty seconds of a quiet room. A chair creaks.]\nNARRATOR: That creak was the chair. Every room has one.\nNARRATOR: Clean a copy. Keep the first take as it was.",
+  },
 };
+
+const MONTHS_UPPER = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(
+  " ",
+);
+/** "APR 9, 2023" from an ISO date. */
+function dateMark(iso: string) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso);
+  return m ? `${MONTHS_UPPER[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : "";
+}
+/** A file description's first line ("Video · 0:42") is not a caption. */
+const descriptionHeader = /^[^\n·]{1,30} · \d+:\d\d(?::\d\d)?$/;
+
+/**
+ * How an item plays in Reel, or null if it does not play. Video files and
+ * cached pages with an embedded clip play; nothing else does.
+ */
+export function videoProfile(item: ContentItem): VideoProfile | null {
+  const spec = videoSpecs[item.id];
+  if (!spec && item.kind !== "video") return null;
+  const lines = item.body.split("\n");
+  const body =
+    spec?.body ??
+    (descriptionHeader.test(lines[0])
+      ? lines.slice(1).join("\n").trim()
+      : item.body);
+  return {
+    id: item.id,
+    duration: spec?.duration ?? (item.duration || 60),
+    voice: spec?.voice ?? "",
+    bed: spec?.bed === undefined ? "room" : spec.bed,
+    mark:
+      spec?.mark ??
+      [dateMark(item.date), item.folder.toUpperCase()]
+        .filter(Boolean)
+        .join(" · "),
+    heading: item.title,
+    body,
+    frames: spec?.frames ?? [{ scene: item.scene || "coffee", seed: item.id }],
+    skippable: spec?.skippable ?? true,
+  };
+}
+
+/** "m:ss" for a length in seconds. */
+export const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;

@@ -5,6 +5,7 @@ import { health, healthDayItem } from "./health";
 import { processRows, networkRows, systemLog } from "./processes";
 import { isToolAvailable, ToolState } from "../engine/systems/tools";
 import { batchFileFor } from "./recycle";
+import { videoProfile } from "./media";
 
 /**
  * What each app lists for the player right now. Components render exactly
@@ -232,6 +233,24 @@ export function appItems(
     default:
       return generic(app, v, source);
   }
+}
+
+/**
+ * A video the player can play right now (a visible video file, or a visible
+ * cached page with a clip) and how it plays. Reel asks this rather than
+ * trusting the id it was opened with, so nothing plays before its time.
+ */
+export function playableVideo(
+  id: string,
+  v: PlayerView,
+  source: Source = content,
+) {
+  for (const app of ["My Files", "Driftwood"]) {
+    const item = appItems(app, v, source).find((i) => i.id === id),
+      video = item ? videoProfile(item) : null;
+    if (item && video) return { item, video };
+  }
+  return null;
 }
 
 /** Apps the player can open to look for things. */

@@ -10,7 +10,9 @@ import {
 import { browserHistory } from "../../content/browser";
 import AttachPicker from "../../engine/os/AttachPicker";
 import { keyRecordingId } from "../../content";
-import { pageAt, pageUrl } from "../../content/media";
+import { clock, pageAt, pageUrl, videoProfile } from "../../content/media";
+import Scene from "../../engine/procedural/Scene";
+import type { OpenApp } from "../../engine/os/WindowManager";
 import { useSearchReport } from "../../engine/os/useSearchReport";
 import {
   activeTab,
@@ -33,8 +35,11 @@ import {
 const HOME = "lowtidepod.com";
 export default function Driftwood({
   initialPage = "web_lowtide",
+  open,
 }: {
   initialPage?: string;
+  /** Opens other apps (a page's video plays in Reel). */
+  open?: OpenApp;
 }) {
   const g = useGame(),
     [query, setQuery] = useState(""),
@@ -63,7 +68,10 @@ export default function Driftwood({
     here = currentVisit(tab),
     selected = here.id,
     [url, setUrl] = useState(here.url);
-  const current = pages.find((i) => i.id === selected);
+  const current = pages.find((i) => i.id === selected),
+    // A clip embedded in the page. Every page with one shows the same
+    // player card, whatever the page is.
+    video = current ? videoProfile(current) : null;
   useSearchReport("Driftwood", query);
   /** Switch to a new tab state and put its page's address in the bar. */
   function apply(next: Tabs) {
@@ -252,6 +260,29 @@ export default function Driftwood({
               <div className="cached-banner">
                 SAVED COPY · Available offline · {current.date.slice(0, 10)}
               </div>
+              {video && (
+                <figure className="cached-video">
+                  <button
+                    type="button"
+                    className="cached-video-poster"
+                    aria-label={`Play video: ${current.title}`}
+                    onClick={() => open?.("Reel", current.id, current.title)}
+                  >
+                    <Scene
+                      scene={video.frames[0].scene}
+                      seed={video.frames[0].seed}
+                      variant={video.frames[0].variant}
+                      width={240}
+                    />
+                    <span className="cached-video-play" aria-hidden="true">
+                      ▷
+                    </span>
+                  </button>
+                  <figcaption>
+                    Video · {clock(video.duration)} · plays in Reel
+                  </figcaption>
+                </figure>
+              )}
               <EvidenceReader item={current} />
               {current.id === "web_tips" && (
                 <form

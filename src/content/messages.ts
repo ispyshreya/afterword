@@ -32,11 +32,26 @@ function naturalGap(text: string, sameSpeaker: boolean) {
   return sameSpeaker ? hash % 2 : 1 + (hash % 5);
 }
 
+/** Audio fields for a voice message; nothing for a text. */
+function voiceMessage(text: string): Partial<ContentItem> {
+  const seconds = voiceMessageSeconds(text);
+  return seconds === null ? {} : { kind: "audio", duration: seconds };
+}
+
 /** Parse one authored line: optional "+N" gap, speaker code, text. */
 function parseLine(line: string) {
   const m = /^(?:\+(\d+) )?([A-Z]) (.+)$/.exec(line);
   if (!m) throw new Error("Malformed Relay line: " + line);
   return { gap: m[1] ? Number(m[1]) : null, code: m[2], text: m[3] };
+}
+
+/**
+ * A voice message's length from its "[Voice memo · m:ss]" marker, or null
+ * for a text message. Voice messages play in Relay as audio bubbles.
+ */
+export function voiceMessageSeconds(text: string) {
+  const m = /^\[Voice memo · (\d+):(\d\d)\]/.exec(text);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 }
 
 export const messages: ContentItem[] = Object.entries(relayThreads).flatMap(
@@ -65,7 +80,10 @@ export const messages: ContentItem[] = Object.entries(relayThreads).flatMap(
             contact,
             at,
             0,
-            { meta: { "Sent via": "Phone" } },
+            {
+              meta: { "Sent via": "Phone" },
+              ...voiceMessage(text),
+            },
           ),
         );
       });
