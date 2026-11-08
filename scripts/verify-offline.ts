@@ -1,23 +1,33 @@
 // Offline verification (roadmap 4.4). Runs the packaged game and, once a
-// second, lists every TCP connection and UDP endpoint owned by any
-// Afterword process (Get-NetTCPConnection / Get-NetUDPEndpoint), while the
-// game is driven through several chapters for AFTERWORD_OFFLINE_MINUTES
-// (default 10). Expects zero connections to anything but this computer.
+// second on an absolute schedule, lists every TCP connection and UDP endpoint
+// owned by any Afterword process (Get-NetTCPConnection / Get-NetUDPEndpoint),
+// while the game is driven through several chapters for
+// AFTERWORD_OFFLINE_MINUTES of play (default 10). Expects zero connections to
+// anything but this computer.
 //
+//   npm run dist:win
 //   AFTERWORD_APP_EXE="C:\...\Afterword.exe" npm run test:offline
 //
+// Scope, stated plainly: this is socket-table sampling at 1 Hz. It is not a
+// packet capture and not a test on a disconnected machine: a socket opened and
+// closed between two samples, or a datagram from a wildcard-bound UDP socket,
+// would not be seen.
+//
 // The log (connection lines and counts only, no game text) goes to the
-// scratch folder; AFTERWORD_OFFLINE_LOG names another file.
-// Loopback sockets are expected: the test driver talks to the game over a
-// local debugging port. They are logged and counted separately.
+// scratch folder; AFTERWORD_OFFLINE_LOG names another file. Loopback sockets
+// are expected: the test driver talks to the game over a local debugging
+// port. They are logged and counted separately. Refuses a package older than
+// dist/ (AFTERWORD_OFFLINE_ANY_BUILD=1 allows it), since that tests old code.
 import { _electron as electron, ElectronApplication, Page } from "@playwright/test";
 import { spawn } from "node:child_process";
-import { appendFile, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { existsSync, statSync } from "node:fs";
+import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { initialData, pickData } from "../src/engine/state/store";
 import { captureDir } from "./capture-dirs";
 import { passBoot } from "./boot";
+import { samplerScript, summarize } from "./offline-log";
 
 const exe = resolve(
   process.env.AFTERWORD_APP_EXE || "release/win-unpacked/Afterword.exe",
@@ -29,30 +39,12 @@ const log = resolve(
 /** Chapters visited, one stretch of play each. */
 const chapters = [0, 2, 4, 5, 7];
 const apps = ["Driftwood", "Postbox", "Relay", "Snapshots", "Waveline", "Hearth Home", "Pulse", "My Files"];
-
-/** PowerShell sampler: one line per socket per second, plus a tick line. */
-const sampler = (seconds: number, out: string) => `
-$ErrorActionPreference = 'SilentlyContinue'
-$end = (Get-Date).AddSeconds(${seconds})
-while ((Get-Date) -lt $end) {
-  $t = Get-Date -Format o
-  $ids = @(Get-Process -Name Afterword | ForEach-Object { $_.Id })
-  $lines = @("$t SAMPLE processes=$($ids.Count)")
-  if ($ids.Count) {
-    foreach ($c in Get-NetTCPConnection -OwningProcess $ids) {
-      $lines += "$t TCP $($c.State) $($c.LocalAddress):$($c.LocalPort) -> $($c.RemoteAddress):$($c.RemotePort) pid=$($c.OwningProcess)"
-    }
-    foreach ($u in Get-NetUDPEndpoint -OwningProcess $ids) {
-      $lines += "$t UDP $($u.LocalAddress):$($u.LocalPort) pid=$($u.OwningProcess)"
-    }
-  }
-  Add-Content -Path '${out.replace(/'/g, "''")}' -Value $lines
-  Start-Sleep -Milliseconds 1000
-}
-`;
-
-const isLocal = (address: string) =>
-  /^(127\.|::1$|0\.0\.0\.0$|::$|localhost)/.test(address);
+/** At least this share of the play time must be sampled. */
+const MIN_ACTIVE_SHARE = 0.8;
+/** The sampler's first sample must land within this after it starts. */
+const SAMPLER_START_MS = 60000;
+/** Longer than this between samples means the sampler stalled. */
+const MAX_INTERVAL_MS = 15000;
 
 async function profileAt(chapter: number) {
   const profile = await mkdtemp(join(tmpdir(), "afterword-offline-"));
@@ -88,58 +80,122 @@ async function play(page: Page, until: number) {
 
 async function main() {
   delete process.env.ELECTRON_RUN_AS_NODE;
+  if (!existsSync(exe)) throw new Error(`no packaged game at ${exe}: run npm run dist:win`);
+  const asar = join(dirname(exe), "resources", "app.asar");
+  if (
+    !process.env.AFTERWORD_OFFLINE_ANY_BUILD &&
+    existsSync(asar) &&
+    existsSync("dist/index.html") &&
+    statSync(asar).mtimeMs < statSync("dist/index.html").mtimeMs
+  )
+    throw new Error("the package is older than dist/: run npm run dist:win first");
   await mkdir(dirname(log), { recursive: true });
+  const samplesFile = log + ".samples",
+    stageFile = log + ".stages",
+    stopFile = log + ".stop";
+  await Promise.all([samplesFile, stageFile, stopFile].map((f) => rm(f, { force: true })));
+  await writeFile(stageFile, "");
   const header = [
-    `# Afterword offline check: TCP connections and UDP endpoints owned by Afterword processes, sampled every second.`,
+    `# Afterword offline check: TCP connections and UDP endpoints owned by Afterword processes, sampled once a second on an absolute schedule.`,
+    `# Socket-table sampling only: not a packet capture and not a disconnected-machine test.`,
     `# Build: ${exe.replace(process.env.USERPROFILE || "~", "~")}`,
-    `# Started: ${new Date().toISOString()}  Duration: ${minutes} minutes  Chapters: ${chapters.join(", ")}`,
+    `# Started: ${new Date().toISOString()}  Play time: ${minutes} minutes  Chapters: ${chapters.join(", ")}`,
   ];
-  await writeFile(log, header.join("\n") + "\n");
   const total = minutes * 60;
-  const ps = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", sampler(total + 30, log)], { stdio: "ignore", windowsHide: true });
-  const end = Date.now() + total * 1000;
-  const slice = (total * 1000) / chapters.length;
+  // Long enough for every relaunch; the driver stops it when play is done.
+  const maxSeconds = total + 300;
+  const ps = spawn(
+    "powershell.exe",
+    ["-NoProfile", "-NonInteractive", "-Command", samplerScript(samplesFile, stopFile, maxSeconds)],
+    { stdio: "ignore", windowsHide: true },
+  );
+  let samplerExit: number | null = null,
+    samplerGone = false;
+  const exited = new Promise<void>((r) => {
+    ps.on("exit", (code) => {
+      samplerExit = code;
+      samplerGone = true;
+      r();
+    });
+    ps.on("error", () => {
+      samplerGone = true;
+      r();
+    });
+  });
+  // No launch until the sampler has taken its first sample with no game up.
+  const startedAt = Date.now();
+  for (;;) {
+    const text = existsSync(samplesFile) ? await readFile(samplesFile, "utf8") : "";
+    if (text.includes(" SAMPLE ")) break;
+    if (samplerGone) break;
+    if (Date.now() - startedAt > SAMPLER_START_MS) break;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  const samplerStartMs = Date.now() - startedAt;
   let app: ElectronApplication | undefined;
+  let driverFailure: string | null = null;
   try {
-    for (let c = 0; c < chapters.length; c++) {
-      const until = Math.min(end, Date.now() + slice);
+    if (samplerGone) throw new Error("the sampler exited before its first sample");
+    // Each stage's play window starts once the game is up, so the time spent
+    // relaunching is not taken out of the play time.
+    const slice = (total * 1000) / chapters.length;
+    for (const chapter of chapters) {
       app = await electron.launch({
         executablePath: exe,
         args: [],
-        env: { ...process.env, AFTERWORD_TEST_PROFILE: await profileAt(chapters[c]) } as Record<string, string>,
+        env: { ...process.env, AFTERWORD_TEST_PROFILE: await profileAt(chapter) } as Record<string, string>,
       });
       const page = await app.firstWindow();
       await page.getByRole("button", { name: "Continue assignment →", exact: true }).click();
       await passBoot(page);
       await page.locator(".taskbar").waitFor();
-      await appendFile(log, `${new Date().toISOString()} STAGE chapter ${chapters[c]} running\n`);
-      await play(page, until);
+      await appendFile(stageFile, `${new Date().toISOString()} STAGE chapter ${chapter} running\n`);
+      await play(page, Date.now() + slice);
       await app.evaluate(({ app }) => app.exit()).catch(() => {});
       app = undefined;
+      // Let the game's processes go before the next one starts.
+      await new Promise((r) => setTimeout(r, 500));
     }
+  } catch (e) {
+    driverFailure = (e as Error).message.split("\n")[0];
   } finally {
     if (app) await app.evaluate(({ app }) => app.exit()).catch(() => {});
-    await new Promise<void>((r) => ps.on("exit", () => r()));
+    await writeFile(stopFile, "stop\n");
+    // A sampler stuck past its own loop must not hang the check.
+    await Promise.race([
+      exited,
+      new Promise((r) => setTimeout(r, 30000)).then(() => ps.kill()),
+    ]);
+    await rm(stopFile, { force: true });
   }
-  const lines = (await readFile(log, "utf8")).split("\n");
-  const samples = lines.filter((l) => l.includes(" SAMPLE processes=") && !l.endsWith("=0")).length;
-  const sockets = lines.filter((l) => / (TCP|UDP) /.test(l));
-  const remote = sockets.filter((l) => {
-    const m = l.match(/ TCP \S+ \S+ -> (\S+):\d+ /);
-    const u = l.match(/ UDP (\S+):\d+ /);
-    return m ? !isLocal(m[1]) : u ? !isLocal(u[1]) : false;
+  const sampled = existsSync(samplesFile) ? await readFile(samplesFile, "utf8") : "";
+  const stages = await readFile(stageFile, "utf8");
+  const summary = summarize((sampled + stages).split(/\r?\n/), {
+    minActiveSamples: Math.ceil(total * MIN_ACTIVE_SHARE),
+    maxIntervalMs: MAX_INTERVAL_MS,
+    samplerExitCode: samplerExit,
   });
-  const summary = [
-    `# Samples with the game running: ${samples}`,
-    `# Socket lines: ${sockets.length} (all loopback: ${sockets.length - remote.length})`,
-    `# Connections or endpoints to anything but this computer: ${remote.length}`,
+  if (driverFailure) summary.failures.push(`the driver stopped: ${driverFailure}`);
+  const lines = [
+    `# Samples taken: ${summary.samplesTaken}; with the game running: ${summary.activeSamples} (needed ${Math.ceil(total * MIN_ACTIVE_SHARE)}); with no game process: ${summary.idleSamples}`,
+    `# Sampler start-up before the first sample: ${samplerStartMs} ms; sample cost mean ${summary.cost.mean} ms, p95 ${summary.cost.p95} ms, max ${summary.cost.max} ms; interval mean ${summary.meanIntervalMs} ms, max ${summary.maxIntervalMs} ms`,
+    `# Gaps with no game process: ${summary.idleGaps.count}, longest ${summary.idleGaps.longestSeconds} s, total ${summary.idleGaps.totalSeconds} s`,
+    `# Socket lines: ${summary.socketLines} (loopback or no peer: ${summary.localSockets}; wildcard local binds, no remote peer: ${summary.wildcardBinds})`,
+    `# Connections or endpoints to anything but this computer: ${summary.outbound}`,
+    ...summary.outboundLines.map((l) => `# OUTBOUND ${l}`),
+    ...summary.failures.map((f) => `# FAILURE ${f}`),
   ];
-  await appendFile(log, summary.join("\n") + "\n");
-  console.log(summary.join("\n"));
-  if (remote.length || samples < total * 0.8) {
-    console.log("FAIL offline check");
-    process.exitCode = 1;
-  } else console.log("PASS no outbound connections");
+  // One readable log: header, every sample and stage in time order, summary.
+  const merged = (sampled + stages).split(/\r?\n/).filter(Boolean).sort();
+  await writeFile(log, [...header, ...merged, ...lines].join("\n") + "\n");
+  await Promise.all([samplesFile, stageFile].map((f) => rm(f, { force: true })));
+  console.log(lines.join("\n"));
+  console.log(
+    summary.failures.length
+      ? "FAIL offline check"
+      : "PASS no outbound connections (socket sampling, not a packet capture)",
+  );
+  if (summary.failures.length) process.exitCode = 1;
 }
 
 main().catch((e) => {
