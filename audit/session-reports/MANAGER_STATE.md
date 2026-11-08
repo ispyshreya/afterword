@@ -34,6 +34,7 @@
 - 13e: helper commits d2396a0 (AW-025), daedbeb (AW-056), report; 556 tests reported. Manager review found story-bearing wording in the report (survivor list, finale specifics) and in three test names. Manager scrubbed the report and amended the report commit (now 297afad); manager verification run stopped. Continuation 1 of 2 sent: neutral test names and console labels.
 - Incident: stopping the background manager verification did not stop its child processes; the orphaned shell/windows check steps were killed by process tree so they would not overlap the helper's own runs. Rule: before stopping a verification run, kill its whole process tree.
 - 13e continuation 1: 3658308 neutral test names and console label. Manager verification of 3658308: unit 556/556 (40 files), build, audio, shell, windows (drag fps 59.7), environment (incl. new open-window deletion check), a11y (incl. new Reduce Motion check), probe, routes E0/A/B/C/D pass with zero renderer errors; git status clean apart from this file. Continuations used: 1 of 2. PASS.
+- 13e CI: 7e1d9d3 pushed; Tests, UI routes and Windows builds all success.
 - 13f: helper started (AW-051, reader/menu accessibility, offline sampler + 480-sample run). Continuations used: 0 of 2.
 
 ## Earlier rounds (Sessions 8-11)
