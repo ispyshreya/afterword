@@ -12,8 +12,8 @@
   - 13f: AW-051 + 4.6 reader/menu accessibility + offline sampler root cause and full-length 480-sample run
 - Baseline: six protected screenshots restored to committed versions; Session 12 audit committed as 5914e6a; git status clean. Unit tests at baseline: 452.
 - Per-helper manager verification: npm test, npm run build, test:shell, test:windows, test:environment, test:a11y, test:probe, routes E0/A/B/C/D, drag fps >= 55, git status clean afterwards, diff scan (placeholders/TODO/emoji/story terms). Max 2 continuations per helper. Push after pass; all GitHub Actions workflows green.
-- Current helper: 13e
-- Current step: 13d passed and pushed; 13e helper running
+- Current helper: 13f
+- Current step: 13e passed and pushed; 13f helper running
 - Continuations used (current helper): 0 of 2
 
 ### Round 13 log
@@ -29,7 +29,12 @@
 - 13c CI: 6216396 pushed; Tests, UI routes and Windows builds all success.
 - 13d: helper started (AW-052, AW-055). Continuations used: 0 of 2.
 - 13d: helper commits 56186e9 (AW-055), 9761527 (AW-052), b2fb442 (report); 531 tests reported. Manager review: new clip transcripts ordinary; voice bubbles used for ordinary memos too, so evidence stays visually neutral; Reel gated by current visibility. Manager verification of b2fb442: unit 531/531 (38 files), build, audio, shell, windows (drag fps 59.7), environment, a11y, probe, routes E0/A/B/C/D pass with zero renderer errors; git status clean apart from this file; diff scan clean. Continuations used: 0. PASS.
-- 13e: helper started (AW-025, AW-056). Continuations used: 0 of 2.
+- 13d CI: 00a94f2 pushed; Tests, UI routes and Windows builds all success.
+- 13e: helper started (AW-025, AW-056).
+- 13e: helper commits d2396a0 (AW-025), daedbeb (AW-056), report; 556 tests reported. Manager review found story-bearing wording in the report (survivor list, finale specifics) and in three test names. Manager scrubbed the report and amended the report commit (now 297afad); manager verification run stopped. Continuation 1 of 2 sent: neutral test names and console labels.
+- Incident: stopping the background manager verification did not stop its child processes; the orphaned shell/windows check steps were killed by process tree so they would not overlap the helper's own runs. Rule: before stopping a verification run, kill its whole process tree.
+- 13e continuation 1: 3658308 neutral test names and console label. Manager verification of 3658308: unit 556/556 (40 files), build, audio, shell, windows (drag fps 59.7), environment (incl. new open-window deletion check), a11y (incl. new Reduce Motion check), probe, routes E0/A/B/C/D pass with zero renderer errors; git status clean apart from this file. Continuations used: 1 of 2. PASS.
+- 13f: helper started (AW-051, reader/menu accessibility, offline sampler + 480-sample run). Continuations used: 0 of 2.
 
 ## Earlier rounds (Sessions 8-11)
 
