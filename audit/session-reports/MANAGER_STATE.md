@@ -12,8 +12,8 @@
   - 13f: AW-051 + 4.6 reader/menu accessibility + offline sampler root cause and full-length 480-sample run
 - Baseline: six protected screenshots restored to committed versions; Session 12 audit committed as 5914e6a; git status clean. Unit tests at baseline: 452.
 - Per-helper manager verification: npm test, npm run build, test:shell, test:windows, test:environment, test:a11y, test:probe, routes E0/A/B/C/D, drag fps >= 55, git status clean afterwards, diff scan (placeholders/TODO/emoji/story terms). Max 2 continuations per helper. Push after pass; all GitHub Actions workflows green.
-- Current helper: 13b
-- Current step: 13b helper running
+- Current helper: 13c
+- Current step: 13b passed and pushed; 13c helper running
 - Continuations used (current helper): 0 of 2
 
 ### Round 13 log
@@ -21,6 +21,9 @@
 - 13a: helper commit e5e18dc (store unlock checkpoint, debug unlock via action, 7 new tests; 459 tests reported). Manager verification of e5e18dc: unit 459/459 (30 files, was 452), build, shell, windows (drag fps 8 windows 58.7), environment, a11y, probe, routes E0/A/B/C/D pass with zero renderer errors; git status clean apart from this file; diff scan clean; test names neutral. Continuations used: 0. PASS.
 - 13a CI: 2f4f8a5 pushed; Tests, UI routes and Windows builds all success.
 - 13b: helper started (AW-014, AW-029). Continuations used: 0 of 2.
+- 13b: helper commits e518b7f (AW-014), 842bf9a (AW-029), 7fc370a (report); 471 tests reported. Manager content review of the new restored-file module: consistent with public premise, no early disclosure found in spot checks; helper avoidance list recorded in SPOILERS_DEV_NOTES. Note: auditor script remaining-runtime.ts selects its sample by a missing content reference and needs a new selector before the next re-audit.
+- 13b manager verification of 7fc370a: unit 471/471 (32 files), build, shell, windows (drag fps 59.7), environment, a11y, probe, routes E0/A/B/C/D pass with zero renderer errors; git status clean apart from this file; diff scan clean. Continuations used: 0. PASS.
+- 13c: helper started (AW-053). Continuations used: 0 of 2.
 
 ## Earlier rounds (Sessions 8-11)
 
