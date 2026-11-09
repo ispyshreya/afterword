@@ -535,3 +535,47 @@ research pages web_lowtide/town/2009/voss/team/hearth/meddrop/forum/union.
 - Runtime check (test:environment → scripts/verify-wipe-views.ts): ch7 save
   at 100 s, Waveline and Snapshots opened before the 80 s and 60 s edges;
   recordings 6 → 2 observed live.
+
+## Session 14a — card matching, bin batch record, mail headers (A1, A2, A6), 2026-11-09
+
+### Accepted cards per blank (source of truth: `accepts` in src/content/deductions.ts)
+Every blank accepts its `answer`; the alternatives below are the only extra
+cards. Everything else is exact. Audited by tests/card-accepts.test.ts.
+
+| Blank | Answer | Also accepted | Why it is the same fact |
+|---|---|---|---|
+| D1.1 {0} sober days | E_DAY749 (days.xlsx) | `tally:day:749` (the sheet's last row, pinned from the Tally grid); `memo_8` ("memo_2026-02-06.m4a — Day 749") | Same day count (749) from the sheet row and the voice memo recorded that day |
+| D1.2 {0} deletion time | E_DELETED_147 (batch summary row) | every file of the 1:47 AM batch (`deletionBatchCardIds` in recycle.ts): bin rows as `file:<original path>`, restored files as their content id (`rb_*`, `episode1-8`, `script1-8`) and `rb_*` ids | All 312 share the one deletion time; bin and restored-file cards and Properties show it |
+| D3.1 {0} the spyware | E_AFTERGLOW_PROC | E_AFTERGLOW_NET | Same process (afterglow_svc), Network tab instead of Processes |
+| D3.1 {1} installed from | E_LANTERN_EMAIL | `lossless` (LosslessPlayer_setup.exe) | The installer the email delivered; its install log names afterglow_svc |
+| all other card blanks | (answer only) | none | |
+
+Considered and rejected (would weaken the deduction):
+- D5.1 {1} "Tess arrived at": E_TESS_CODE_214 (2:14 door code) is not
+  accepted; the page exists to send the player to the shared-calendar
+  rideshare (left her phone, arrival 2:12), and the door code is already
+  D4.1's card.
+- D3.3 {1}: the lantern email itself is not accepted for the IP blank; only
+  the Received headers card carries the Port Ellery IP. Likewise the headers
+  card is not accepted for D3.1's email blank (message and headers stay two
+  distinct cards; a test forbids one blank accepting both).
+- D3.3 {0}: E_MEDDROP_ORDER (order without metadata) does not show the
+  placing device.
+- D1.2 {0}: E_OWEN_DRAFT's "schedule cancelled 01:47" is a different event,
+  not the file deletion.
+
+The owner's checkpoint pinned three batch files from the bin (`file:` ids)
+and memo_8; all now count. tests/fixtures/checkpoint-pins.json keeps those ids.
+
+### A2 (Postbox message vs headers)
+Could not reproduce the "headers card again" report on the current build in
+six scripted orders (row menu, open body menu, drags). Most likely cause in
+play: the headers row's title began with the sender ("lantern_keeper ·
+Received headers") and the D3.1 hint said "search lantern_keeper", so the
+headers row read as the email. Changes: the hint now names "the Received
+headers of lantern_keeper's email"; the email's open body shows a separate
+"Received headers" block (with the Metadata Inspector) that pins only the
+headers card; Properties for the email lists the header rows and has both
+"Pin to Notebook" (email) and "Pin <headers title>" buttons. The evidence
+title was left unchanged because the protected-content baseline covers it.
+The link lives in `detailCards` (src/content/pins.ts).
