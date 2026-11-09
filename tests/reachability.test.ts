@@ -110,6 +110,8 @@ function unreachable(
       (v) =>
         v.chapter >= delivery.fromChapter &&
         ((delivery.reply && replyQuestionOpen(v.chapter)) ||
+          // Said inside an exchange the chapter's own rules start.
+          (delivery.inBeat && v.chapter === delivery.fromChapter) ||
           (delivery.onOpen ?? []).some((file) => visibleAnywhere(file, v, f)) ||
           (delivery.playback && visibleAnywhere(delivery.playback.file, v, f))),
     );
@@ -213,7 +215,9 @@ describe("reachability", () => {
       const f: Fixture = {
         source: content,
         deliveries: chatDeliveries.map((d) =>
-          d === line ? { ...d, reply: undefined, fromChapter: 8 } : d,
+          d === line
+            ? { ...d, reply: undefined, inBeat: undefined, fromChapter: 8 }
+            : d,
         ),
       };
       expect(failures(f, null).some((x) => x.includes(line.evidenceId))).toBe(

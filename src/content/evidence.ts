@@ -43,7 +43,7 @@ export const evidence: Evidence[] = [
     "Early February trip",
     "Chat",
     0,
-    "since the very beginning! Danny and I go way back. ok confession I was out on the west coast for a family thing early feb so my inbox is a disaster, bear with me :)",
+    "I'll sign them off for the archive in a bit. sorry if I'm slow today, inbox is still a disaster from my west coast trip in early feb lol. family thing. bear with me :)",
     "Marcus",
     "2026-03-23",
   ),
@@ -220,7 +220,7 @@ export const evidence: Evidence[] = [
   ),
   e(
     "E_PORT_ELLERY_IP",
-    "lantern_keeper · Received headers",
+    "Received headers · a tape from 2009",
     "Postbox",
     3,
     `Received from ${canon.ip} (Port Ellery, ME, US).\nSubject: a tape from 2009\nOct 3, 2025 · 10:22 PM\nAuthentication: failed\nClient: Afterglow Dispatch`,

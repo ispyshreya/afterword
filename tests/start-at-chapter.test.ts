@@ -37,8 +37,6 @@ function playTo(chapter: number) {
         );
       else state().flag(f);
     if (c === 0) {
-      // Ask the one-time question through the chat, as a player would.
-      expect(state().choose("ch0.smalltalk", "howLong")).toBe(true);
       state().closeAccount("Streamly");
       content
         .filter(

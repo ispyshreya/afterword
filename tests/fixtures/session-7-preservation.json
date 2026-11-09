@@ -1,7 +1,9 @@
 {
   "baseline": "d5c4b11",
   "canon": "c6143866aa1ff8b57dcd6e87ed3464fe8e3a87fbccbbcd56dccde1f237d4b75c",
-  "evidence": "5fc147eb8608eb8978d4a5e9e42ca30b5a113c3160d461fec4e0adf4c1309657",
+  "evidence": "525933d9509c8635e6834948cf9b34da9ca8cf997c2ad3a681866ca4adc22f12",
+  "evidenceOutsideOwnerEdits": "6a8ef15fd20119e78e476b2603996013740c5f834200d07047c578c0e23ed8a6",
+  "ownerEdits": "2026-11-09: owner-approved text changes to one chat card body and one mail headers card title; every other evidence field is unchanged (evidenceOutsideOwnerEdits).",
   "specialPhotos": "f0903cf2067d2fbc5dbab82964c16e92b13bc38917309a8f0a0f5df3fbeba57a",
   "health": "45a1765f8c59cd1650a56e7bbcec76bfd38206a33bb6341df82a69324937be5b",
   "healthSheets": "706b9caa69b257d0253ec0168b4e239d7a9cabf7ef56ccae9f50e20525e24291",

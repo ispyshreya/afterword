@@ -32,17 +32,17 @@ export const tasks: ObjectiveDef[] = [
 ];
 
 /**
- * The prologue cannot end until these hold (see MustDo). The supervisor's
- * answer to the player's question about himself is a card much later, so
- * it is asked here, while the conversation is still small talk.
+ * The prologue cannot end until these hold (see MustDo). Marcus's aside
+ * about his February trip is a card much later; he says it in passing when
+ * the photographs are kept, so every run has it before Chapter 1.
  */
 export const mustDo: MustDo[] = chatDeliveries
-  .filter((d) => d.fromChapter === 0 && d.reply)
+  .filter((d) => d.fromChapter === 0)
   .map((d) => ({
     id: `ch0.line.${d.evidenceId}`,
     done: { said: d.evidenceId },
     line: d.evidenceId,
-    note: "I don’t know the first thing about Marcus… maybe I should ask him something in the chat.",
+    note: "I feel like Marcus was in the middle of telling me something… maybe I should look at the chat again.",
   }));
 
 /** The Notebook's first page before there is anything to deduce. */
@@ -89,6 +89,19 @@ export const rules = chapterRules(0, [
     if: { tagged: "Keep for Family", min: 5 },
     once: true,
     do: [{ chat: "ch0.photosDone" }],
+  },
+  {
+    // A run saved inside the prologue after its photographs were kept, but
+    // before the aside was part of that exchange, hears it on its next tick.
+    id: "ch0.asideCatchUp",
+    when: { event: "timeInChapter" },
+    if: {
+      all: [
+        { tagged: "Keep for Family", min: 5 },
+        ...mustDo.map((m) => ({ not: m.done })),
+      ],
+    },
+    do: mustDo.map((m) => ({ sayEvidence: m.line!, delay: 2 })),
   },
   {
     id: "ch0.queueDone",

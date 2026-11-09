@@ -478,18 +478,6 @@ async function prepare(chapter: number) {
     await page.getByLabel("Lockbox password", { exact: true }).fill("01192024");
     await page.getByRole("button", { name: "Unlock", exact: true }).click();
   }
-  if (chapter === 6) {
-    // The one-time question whose answer is a card, unless it was asked.
-    await openApp("Chat");
-    const ask = page.getByRole("button", {
-      name: "How long have you been at Afterword?",
-      exact: true,
-    });
-    if (await ask.count()) {
-      await ask.click();
-      await page.waitForTimeout(1500);
-    }
-  }
   await closeAll();
 }
 

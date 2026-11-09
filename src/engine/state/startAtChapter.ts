@@ -42,9 +42,6 @@ const prologuePhotos = () =>
     .slice(0, PROLOGUE_PHOTOS)
     .map((i) => i.id);
 
-/** The small-talk question whose answer is a piece of evidence. */
-const askedQuestion = { beat: "ch0.smalltalk", choice: "howLong" };
-
 export function chapterStartState(chapter: number, base: GameData): GameData {
   const target = Math.max(0, Math.min(7, Math.floor(chapter)));
   const s: GameData = {
@@ -169,13 +166,8 @@ export function chapterStartState(chapter: number, base: GameData): GameData {
         });
       else setFlag(f);
     if (c === 0) {
-      // The prologue: the one-time question, an account, five photos.
-      const beat = beatById[askedQuestion.beat];
-      const choice = beat.choices!.find((x) => x.id === askedQuestion.choice)!;
-      s.chatChoices = [...s.chatChoices, `${beat.id}.${choice.id}`];
-      push({ who: "You", text: choice.say ?? choice.label });
-      for (const f of choice.flags) setFlag(f);
-      sayLines(choice.reply ?? []);
+      // The prologue: an account, then five photos (Marcus's aside about
+      // his trip comes with the photos, as in play).
       for (const name of prologueAccounts) {
         s.closedAccounts = [...s.closedAccounts, name];
         fire({ type: "toolUsed", id: "Close Account", value: name });

@@ -14,8 +14,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { content, contentById } from "../src/content";
-import { mustDoFor } from "../src/content/chapters";
-import { beats, choiceKey } from "../src/content/chat";
+import { mustDoFor, storyRules } from "../src/content/chapters";
+import { beatById, beats, chatScripts, lineText } from "../src/content/chat";
 import { acceptedCards, deductions } from "../src/content/deductions";
 import { evidenceById } from "../src/content/evidence";
 import { chatDeliveries, chatPinId } from "../src/content/pins";
@@ -62,12 +62,13 @@ const allMustDo = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((c) =>
   mustDoFor(c).map((item) => ({ chapter: c, item })),
 );
 const requiredLines = allMustDo.filter((x) => x.item.line);
+const deliveryFor = (x: { item: MustDo }) =>
+  chatDeliveries.find((d) => d.evidenceId === x.item.line)!;
 const timedLines = requiredLines.filter(
-  (x) => !chatDeliveries.find((d) => d.evidenceId === x.item.line)!.reply,
+  (x) => !!(deliveryFor(x).onOpen || deliveryFor(x).playback),
 );
-const askedLines = requiredLines.filter(
-  (x) => !!chatDeliveries.find((d) => d.evidenceId === x.item.line)!.reply,
-);
+/** Lines said in passing inside a scripted exchange. */
+const beatLines = requiredLines.filter((x) => !!deliveryFor(x).inBeat);
 const deliveryOf = (line: string) =>
   chatDeliveries.find((d) => d.evidenceId === line)!;
 /** The one-time question that a line answers. */
@@ -119,7 +120,7 @@ describe("each chapter's must-do list", () => {
   test("required lines exist and every chapter with lines is covered", () => {
     expect(requiredLines.length).toBeGreaterThan(0);
     expect(timedLines.length).toBeGreaterThan(0);
-    expect(askedLines.length).toBeGreaterThan(0);
+    expect(beatLines.length).toBeGreaterThan(0);
     for (const { item } of requiredLines) {
       expect(evidenceById[item.line!], item.id).toBeTruthy();
       expect(item.done).toEqual({ said: item.line });
@@ -169,10 +170,31 @@ describe("each chapter's must-do list", () => {
 
   test("a required line is triggered by something done in its own chapter", () => {
     for (const { chapter, item } of requiredLines) {
-      const d = deliveryOf(item.line!);
+      const line = item.line!;
+      const d = deliveryOf(line);
       expect(d.fromChapter, item.id).toBe(chapter);
       const view = viewAt(chapter, solvedBefore(chapter), false);
-      if (d.reply) {
+      if (d.inBeat) {
+        // Said inside an exchange that a player action in that chapter
+        // starts (not the clock).
+        const beat = beatById[d.inBeat];
+        expect(beat, item.id).toBeTruthy();
+        expect(chatScripts[chapter]).toContain(beat);
+        expect(
+          beat.lines.some(
+            (l) =>
+              typeof l === "object" && "evidence" in l && l.evidence === line,
+          ),
+          item.id,
+        ).toBe(true);
+        const starts = storyRules.filter(
+          (r) =>
+            r.do.some((a) => "chat" in a && a.chat === d.inBeat) &&
+            r.when.event !== "timeInChapter" &&
+            r.when.chapter === chapter,
+        );
+        expect(starts.length, item.id).toBeGreaterThan(0);
+      } else if (d.reply) {
         // Asked from the chat: the question is offered in that chapter.
         const q = questionOf(item.line!)!;
         expect(q, item.id).toBeTruthy();
@@ -277,23 +299,67 @@ describe("a chapter cannot end while something on its list is missing", () => {
     expect(state().pendingChats).toHaveLength(0);
   });
 
-  test("the prologue waits for its asked line the same way", () => {
-    const asked = askedLines[0];
-    const q = questionOf(asked.item.line!)!;
+  /** A new run with the prologue queue done except the photographs. */
+  function prologueBeforePhotos() {
     state().newGame();
     for (const f of ["consoleOpened", "desktopCataloged"]) state().flag(f);
     state().closeAccount("Streamly");
+  }
+  const keepPhotos = () =>
     content
       .filter((i) => i.app === "Snapshots" && i.chapter === 0 && !i.evidenceId)
       .slice(0, 5)
       .forEach((p) => state().tag(p.id, "Keep for Family"));
-    tick(3);
-    expect(state().chapter).toBe(asked.chapter);
-    expect(state().toastText).toBe(CHAPTER_HELD_TOAST);
-    expect(heldNotes(state())).toEqual([asked.item.note]);
-    expect(state().choose(q.beat.id, q.choice.id)).toBe(true);
+
+  test("the prologue's aside arrives with the task that starts it, and the prologue moves on", () => {
+    const aside = beatLines[0];
+    prologueBeforePhotos();
+    expect(said(aside.item.line!)).toBe(false);
+    keepPhotos();
+    expect(said(aside.item.line!)).toBe(true);
+    // No question had to be asked.
+    expect(state().chatLog.filter((m) => m.who === "You")).toHaveLength(0);
     tick(1);
-    expect(state().chapter).toBe(asked.chapter + 1);
+    expect(state().chapter).toBe(aside.chapter + 1);
+  });
+
+  test("a run saved inside the prologue after that task hears the aside on its next tick", () => {
+    const aside = beatLines[0];
+    prologueBeforePhotos();
+    keepPhotos();
+    // As saved before the aside was part of the exchange.
+    useGame.setState((s) => ({
+      chatLog: s.chatLog.filter((m) => m.evidenceId !== aside.item.line),
+    }));
+    tick(1);
+    expect(state().chapter).toBe(aside.chapter);
+    // On its way, so the Notebook does not nag.
+    expect(heldNotes(state())).toEqual([]);
+    tick(3);
+    expect(said(aside.item.line!)).toBe(true);
+    tick(1);
+    expect(state().chapter).toBe(aside.chapter + 1);
+  });
+
+  test("a small-talk answer never repeats the aside", () => {
+    const aside = beatLines[0];
+    const body = evidenceById[aside.item.line!].body;
+    prologueBeforePhotos();
+    keepPhotos();
+    for (const q of beatById["ch0.smalltalk"].choices!)
+      expect(state().choose("ch0.smalltalk", q.id)).toBe(true);
+    const marcus = state().chatLog.filter((m) => m.who === "Marcus");
+    expect(marcus.filter((m) => m.text === body)).toHaveLength(1);
+    const after = marcus.slice(
+      marcus.findIndex((m) => m.evidenceId === aside.item.line) + 1,
+    );
+    // No later answer shares a phrase of four words or more with it.
+    const words = body.toLowerCase().split(/\s+/);
+    const phrases = words
+      .slice(0, -3)
+      .map((_, i) => words.slice(i, i + 4).join(" "));
+    for (const m of after)
+      for (const p of phrases) expect(m.text.toLowerCase()).not.toContain(p);
   });
 });
 
@@ -478,23 +544,50 @@ describe("older saves past a gate get the missing lines in their place", () => {
     expect(log.filter((m) => m.evidenceId === line)).toHaveLength(1);
   });
 
-  test("an asked line comes back with its question, at the end of its chapter", () => {
-    const asked = askedLines[0];
-    const line = asked.item.line!;
-    const q = questionOf(line)!;
+  test("a line said inside an exchange comes back right after it, with no question", () => {
+    const aside = beatLines[0];
+    const line = aside.item.line!;
+    const beat = beatById[deliveryFor(aside).inBeat!];
     const before = fixtureSave([line]);
     expect(indexOfLine(before.chatLog, line)).toBe(-1);
+    // Put the exchange's own line in the history, with a later message
+    // of the same chapter after it.
+    const inChapter = before.chatLog
+      .map((m, i) => ({ m, i }))
+      .filter(({ m }) => m.chapter === aside.chapter);
+    const at = inChapter[0].i;
+    before.chatLog[at] = {
+      ...before.chatLog[at],
+      who: "Marcus",
+      text: lineText(beat.lines[0]),
+    };
+    const choices = before.chatChoices.length;
+    loadSave(before);
+    const log = state().chatLog;
+    const i = indexOfLine(log, line);
+    expect(i).toBe(at + 1);
+    expect(log[i - 1].text).toBe(lineText(beat.lines[0]));
+    expect(log[i].at).toBe(log[i - 1].at);
+    expect(log[i].chapter).toBe(aside.chapter);
+    expect(log.filter((m) => m.who === "You")).toHaveLength(
+      before.chatLog.filter((m) => m.who === "You").length,
+    );
+    expect(state().chatChoices).toHaveLength(choices);
+  });
+
+  test("without that exchange in the history, the line goes at the end of its chapter", () => {
+    const aside = beatLines[0];
+    const line = aside.item.line!;
+    const before = fixtureSave([line]);
     const lastOfChapter = before.chatLog.filter(
-      (m) => m.chapter === asked.chapter,
+      (m) => m.chapter === aside.chapter,
     ).length;
     loadSave(before);
     const log = state().chatLog;
     const i = indexOfLine(log, line);
-    expect(i).toBe(lastOfChapter + 1);
-    expect(log[i - 1]).toMatchObject({ who: "You", chapter: asked.chapter });
-    expect(log[i + 1].chapter).toBeGreaterThan(asked.chapter);
-    expect(state().chatChoices).toContain(choiceKey(q.beat, q.choice));
-    for (const f of q.choice.flags) expect(state().flags).toContain(f);
+    expect(i).toBe(lastOfChapter);
+    expect(log[i - 1].chapter).toBe(aside.chapter);
+    expect(log[i + 1].chapter).toBeGreaterThan(aside.chapter);
   });
 
   test("loading again changes nothing", () => {
@@ -593,6 +686,14 @@ describe("older saves past a gate get the missing lines in their place", () => {
         // Lines it already had keep their neighbours.
         if (was >= 0)
           expect(neighbours(log, i)).toEqual(neighbours(before, was));
+        // A line it lacked that belongs to an exchange follows that exchange.
+        const beat = chatDeliveries.find(
+          (d) => d.evidenceId === item.line,
+        )!.inBeat;
+        if (was < 0 && beat)
+          expect(log[i - 1].text, item.id).toBe(
+            lineText(beatById[beat].lines[0]),
+          );
       }
       // Its other messages are all still there, in order.
       expect(

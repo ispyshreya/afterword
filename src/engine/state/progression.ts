@@ -3,7 +3,7 @@ import { deductions } from "../../content/deductions";
 import { evidenceById } from "../../content/evidence";
 import { chatDeliveries, chatIndex, chatPinId } from "../../content/pins";
 import { meets, MustDo, RuleState } from "../../content/rules";
-import { beats, choiceKey } from "../../content/chat";
+import { beatById, beats, choiceKey, lineText } from "../../content/chat";
 import type { ChatMessage } from "./store";
 
 /**
@@ -94,10 +94,11 @@ function questionFor(line: string) {
  * Saves made before chapter gating can be past a chapter whose required
  * supervisor line was never delivered. On load, each such line is put into
  * the chat history where it would have arrived: the delay after the player
- * last opened its trigger file in that chapter, or else at the end of that
- * chapter's messages. A line that answers a one-time question comes with
- * the question, asked, as if the player had asked it then. Chat bubble pins
- * are positional, so pinned bubbles after the insertion move with their
+ * last opened its trigger file in that chapter; right after the rest of its
+ * exchange (a line said in passing inside a beat); or else at the end of
+ * that chapter's messages. A line that answers a one-time question comes
+ * with the question, asked, as if the player had asked it then. Chat bubble
+ * pins are positional, so pinned bubbles after the insertion move with their
  * messages.
  */
 export function repairMissingLines<T extends Repairable>(data: T): T {
@@ -110,6 +111,39 @@ export function repairMissingLines<T extends Repairable>(data: T): T {
       out = insertLine(out, line, chapter);
     }
   return out;
+}
+
+/**
+ * For a line said inside a beat: the log index of that beat's last plain
+ * line in `chapter` (the line just before it in the script), or -1.
+ */
+function exchangeEnd(
+  log: readonly ChatMessage[],
+  chapter: number,
+  delivery: { inBeat?: string; evidenceId: string } | undefined,
+) {
+  const beat = delivery?.inBeat ? beatById[delivery.inBeat] : undefined;
+  if (!beat) return -1;
+  const at = beat.lines.findIndex(
+    (l) =>
+      typeof l === "object" &&
+      "evidence" in l &&
+      l.evidence === delivery!.evidenceId,
+  );
+  const before = beat.lines
+    .slice(0, at < 0 ? beat.lines.length : at)
+    .map(lineText)
+    .filter(Boolean);
+  const last = before[before.length - 1];
+  if (!last) return -1;
+  for (let i = log.length - 1; i >= 0; i--)
+    if (
+      log[i].chapter === chapter &&
+      log[i].who === "Marcus" &&
+      log[i].text === last
+    )
+      return i;
+  return -1;
 }
 
 function insertLine<T extends Repairable>(
@@ -129,14 +163,24 @@ function insertLine<T extends Repairable>(
     .map((t) => t + (delivery?.delay ?? 0))
     .filter((t) => t >= start && t <= end);
   // Timed from its trigger: before anything said at or after that moment.
+  // Said inside an exchange: right after that exchange's last line.
   // Otherwise: after the chapter's last message.
   const timed = opened.length ? Math.min(...opened) : null;
-  const at = timed ?? inChapter[inChapter.length - 1]?.at ?? next?.at ?? 0;
-  let index = log.findIndex((m) =>
-    timed === null
-      ? m.chapter > chapter
-      : m.chapter > chapter || (m.chapter === chapter && m.at >= timed),
-  );
+  const beatEnd = timed === null ? exchangeEnd(log, chapter, delivery) : -1;
+  const at =
+    timed ??
+    (beatEnd >= 0 ? log[beatEnd].at : null) ??
+    inChapter[inChapter.length - 1]?.at ??
+    next?.at ??
+    0;
+  let index =
+    beatEnd >= 0
+      ? beatEnd + 1
+      : log.findIndex((m) =>
+          timed === null
+            ? m.chapter > chapter
+            : m.chapter > chapter || (m.chapter === chapter && m.at >= timed),
+        );
   if (index < 0) index = log.length;
   const asked = questionFor(line);
   const added: ChatMessage[] = [

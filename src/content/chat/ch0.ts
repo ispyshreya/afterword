@@ -3,7 +3,9 @@ import { chatDeliveries } from "../pins";
 
 // Chapter 0 — Intake. Marcus: all lowercase, emoticons, dad jokes.
 
-const westcoast = chatDeliveries.find((d) => d.reply)!;
+// His early-February trip comes up in passing once the photos are kept
+// (pins.ts: a required line, said inside that beat).
+const westcoast = chatDeliveries.find((d) => d.inBeat === "ch0.photosDone")!;
 
 export const ch0: Beat[] = [
   {
@@ -42,11 +44,12 @@ export const ch0: Beat[] = [
     choices: [
       {
         id: "howLong",
-        label: westcoast.reply!,
+        label: "How long have you been at Afterword?",
         flags: ["askedHowLong"],
-        // Gone once the answer has been given, however it was asked.
-        offer: { not: { said: westcoast.evidenceId } },
-        reply: [{ evidence: westcoast.evidenceId }],
+        // The trip is his own aside after the photos; he doesn't repeat it.
+        reply: [
+          "since the very beginning! Danny and I go way back. feels like forever and five minutes at the same time lol",
+        ],
       },
       {
         id: "exec0388",
@@ -77,7 +80,10 @@ export const ch0: Beat[] = [
   },
   {
     id: "ch0.photosDone",
-    lines: ["5 for mom. that's gonna mean a lot to her :)"],
+    lines: [
+      "5 for mom. that's gonna mean a lot to her :)",
+      { evidence: westcoast.evidenceId },
+    ],
     choices: [
       {
         id: "glad",

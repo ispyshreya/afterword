@@ -87,7 +87,19 @@ describe("every scripted beat exists", () => {
       const viaRule = storyRules.some((r) =>
         r.do.some((a) => "sayEvidence" in a && a.sayEvidence === d.evidenceId),
       );
-      expect(viaChoice || viaRule, "delivery").toBe(true);
+      // Said inside a beat that a rule starts.
+      const viaBeat =
+        !!d.inBeat &&
+        beatById[d.inBeat].lines.some(
+          (l: Line) =>
+            typeof l === "object" &&
+            "evidence" in l &&
+            l.evidence === d.evidenceId,
+        ) &&
+        storyRules.some((r) =>
+          r.do.some((a) => "chat" in a && a.chat === d.inBeat),
+        );
+      expect(viaChoice || viaRule || viaBeat, "delivery").toBe(true);
     }
   });
 
@@ -139,17 +151,22 @@ describe("replies", () => {
     expect(youLines).toHaveLength(1);
   });
 
-  test("the question with an evidence answer is offered exactly while the reachability model says", () => {
-    const evidenceQuestion = beatById["ch0.smalltalk"].choices!.find((c) =>
-      (c.reply ?? []).some((l) => typeof l === "object" && "evidence" in l),
-    )!;
+  test("the standing question without a time limit is offered until the last chapter", () => {
+    const open = beatById["ch0.smalltalk"].choices!.find((c) => !c.offer)!;
+    expect(open).toBeTruthy();
     for (let c = 0; c <= 7; c++) {
       useGame.setState({ ...initialData(), started: true, chapter: c });
-      const offered = availableChoices(state()).some(
-        (o) => o.choice === evidenceQuestion,
-      );
+      const offered = availableChoices(state()).some((o) => o.choice === open);
       expect(offered, `chapter ${c}`).toBe(replyQuestionOpen(c));
     }
+  });
+
+  test("no small-talk answer is a card any more: required lines come unasked", () => {
+    for (const c of beatById["ch0.smalltalk"].choices!)
+      expect(
+        (c.reply ?? []).some((l) => typeof l === "object" && "evidence" in l),
+        c.id,
+      ).toBe(false);
   });
 
   test("replies set their flags and send their answers", () => {

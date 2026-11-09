@@ -58,6 +58,8 @@ export function pinnedCard(
  * bubble that was actually delivered into the chat log.
  *
  * Delivery:
+ * - `inBeat`: Marcus says it in passing, inside a scripted exchange that a
+ *   required player action starts (the beat's lines hold the evidence line).
  * - `reply`: sent as the answer to a one-time chat question.
  * - `onOpen`: opening any listed file schedules the line `delay` seconds later.
  * - `playback`: playing `file` past `at` seconds sends it immediately.
@@ -68,6 +70,8 @@ export function pinnedCard(
 export type ChatDelivery = {
   evidenceId: string;
   fromChapter: number;
+  /** The chat beat (content/chat) whose lines include this line. */
+  inBeat?: string;
   /** The player's one-time question that this line answers. */
   reply?: string;
   onOpen?: string[];
@@ -101,7 +105,8 @@ export const chatDeliveries: ChatDelivery[] = [
   {
     evidenceId: "E_MARCUS_WESTCOAST",
     fromChapter: 0,
-    reply: "How long have you been at Afterword?",
+    // An aside after the prologue's photographs are kept for the family.
+    inBeat: "ch0.photosDone",
   },
   {
     evidenceId: "E_MARCUS_SLIP",

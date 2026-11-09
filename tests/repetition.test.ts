@@ -212,6 +212,16 @@ describe("protected content preservation", () => {
       baseline.release,
     );
   });
+  test("the owner-approved edits touched only their two fields", () => {
+    const edited: Record<string, "body" | "title"> = {
+      E_MARCUS_WESTCOAST: "body",
+      E_PORT_ELLERY_IP: "title",
+    };
+    const rest = content
+      .filter((i) => i.evidenceId)
+      .map((i) => (edited[i.id] ? { ...i, [edited[i.id]]: "" } : i));
+    expect(digest(rest)).toBe(baseline.evidenceOutsideOwnerEdits);
+  });
   test("protected health records, samples and day sheets remain exactly unchanged", () => {
     expect(digest([health[13], health[68]])).toBe(baseline.health);
     expect(

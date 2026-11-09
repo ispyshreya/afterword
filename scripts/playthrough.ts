@@ -234,11 +234,6 @@ async function pin(id: string) {
     await pinByDrag(reader.locator(".reader-top"));
   } else await pinFromMenu(reader);
 }
-/** Ask a one-time small-talk question in chat. */
-async function askMarcus(question: string) {
-  await openApp("Chat");
-  await page.getByRole("button", { name: question, exact: true }).click();
-}
 /** Play an episode from a point just before its timed chat line. */
 async function playEpisodeFrom(id: string, seconds: number) {
   await openApp("Waveline");
@@ -519,7 +514,8 @@ async function run() {
   await openApp("Snapshots");
   for (let i = 0; i < 5; i++)
     await page.locator(".photo-grid .polaroid footer button").nth(i).click();
-  await askMarcus("How long have you been at Afterword?");
+  // Keeping the fifth photograph also brings Marcus's aside, which the
+  // prologue needs before it can end.
   await page.waitForTimeout(1200);
   console.log("PROLOGUE COMPLETE");
   await openApp("Lockbox");
