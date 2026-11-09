@@ -158,7 +158,7 @@ const READER_STATES: StateView[] = [
   { name: "File viewer", file: ".txt", steps: [".reader"] },
   { name: "Notebook questions", program: "Notebook", steps: [".questions-layout"] },
   { name: "Notebook card list", program: "Notebook", steps: [".card-slot", "@enter", ".slot-picker"] },
-  { name: "Notebook evidence", program: "Notebook", steps: ['[role="tab"]:has-text("Evidence")', ".evidence-card"] },
+  { name: "Notebook evidence", program: "Notebook", steps: ['[role="tab"]:has-text("Evidence")', ".evidence-solved .tray-solved-toggle", ".evidence-card"] },
   { name: "Notebook people", program: "Notebook", steps: ['[role="tab"]:has-text("People")', ".people-grid"] },
   { name: "Notebook timeline", program: "Notebook", steps: ['[role="tab"]:has-text("Timeline")', ".timeline"] },
 ];

@@ -268,6 +268,12 @@ async function notebookCards(page: Page): Promise<string[] | string> {
   if (!(await tabToText(page, '[role="tab"]', "Evidence", 30))) return "Tab never reached the Evidence tab";
   await page.keyboard.press("Enter");
   await page.waitForTimeout(150);
+  // Cards that solved pages used are folded under "Solved": open it by keys.
+  if (await page.locator('.os-window.active .evidence-solved [aria-expanded="false"]').count()) {
+    if (!(await tabTo(page, ".os-window.active .evidence-solved .tray-solved-toggle", 80))) return "Tab never reached the Solved fold";
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(150);
+  }
   const ids = await page
     .locator('.os-window.active .evidence-grid [data-card]')
     .evaluateAll((els) => els.map((e) => e.getAttribute("data-card") || ""));

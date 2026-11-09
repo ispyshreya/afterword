@@ -5074,7 +5074,7 @@ button.bin-group-header.selected {
   font-style: italic;
 }
 .card-slot.locked {
-  opacity: 0.75;
+  border-style: dotted;
   cursor: default;
 }
 .deduction-page.fact {
