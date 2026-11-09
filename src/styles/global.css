@@ -4838,3 +4838,209 @@ button.bin-group-header.selected {
 .tab-close:focus-visible {
   outline-offset: -3px;
 }
+/* Notifications: one system toast and one chat toast, stacked above the
+   tray. Reduce Motion stops their entrance like every other animation. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.toast-stack {
+  position: absolute;
+  z-index: 1800;
+  bottom: 52px;
+  right: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast-stack > * {
+  pointer-events: auto;
+}
+.toast-stack .toast {
+  position: static;
+}
+.chat-toast {
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+  width: 330px;
+  height: auto;
+}
+.chat-toast:hover {
+  background: #fffaf3;
+}
+.chat-toast:focus-visible {
+  outline: 2px dashed var(--hotpink);
+  outline-offset: 2px;
+}
+.chat-toast-face {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid var(--plum);
+  background: var(--blush);
+}
+.chat-toast-face canvas {
+  width: 34px;
+  height: 34px;
+  image-rendering: pixelated;
+}
+.chat-toast-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.chat-toast-text strong {
+  font-size: 12px;
+}
+.chat-toast-text strong small {
+  font-weight: 400;
+  font-size: 10px;
+  color: var(--plum);
+  margin-left: 6px;
+}
+.chat-toast-text > span {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+/* "New" marks: a red dot for things that appeared and have not been opened,
+   and a count badge for unread chat lines. The dot is drawn, not text, so a
+   control's name stays its own; the meaning is in its description. */
+:root {
+  --news: #c42b4b;
+}
+.news-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--news);
+  box-shadow: 0 0 0 1.5px var(--cream);
+  flex-shrink: 0;
+}
+.news-dot.corner {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+.desktop-icon span.news-dot.corner {
+  top: 3px;
+  right: 18px;
+  padding: 0;
+  max-width: none;
+  background: var(--news);
+  border-radius: 50%;
+}
+.news-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--news);
+  color: #fff;
+  font-family: "M PLUS Rounded 1c";
+  font-weight: 700;
+  font-size: 10px;
+  line-height: 1;
+  box-shadow: 0 0 0 1.5px var(--cream);
+}
+.tray-icon .news-badge,
+.task-chat .news-badge.corner {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  min-width: 14px;
+  height: 14px;
+  font-size: 9px;
+}
+.tray-aftie,
+.task-chat,
+.task-tab,
+.tools-grid button,
+.start-grid button {
+  position: relative;
+}
+.task-chat.focused {
+  background: var(--lilac);
+}
+.tools-grid button .news-dot.corner {
+  top: 4px;
+  right: 4px;
+}
+.item-list .item.is-new strong {
+  font-weight: 800;
+}
+.item-list .item.is-new strong::before,
+.file-pane .is-new > span:first-of-type::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--news);
+  margin-right: 5px;
+  vertical-align: 1px;
+}
+.app-sidebar button .news-dot {
+  margin-left: 6px;
+}
+.tree-label .news-dot {
+  margin-left: 4px;
+  width: 6px;
+  height: 6px;
+}
+.tree-label .news-dot.within {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--news);
+}
+.chat-bubble.jumped {
+  outline: 2px solid var(--hotpink);
+  outline-offset: 2px;
+}
+/* Postbox: why Send is paused, in plain words. */
+.send-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.send-note.ready {
+  color: #2f5a44;
+  font-weight: 700;
+}
+.draft-composer .primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.console-chat .news-badge {
+  margin-left: 4px;
+  vertical-align: 1px;
+}
+.console-collapse {
+  position: relative;
+}
+.file-pane [data-new="within"] > span:first-of-type::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--news);
+  margin-right: 5px;
+  vertical-align: 1px;
+}

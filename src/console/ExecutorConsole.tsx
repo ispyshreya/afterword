@@ -5,6 +5,10 @@ import { audio } from "../engine/audio/AudioEngine";
 import { currentObjectives, useGame } from "../engine/state/store";
 import { toolUnlocks } from "../content/chapters";
 import { lockedByLockdown } from "../engine/systems/tools";
+import { NewsDot, newsProps } from "../engine/os/NewsDot";
+import { unreadLabel, useUnreadChat } from "../engine/os/Notifications";
+import { newsKey, placeHasNews } from "../content/news";
+import { persona } from "../content/chat";
 export default function ExecutorConsole({
   open,
 }: {
@@ -13,6 +17,13 @@ export default function ExecutorConsole({
   const g = useGame(),
     [collapsed, setCollapsed] = useState(false),
     [clicks, setClicks] = useState(0);
+  const unread = useUnreadChat();
+  const toolIsNew = (tool: string) =>
+    g.toolAvailable(tool) && g.fresh.includes(newsKey("Console", tool));
+  const anyNew =
+    unread > 0 ||
+    Object.keys(toolUnlocks).some(toolIsNew) ||
+    placeHasNews(g.fresh, "Console");
   const mood = useFx((s) => s.aftie),
     flipping = useFx((s) => s.flipping);
   // A tool that becomes available flips its tile over and Aftie waves.
@@ -55,11 +66,13 @@ export default function ExecutorConsole({
         </button>
         <h2>afterword</h2>
         <button
-          className="bare"
-          title="Collapse console"
+          className="bare console-collapse"
+          title={collapsed ? "Expand console" : "Collapse console"}
+          {...newsProps(collapsed && anyNew)}
           onClick={() => setCollapsed(!collapsed)}
         >
           {collapsed ? "‹" : "›"}
+          {collapsed && anyNew && <NewsDot corner />}
         </button>
       </div>
       {!collapsed && (
@@ -113,7 +126,9 @@ export default function ExecutorConsole({
                       : undefined
                 }
                 disabled={!g.toolAvailable(tool)}
+                {...newsProps(toolIsNew(tool))}
                 onClick={() => {
+                  g.seen(newsKey("Console", tool));
                   g.useTool(tool, tool === "Show Hidden" ? "on" : undefined);
                   if (tool === "Recovery") open("Recycle Bin");
                   else if (tool === "Show Hidden") open("My Files");
@@ -133,6 +148,7 @@ export default function ExecutorConsole({
                   {g.toolAvailable(tool) ? "◇" : "▣"}
                 </span>
                 {tool}
+                {toolIsNew(tool) && <NewsDot corner />}
               </button>
             ))}
           </div>
@@ -160,6 +176,19 @@ export default function ExecutorConsole({
             <br />
             <button className="bare" onClick={() => open("Case File")}>
               Assignment details
+            </button>
+            {" · "}
+            <button
+              className="bare console-chat"
+              aria-label={`Chat with ${persona(g.chapter).name.split(" ")[0]}${unread ? `, ${unreadLabel(unread)}` : ""}`}
+              onClick={() => open("Chat")}
+            >
+              Chat with {persona(g.chapter).name.split(" ")[0]}
+              {unread > 0 && (
+                <span className="news-badge" aria-hidden="true">
+                  {unread}
+                </span>
+              )}
             </button>
           </footer>
         </>

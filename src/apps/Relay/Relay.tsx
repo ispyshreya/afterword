@@ -15,6 +15,8 @@ import {
 import { useSearchReport } from "../../engine/os/useSearchReport";
 import { VoiceMessageBody } from "./VoiceMessage";
 import { isVoiceMessage } from "../../content/media";
+import { NewsDot, newsProps } from "../../engine/os/NewsDot";
+import { newsKey } from "../../content/news";
 
 /**
  * One message. Every message renders the same way, whatever it holds; a
@@ -71,6 +73,9 @@ export default function Relay() {
       )
       .sort((a, b) => a.date.localeCompare(b.date));
   useSearchReport("Relay", query);
+  // A thread with messages that arrived since it was last read.
+  const threadIsNew = (t: string) =>
+    all.some((i) => i.folder === t && g.fresh.includes(newsKey("Relay", i.id)));
   const roving = useRovingFocus(items.map((i) => i.id));
   return (
     <div className="app-list-layout">
@@ -99,12 +104,14 @@ export default function Relay() {
             <button
               className={t === thread ? "selected" : ""}
               key={t}
+              {...newsProps(threadIsNew(t))}
               onClick={() => {
                 setThread(t);
                 setQuery("");
               }}
             >
               {t}
+              {threadIsNew(t) && <NewsDot />}
             </button>
           ))}
         </aside>

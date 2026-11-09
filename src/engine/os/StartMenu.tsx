@@ -8,6 +8,9 @@ import { openNode } from "./openFile";
 import { useSearchReport } from "./useSearchReport";
 import type { OpenApp } from "./WindowManager";
 import { REDUCED_MS } from "../vfx/effects";
+import { NewsDot, newsProps } from "./NewsDot";
+import { placeHasNews } from "../../content/news";
+import { useUnreadChat } from "./Notifications";
 
 export function startMenuApps(tidepoolListed: boolean): string[] {
   return [
@@ -62,6 +65,9 @@ export default function StartMenu({
   const files = fsView(viewOf(g)).files;
   const recent = recentDocuments(files, g.openedFiles);
   const found = startSearch(query, programs, files);
+  const unread = useUnreadChat();
+  const isNew = (name: string) =>
+    name === "Chat" ? unread > 0 : placeHasNews(g.fresh, name);
   const launch = (name: string) => {
     open(name);
     onClose();
@@ -96,9 +102,15 @@ export default function StartMenu({
         <small className="start-label">PROGRAMS</small>
         <div className="start-grid">
           {programs.map((name) => (
-            <motion.button key={name} {...item()} onClick={() => launch(name)}>
+            <motion.button
+              key={name}
+              {...item()}
+              {...newsProps(isNew(name))}
+              onClick={() => launch(name)}
+            >
               <Icon name={name} size={22} />
               {name}
+              {isNew(name) && <NewsDot corner />}
             </motion.button>
           ))}
         </div>

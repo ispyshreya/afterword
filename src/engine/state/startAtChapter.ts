@@ -235,6 +235,9 @@ export function chapterStartState(chapter: number, base: GameData): GameData {
     cooldowns: {},
     lastProgressAt: playtimeSeconds,
     run: "select",
+    // A chapter starts with everything read and nothing marked new.
+    fresh: [],
+    chatSeen: s.chatLog.length,
   };
 }
 

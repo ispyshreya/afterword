@@ -37,7 +37,15 @@ import StartMenu from "./engine/os/StartMenu";
 import Taskbar from "./engine/os/Taskbar";
 import Dialog from "./engine/os/Dialog";
 import DebugPanel from "./engine/os/DebugPanel";
-import { Toast, WipeBar } from "./engine/os/Notifications";
+import {
+  setChatVisible,
+  startChatNotices,
+  Toasts,
+  useNotices,
+  WipeBar,
+} from "./engine/os/Notifications";
+import { startNews } from "./engine/systems/news";
+import { NewsDescriptions } from "./engine/os/NewsDot";
 type SavedRun = { state?: Partial<GameData> } | null | undefined;
 /** True when a main assignment is in progress, in memory or on disk. */
 function startedSave(g: GameData, saves: Record<string, unknown>) {
@@ -63,6 +71,7 @@ export default function App() {
     wm = useWindows();
   const open: OpenApp = (app, id = app, title = app, origin) => {
     wm.open(app, id, app === "Chat" ? persona(g.chapter).title : title, origin);
+    g.seenApp(app);
     g.fire({ type: "appOpened", id: app });
     audio.sfx("open");
   };
@@ -75,6 +84,20 @@ export default function App() {
     [],
   );
   useEffect(() => startChatPacer(), []);
+  useEffect(() => startChatNotices(), []);
+  useEffect(() => startNews(), []);
+  // Marcus's lines are read while his window is on screen; otherwise they
+  // are announced (Notifications.tsx) and counted as unread.
+  const chatVisible =
+    screen === "desktop" &&
+    !g.ending &&
+    wm.windows.some((w) => w.app === "Chat" && !w.minimized);
+  useEffect(() => setChatVisible(chatVisible), [chatVisible]);
+  /** Open the chat with one of its lines in view (a chat toast). */
+  const openChatAt = (index: number) => {
+    useNotices.setState({ jumpTo: index });
+    open("Chat");
+  };
   // Load app code in idle time once the desktop is up, so windows open instantly.
   useEffect(() => {
     if (screen !== "desktop") return;
@@ -254,6 +277,7 @@ export default function App() {
         <div className="webcam-led" />
         {screen === "desktop" && !g.ending && (
           <>
+            <NewsDescriptions />
             <Desktop open={open} />
             <ExecutorConsole open={open} />
             <WipeBar />
@@ -595,7 +619,10 @@ export default function App() {
             <ContextMenu />
           </>
         )}
-        <Toast />
+        <Toasts
+          chat={screen === "desktop" && !g.ending}
+          onOpenChat={openChatAt}
+        />
         {g.quitRequested && (
           <Dialog
             title="Are you sure?"

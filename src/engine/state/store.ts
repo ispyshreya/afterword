@@ -56,6 +56,7 @@ import { runRules, RuleHost } from "../systems/rules";
 import { readSaves, writeSave, decodeSave } from "./saves";
 import { chapterStartState } from "./startAtChapter";
 import { chapterHeld, readyToAdvance, repairMissingLines } from "./progression";
+import { clearApp, clearOpened } from "../../content/news";
 
 /** Files vanish from the wipe in a batch every this many seconds. */
 const WIPE_BATCH_SECONDS = 20;
@@ -165,6 +166,13 @@ export type GameData = {
   lastProgressAt: number;
   /** Recycle Bin entries restored to their folders, one by one or all at once. */
   restoredFiles: string[];
+  /**
+   * "New" marks not yet opened (content/news.ts): things that appeared
+   * while the player was here. Saves from before marks existed have none.
+   */
+  fresh: string[];
+  /** Chat log entries the player has seen; Marcus's lines after this are unread. */
+  chatSeen: number;
 };
 export type RunKind = "main" | "select";
 /** Version stamped on every save and expected when restoring the autosave. */
@@ -223,12 +231,33 @@ export const initialData = (): GameData => ({
   extraObjectives: [],
   lastProgressAt: 0,
   restoredFiles: [],
+  fresh: [],
+  chatSeen: 0,
 });
 /** A stored save over the defaults, so fields added later are present. */
 const withDefaults = (saved: unknown): GameData => ({
   ...initialData(),
   ...((saved ?? {}) as Partial<GameData>),
 });
+/**
+ * A save restored with its chat history repaired (progression.ts). A save
+ * from before unread counts existed has read everything; lines the repair
+ * puts back into history count as read too.
+ */
+export function restoredData(saved: unknown): GameData {
+  const before = withDefaults(saved),
+    after = repairMissingLines(before);
+  const recorded = (saved as Partial<GameData> | null)?.chatSeen;
+  const inserted = after.chatLog.length - before.chatLog.length;
+  return {
+    ...after,
+    chatSeen:
+      typeof recorded === "number"
+        ? Math.min(after.chatLog.length, recorded + inserted)
+        : after.chatLog.length,
+    fresh: Array.isArray(after.fresh) ? after.fresh : [],
+  };
+}
 type Actions = {
   newGame: () => void;
   /** Start a separate Chapter Select run at the start of `chapter`. */
@@ -282,6 +311,14 @@ type Actions = {
   gate: (name: keyof typeof gates) => boolean;
   toast: (text: string) => void;
   toastText: string;
+  /** Replace the "new" marks (the news system keeps them in step with the view). */
+  setFresh: (fresh: string[]) => void;
+  /** The player opened something that carries a mark. */
+  seen: (key: string) => void;
+  /** The player opened an app: marks that only point at the app clear. */
+  seenApp: (app: string) => void;
+  /** The player has seen the chat log up to this many entries. */
+  markChatSeen: (count: number) => void;
   quitRequested: boolean;
   requestQuit: (value: boolean) => void;
   debug: boolean;
@@ -420,6 +457,19 @@ const gameStore = create<Game>()(
           runRules(event, host);
         },
         perform: (actions) => actions.forEach(runAction),
+        setFresh: (fresh) => set({ fresh }),
+        seen: (key) => {
+          if (get().fresh.includes(key))
+            set((s) => ({ fresh: s.fresh.filter((k) => k !== key) }));
+        },
+        seenApp: (app) => {
+          const s = get(),
+            fresh = clearApp(s.fresh, app);
+          if (fresh.length !== s.fresh.length) set({ fresh });
+        },
+        markChatSeen: (count) => {
+          if (count > get().chatSeen) set({ chatSeen: count });
+        },
         newGame: () => {
           const { settings, endingsSeen, noHintEndings } = get();
           set({
@@ -503,7 +553,11 @@ const gameStore = create<Game>()(
         },
         openEvidence: (id) => {
           const s = get();
-          set({ openedFiles: { ...s.openedFiles, [id]: s.playtimeSeconds } });
+          const fresh = clearOpened(s.fresh, id);
+          set({
+            openedFiles: { ...s.openedFiles, [id]: s.playtimeSeconds },
+            ...(fresh.length !== s.fresh.length ? { fresh } : {}),
+          });
           get().fire({ type: "fileOpened", id });
         },
         useTool: (tool, value) =>
@@ -819,7 +873,7 @@ const gameStore = create<Game>()(
         },
         load: (value) => {
           try {
-            const decoded = repairMissingLines(withDefaults(decodeSave(value)));
+            const decoded = restoredData(decodeSave(value));
             const current = get();
             set({
               ...initialData(),
@@ -861,7 +915,7 @@ const gameStore = create<Game>()(
       merge: (persisted, current) => ({
         ...current,
         ...initialData(),
-        ...repairMissingLines(withDefaults(persisted)),
+        ...restoredData(persisted),
         noHintEndings: noHintEndingsOf((persisted ?? {}) as GameData),
         ending: null,
       }),

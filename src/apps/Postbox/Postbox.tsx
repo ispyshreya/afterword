@@ -9,7 +9,10 @@ import {
   startPinDrag,
 } from "../../engine/os/ContextMenu";
 import AttachPicker from "../../engine/os/AttachPicker";
+import { draftSendState } from "../../content/sending";
 import { draftSendAction } from "../../content/media";
+import { NewsDot, newsProps } from "../../engine/os/NewsDot";
+import { newsKey } from "../../content/news";
 import { useRovingFocus } from "../../engine/os/keyboard";
 import { useSearchReport } from "../../engine/os/useSearchReport";
 export default function Postbox({
@@ -34,6 +37,7 @@ export default function Postbox({
       )
       .sort((a, b) => b.date.localeCompare(a.date));
   const current = all.find((i) => i.id === selected);
+  const isNew = (id: string) => g.fresh.includes(newsKey("Postbox", id));
   useSearchReport("Postbox", query);
   const roving = useRovingFocus(items.map((i) => i.id));
   return (
@@ -88,6 +92,7 @@ export default function Postbox({
             >
               {f}{" "}
               <small>{all.filter((i) => i.folder === f).length || ""}</small>
+              {all.some((i) => i.folder === f && isNew(i.id)) && <NewsDot />}
             </button>
           ))}
           <small>All mail is cached locally.</small>
@@ -95,8 +100,9 @@ export default function Postbox({
         <div className="item-list" {...roving.listProps}>
           {items.map((i) => (
             <button
-              className={`item ${selected === i.id ? "selected" : ""}`}
+              className={`item ${selected === i.id ? "selected" : ""} ${isNew(i.id) ? "is-new" : ""}`}
               key={i.id}
+              {...newsProps(isNew(i.id))}
               {...roving.itemProps(i.id)}
               draggable
               onDragStart={(e) => startPinDrag(e, i)}
@@ -151,6 +157,8 @@ function DraftComposer({
   onChange: (ids: string[]) => void;
 }) {
   const g = useGame();
+  const send = draftSendState(draftId, g);
+  const noteId = `send-note-${draftId}`;
   return (
     <div
       className="draft-composer"
@@ -166,18 +174,24 @@ function DraftComposer({
       <AttachPicker value={value} onChange={onChange} />
       <button
         className="primary"
+        disabled={!send.ready}
+        title={send.note}
+        aria-describedby={noteId}
         onClick={() => {
           const action = draftSendAction(draftId);
-          if (action && g.gate("finalActions"))
+          if (action && send.ready)
             g.finish(action, value.includes(keyRecordingId));
-          else
-            g.toast(
-              "Sending is paused while this device is under executor review.",
-            );
         }}
       >
         Send
       </button>
+      <p
+        id={noteId}
+        className={`send-note ${send.ready ? "ready" : ""}`}
+        role="status"
+      >
+        {send.note}
+      </p>
     </div>
   );
 }

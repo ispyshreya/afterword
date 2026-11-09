@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { NewsDot, newsProps } from "../../engine/os/NewsDot";
+import { idOf, newsKey, placeOf } from "../../content/news";
 import { audio } from "../../engine/audio/AudioEngine";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
@@ -103,6 +105,16 @@ function Explorer({ open, start = HOME }: { open: OpenApp; start?: string }) {
   // drops the explorer back to the home folder.
   const wanted = hist.stack[hist.at];
   const here = fs.exists(wanted) ? wanted : HOME;
+  // A new folder or drive is marked until the player opens it.
+  const seen = g.seen;
+  useEffect(() => seen(newsKey("My Files", "folder:" + here)), [here]);
+  const newFolders = g.fresh
+    .filter((k) => placeOf(k) === "My Files")
+    .map((k) => idOf(k).slice("folder:".length));
+  const marks: FolderMarks = {
+    isNew: (path) => newFolders.includes(path),
+    within: (path) => newFolders.some((p) => p.startsWith(path + "\\")),
+  };
   function go(path: string) {
     setSelected(null);
     setQuery("");
@@ -260,6 +272,7 @@ function Explorer({ open, start = HOME }: { open: OpenApp; start?: string }) {
           expanded={expanded}
           setExpanded={setExpanded}
           go={go}
+          marks={marks}
         />
         <div
           className="file-pane"
@@ -285,7 +298,11 @@ function Explorer({ open, start = HOME }: { open: OpenApp; start?: string }) {
               <button
                 key={n.path}
                 data-path={n.path}
-                className={`${details ? "file-row" : "file-icon"} ${n.path === selected ? "selected" : ""} ${n.hidden ? "ghost" : ""} ${justRestored(n.id) ? "just-restored" : ""} ${nodeVanishing(n, g.wipeSeconds) ? "wipe-vanish" : ""}`}
+                className={`${details ? "file-row" : "file-icon"} ${n.path === selected ? "selected" : ""} ${n.hidden ? "ghost" : ""} ${justRestored(n.id) ? "just-restored" : ""} ${nodeVanishing(n, g.wipeSeconds) ? "wipe-vanish" : ""} ${isFolder(n) && marks.isNew(n.path) ? "is-new" : ""}`}
+                {...newsProps(
+                  isFolder(n) && marks.isNew(n.path),
+                  isFolder(n) && marks.within(n.path),
+                )}
                 title={q ? n.parent : details ? undefined : n.name}
                 onClick={() => setSelected(n.path)}
                 onDoubleClick={() => {
@@ -337,18 +354,25 @@ function Explorer({ open, start = HOME }: { open: OpenApp; start?: string }) {
   );
 }
 
+/** Which folders are new, and which hold a new folder somewhere inside. */
+type FolderMarks = {
+  isNew: (path: string) => boolean;
+  within: (path: string) => boolean;
+};
 function FolderTree({
   fs,
   here,
   expanded,
   setExpanded,
   go,
+  marks,
 }: {
   fs: FsView;
   here: string;
   expanded: string[];
   setExpanded: (f: (e: string[]) => string[]) => void;
   go: (path: string) => void;
+  marks: FolderMarks;
 }) {
   const subfolders = (path: string) =>
     fs.folders
@@ -380,6 +404,7 @@ function FolderTree({
           <button
             className="tree-label"
             aria-current={f.path === here ? "location" : undefined}
+            {...newsProps(marks.isNew(f.path), marks.within(f.path))}
             onClick={() => go(f.path)}
             onContextMenu={(e) =>
               openPlainContext(e, nodeProperties(f), () => go(f.path))
@@ -396,6 +421,9 @@ function FolderTree({
               size={16}
             />
             <span>{f.path === HOME ? "wren" : f.name}</span>
+            {(marks.isNew(f.path) || marks.within(f.path)) && (
+              <NewsDot within={!marks.isNew(f.path)} />
+            )}
           </button>
         </div>
         {isOpen && kids.map((k) => row(k, depth + 1))}

@@ -33,6 +33,15 @@ export const useChatPace = create<ChatPace>(() => ({
 export const chatIdle = (pace: ChatPace, logLength: number) =>
   pace.shown >= logLength && !pace.typing && !pace.quiet;
 
+/** Told the log index of each line Marcus delivers in play (not on a load). */
+const delivered = new Set<(index: number) => void>();
+export function onChatDelivered(fn: (index: number) => void) {
+  delivered.add(fn);
+  return () => {
+    delivered.delete(fn);
+  };
+}
+
 let generation = 0,
   busy = false,
   started = false;
@@ -85,6 +94,7 @@ function pump() {
       shown: useChatPace.getState().shown + 1,
       quiet: !!m.holdAfter,
     });
+    if (!m.ghost) delivered.forEach((fn) => fn(shown));
     const done = () => {
       useChatPace.setState({ quiet: false });
       busy = false;

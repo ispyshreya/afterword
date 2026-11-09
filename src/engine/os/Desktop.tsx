@@ -8,7 +8,14 @@ import { allocateIcons } from "./iconGrid";
 import { openAppContext, openContext } from "./ContextMenu";
 import { centerOf, lastPressPoint, type OpenApp } from "./WindowManager";
 import { Rect } from "./windowGeometry";
+import { NewsDot, newsProps } from "./NewsDot";
+import { newsKey, placeHasNews } from "../../content/news";
 import { ICON_DRIFT_COOLDOWN_MS, pickDrift } from "../vfx/schedule";
+import {
+  desktopNewsId,
+  lateDesktopIcons,
+  lateIconFile,
+} from "../../content/news";
 
 /** Desktop icons fade out one by one while the remote wipe runs. */
 const DESKTOP_APPS = 16;
@@ -39,12 +46,8 @@ const DRIFT_CHECK_MS = 45000;
 /** Chance per check, once the cooldown is over. */
 const DRIFT_CHANCE = 0.35;
 
-/** Shortcuts that appear on the desktop late in the story. */
-export const lateDesktopIcons = ["READ_ME_LISTENER.txt", "TIDEPOOL"];
-/** File behind a late desktop shortcut, if it is a document. */
-const lateIconFile: Record<string, string> = {
-  "READ_ME_LISTENER.txt": "listener",
-};
+/** Shortcuts that appear on the desktop late in the story (content/news). */
+export { lateDesktopIcons };
 
 /**
  * Every icon that can ever be on the desktop, in grid order. Cells are
@@ -89,8 +92,17 @@ export default function Desktop({ open }: { open: OpenApp }) {
     }, DRIFT_CHECK_MS);
     return () => clearInterval(timer);
   }, [drifting, shown.join("|")]);
-  const launch = (name: string, el: Element | null) =>
+  const late = (name: string) => lateDesktopIcons.includes(name);
+  // A late shortcut is new until it is opened; an app is new while
+  // something inside it is.
+  const isNew = (name: string) =>
+    late(name)
+      ? g.fresh.includes(newsKey("Desktop", desktopNewsId(name)))
+      : placeHasNews(g.fresh, name);
+  const launch = (name: string, el: Element | null) => {
+    if (late(name)) g.seen(newsKey("Desktop", desktopNewsId(name)));
     open(name, name, name, centerOf(el));
+  };
   return (
     <>
       <div className="desktop-brand">
@@ -110,6 +122,7 @@ export default function Desktop({ open }: { open: OpenApp }) {
             <button
               key={name}
               data-icon={name}
+              {...newsProps(isNew(name))}
               className={`desktop-icon ${lateDesktopIcons.includes(name) ? "listener-icon" : ""} ${selected === name ? "selected" : ""} ${vanishing.includes(name) ? "wipe-vanish" : ""} ${drift?.name === name ? "drifted" : ""}`}
               style={{
                 left: cell.x,
@@ -142,6 +155,7 @@ export default function Desktop({ open }: { open: OpenApp }) {
             >
               <Icon name={name} size={32} />
               <span>{name}</span>
+              {isNew(name) && <NewsDot corner />}
             </button>
           );
         })}

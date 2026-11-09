@@ -12,7 +12,15 @@ vi.mock("../src/engine/sprites/PixelSprite", async (real) => ({
 import { appNames } from "../src/engine/sprites/PixelSprite";
 import { initialData, pickData, useGame } from "../src/engine/state/store";
 import Dialog from "../src/engine/os/Dialog";
-import { ToastCard, WipeBanner } from "../src/engine/os/Notifications";
+import {
+  ChatToastCard,
+  ToastCard,
+  unreadLabel,
+  WipeBanner,
+} from "../src/engine/os/Notifications";
+import Taskbar from "../src/engine/os/Taskbar";
+import type { WindowSystem } from "../src/engine/os/WindowManager";
+
 import { visibleDesktopApps } from "../src/engine/os/Desktop";
 import { startMenuApps } from "../src/engine/os/StartMenu";
 import {
@@ -177,6 +185,41 @@ describe("dialogs and notifications", () => {
       }),
     );
     expect(out).not.toContain("role=");
+  });
+
+  test("chat toast names the sender, shows the line and opens the chat", () => {
+    const out = html(
+      createElement(ChatToastCard, {
+        name: "Sender",
+        portrait: "Sender",
+        text: "first line",
+        count: 2,
+        index: 3,
+        onOpen: () => {},
+      }),
+    );
+    expect(out).toContain(
+      '<button class="toast chat-toast" data-chat-index="3">',
+    );
+    expect(out).toContain("Sender");
+    expect(out).toContain("first line");
+    expect(out).toContain("2 new messages");
+    expect(out).toContain("Open chat");
+  });
+
+  test("the taskbar keeps a chat button with the chat closed, and the tray ghost opens it", () => {
+    const wm = { windows: [] } as unknown as WindowSystem;
+    const out = html(
+      createElement(Taskbar, { wm, open: () => {}, onToggleStart: () => {} }),
+    );
+    expect(out).toMatch(
+      /<button class="task-chat[^"]*" data-window-id="Chat"[^>]*aria-pressed="false"><span>Chat<\/span><\/button>/,
+    );
+    expect(out).toMatch(
+      /class="tray-icon tray-aftie"[^>]*aria-label="Open chat"/,
+    );
+    expect(unreadLabel(1)).toBe("1 unread message");
+    expect(unreadLabel(3)).toBe("3 unread messages");
   });
 
   test("toast card shows its text", () => {

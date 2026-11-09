@@ -19,6 +19,7 @@ import {
 import { chatIdle, useChatPace } from "../../engine/systems/chatPacer";
 import { useFx } from "../../engine/vfx/fxStore";
 import { audio } from "../../engine/audio/AudioEngine";
+import { useNotices } from "../../engine/os/Notifications";
 
 /** Every chat bubble is an ordinary item: right-click or drag to pin it. */
 export function chatItem(message: ChatMessage, index: number): ContentItem {
@@ -90,7 +91,11 @@ export default function Chat() {
   const shown = Math.min(pace.shown, g.chatLog.length);
   const log = useRef<HTMLDivElement | null>(null),
     newest = useRef(-1);
+  const jumpTo = useNotices((s) => s.jumpTo),
+    jumpTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
+    // Opened from a chat toast: that line comes into view and takes focus.
+    if (useNotices.getState().jumpTo !== null) return;
     // A player reading older messages by keyboard is not pulled to the end
     // by a new one; the bubble with focus stays where it is.
     const el = document.activeElement as HTMLElement | null;
@@ -105,6 +110,28 @@ export default function Chat() {
       behavior: g.settings.reduceMotion ? "auto" : "smooth",
     });
   }, [shown, pace.typing]);
+  useEffect(() => {
+    if (jumpTo === null) return;
+    const el = log.current?.querySelector<HTMLElement>(
+      `[data-chat="${jumpTo}"]`,
+    );
+    if (!el) return;
+    useNotices.setState({ jumpTo: null });
+    el.scrollIntoView({
+      block: "center",
+      behavior: g.settings.reduceMotion ? "auto" : "smooth",
+    });
+    el.focus({ preventScroll: true });
+    el.classList.add("jumped");
+    if (jumpTimer.current) clearTimeout(jumpTimer.current);
+    jumpTimer.current = setTimeout(() => el.classList.remove("jumped"), 2400);
+  }, [jumpTo, shown]);
+  useEffect(
+    () => () => {
+      if (jumpTimer.current) clearTimeout(jumpTimer.current);
+    },
+    [],
+  );
   const idle = chatIdle(pace, g.chatLog.length);
   const choices = idle ? availableChoices(g) : [];
   const [avatar] = chatItems(viewOf(g));

@@ -78,7 +78,9 @@ const tabCenter = (id: string) =>
   typeof document === "undefined"
     ? null
     : centerOf(
-        document.querySelector(`.task-tab[data-window-id="${CSS.escape(id)}"]`),
+        document.querySelector(
+          `.task-tab[data-window-id="${CSS.escape(id)}"], .task-chat[data-window-id="${CSS.escape(id)}"]`,
+        ),
       );
 
 /** The rectangle a window occupies on screen right now. */

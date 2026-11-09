@@ -123,6 +123,9 @@ export function pageAt<T extends ContentItem>(
 /** Drafts whose Send button does something once the device allows it. */
 const draftActions: Record<string, "owen"> = { E_OWEN_DRAFT: "owen" };
 export const draftSendAction = (id: string) => draftActions[id] ?? null;
+/** The nudge when Postbox sending opens (content/sending.ts). */
+export const SEND_OPEN_TOAST =
+  "Postbox can send again: Drafts are no longer paused.";
 
 // --- Audio ------------------------------------------------------------------
 

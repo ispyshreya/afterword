@@ -334,6 +334,17 @@ const shapes: Record<string, string[]> = {
     ".kwwwwppppwwwwk.",
     ".kkkkkkkkkkkkkk.",
   ],
+  // The supervisor chat: a lilac bubble with a small heart, tail to the left.
+  Chat: [
+    "..kkkkkkkkkkkk..",
+    ".klllpplppllllk.",
+    ".klllpppppllllk.",
+    ".kllllppplllllk.",
+    ".klllllpllllllk.",
+    ".kkkkkkkkkkkkkk.",
+    "..kkk...........",
+    "..k.............",
+  ],
   Relay: [
     ".kkkkkkkkkkkkk..",
     ".kmmmmmmmmmmmk..",

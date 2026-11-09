@@ -1,5 +1,5 @@
 import { chapterRules, ObjectiveDef } from "../rules";
-import { HI_VIDEO_SECONDS } from "../media";
+import { HI_VIDEO_SECONDS, SEND_OPEN_TOAST } from "../media";
 
 // Chapter 7 — "TIDEPOOL".
 
@@ -56,7 +56,8 @@ export const rules = chapterRules(7, [
   {
     id: "ch7.wipeStarted",
     when: { event: "wipeStarted" },
-    do: [{ chat: "ch7.wipe" }],
+    // Sending opens with the wipe: say so where the player will see it.
+    do: [{ chat: "ch7.wipe" }, { toast: SEND_OPEN_TOAST }],
   },
   {
     id: "ch7.handedOver",

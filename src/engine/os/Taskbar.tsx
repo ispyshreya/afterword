@@ -3,6 +3,10 @@ import { useGame } from "../state/store";
 import { trayClockLabel } from "../systems/clock";
 import { pinDropped } from "./ContextMenu";
 import type { OpenApp, WindowSystem } from "./WindowManager";
+import { unreadLabel, useUnreadChat } from "./Notifications";
+import { NewsDot, NEWS_DESC } from "./NewsDot";
+import { placeHasNews } from "../../content/news";
+import { persona } from "../../content/chat";
 
 /** Hover text for the tray's status icons. */
 export const trayStatus = {
@@ -21,10 +25,25 @@ export default function Taskbar({
 }) {
   const playtimeSeconds = useGame((s) => s.playtimeSeconds);
   const corrupt = useGame((s) => s.corruption >= 4);
+  const fresh = useGame((s) => s.fresh);
+  const chapter = useGame((s) => s.chapter);
+  const seenApp = useGame((s) => s.seenApp);
+  const unread = useUnreadChat();
   const visible = wm.windows.filter((w) => !w.minimized);
   const focused = visible.length
     ? visible.reduce((a, b) => (b.z > a.z ? b : a)).id
     : null;
+  // The chat has a button of its own that is always on the taskbar, so it
+  // can be reopened at any time; it is not repeated among the window tabs.
+  const chat = wm.windows.find((w) => w.app === "Chat");
+  const assist = persona(chapter).title;
+  const chatName = unread ? `${assist}, ${unreadLabel(unread)}` : assist;
+  const toggleChat = () => {
+    if (!chat) open("Chat");
+    else if (chat.minimized) wm.restore(chat.id);
+    else if (chat.id === focused) wm.minimize(chat.id);
+    else wm.focus(chat.id);
+  };
   return (
     <footer className="taskbar">
       <button className="start" onClick={onToggleStart}>
@@ -38,23 +57,48 @@ export default function Taskbar({
       >
         <Icon name="Notebook" size={23} /> Notebook
       </button>
+      <button
+        className={`task-chat ${chat && chat.id === focused ? "focused" : ""} ${chat?.minimized ? "minimized" : ""}`}
+        data-window-id={chat?.id ?? "Chat"}
+        title={assist}
+        aria-label={chatName}
+        aria-pressed={!!chat && !chat.minimized}
+        onClick={toggleChat}
+      >
+        <Icon name="Chat" size={21} />
+        <span>Chat</span>
+        {unread > 0 && (
+          <span className="news-badge corner" aria-hidden="true">
+            {unread}
+          </span>
+        )}
+      </button>
       <div className="task-tabs">
-        {wm.windows.map((w) => (
-          <button
-            className={`task-tab ${w.id === focused ? "focused" : ""} ${w.minimized ? "minimized" : ""}`}
-            key={w.id}
-            data-window-id={w.id}
-            title={w.title}
-            onClick={() => {
-              if (w.minimized) wm.restore(w.id);
-              else if (w.id === focused) wm.minimize(w.id);
-              else wm.focus(w.id);
-            }}
-          >
-            <Icon name={w.app} size={21} />
-            <span>{w.app}</span>
-          </button>
-        ))}
+        {wm.windows
+          .filter((w) => w.app !== "Chat")
+          .map((w) => {
+            const news = placeHasNews(fresh, w.app);
+            return (
+              <button
+                className={`task-tab ${w.id === focused ? "focused" : ""} ${w.minimized ? "minimized" : ""}`}
+                key={w.id}
+                data-window-id={w.id}
+                data-new={news || undefined}
+                aria-describedby={news ? NEWS_DESC : undefined}
+                title={w.title}
+                onClick={() => {
+                  if (w.minimized) wm.restore(w.id);
+                  else if (w.id === focused) wm.minimize(w.id);
+                  else wm.focus(w.id);
+                  if (w.minimized || w.id !== focused) seenApp(w.app);
+                }}
+              >
+                <Icon name={w.app} size={21} />
+                <span>{w.app}</span>
+                {news && <NewsDot corner />}
+              </button>
+            );
+          })}
       </div>
       <div className="tray" role="group" aria-label="System tray">
         <span className="tray-icon" title={trayStatus.wifi}>
@@ -72,10 +116,16 @@ export default function Taskbar({
         </span>
         <button
           className="tray-icon tray-aftie"
-          title="Afterword Executor · connected"
-          onClick={() => open("Case File")}
+          title={`${assist} · connected`}
+          aria-label={`Open chat${unread ? `, ${unreadLabel(unread)}` : ""}`}
+          onClick={() => open("Chat")}
         >
           <PixelSprite size={18} corrupt={corrupt} />
+          {unread > 0 && (
+            <span className="news-badge" aria-hidden="true">
+              {unread}
+            </span>
+          )}
         </button>
         <span className="tray-clock">{trayClockLabel(playtimeSeconds)}</span>
       </div>
