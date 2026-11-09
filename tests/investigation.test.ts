@@ -7,6 +7,7 @@ import { chooseEnding } from "../src/content/endings";
 import { decodeSave } from "../src/engine/state/saves";
 import { initialData, pickData, useGame } from "../src/engine/state/store";
 import { chatLineEvidence } from "../src/content/pins";
+import { mustDoFor } from "../src/content/chapters";
 beforeEach(() => useGame.setState(initialData()));
 describe("fair deductions", () => {
   for (const d of deductions) {
@@ -60,6 +61,9 @@ test("password variants match precisely", () => {
 test("every deduction can advance the actual store from chapter 1 to chapter 7", () => {
   useGame.setState({ started: true, chapter: 1 });
   for (const d of deductions) {
+    // Each chapter's required supervisor lines arrive while it is played.
+    for (const item of mustDoFor(d.chapter))
+      if (item.line) useGame.getState().sayEvidence(item.line);
     for (const slot of d.slots)
       if (slot.type === "card") {
         // Chat-line evidence must be delivered before it can be pinned.

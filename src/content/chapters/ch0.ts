@@ -1,4 +1,10 @@
-import { chapterRules, ObjectiveDef } from "../rules";
+import {
+  CHAPTER_HELD_TOAST,
+  chapterRules,
+  MustDo,
+  ObjectiveDef,
+} from "../rules";
+import { chatDeliveries } from "../pins";
 
 // Chapter 0 — Prologue: "Intake". Rules scoped `{ min: 0 }` apply all game.
 
@@ -24,6 +30,20 @@ export const tasks: ObjectiveDef[] = [
     counter: { of: { keptPhotos: true }, target: 5 },
   },
 ];
+
+/**
+ * The prologue cannot end until these hold (see MustDo). The supervisor's
+ * answer to the player's question about himself is a card much later, so
+ * it is asked here, while the conversation is still small talk.
+ */
+export const mustDo: MustDo[] = chatDeliveries
+  .filter((d) => d.fromChapter === 0 && d.reply)
+  .map((d) => ({
+    id: `ch0.line.${d.evidenceId}`,
+    done: { said: d.evidenceId },
+    line: d.evidenceId,
+    note: "I don’t know the first thing about Marcus… maybe I should ask him something in the chat.",
+  }));
 
 /** The Notebook's first page before there is anything to deduce. */
 export const notebookIntro = {
@@ -73,8 +93,18 @@ export const rules = chapterRules(0, [
   {
     id: "ch0.queueDone",
     when: { event: "timeInChapter" },
-    if: { tasksDone: 0 },
+    if: { all: [{ tasksDone: 0 }, ...mustDo.map((m) => m.done)] },
     do: [{ advanceChapter: true }],
+  },
+  {
+    // The queue is done but the must-do list is not: the Notebook says why.
+    id: "ch0.held",
+    when: { event: "timeInChapter" },
+    if: {
+      all: [{ tasksDone: 0 }, { not: { all: mustDo.map((m) => m.done) } }],
+    },
+    once: true,
+    do: [{ toast: CHAPTER_HELD_TOAST }],
   },
   {
     id: "ch0.nudge",

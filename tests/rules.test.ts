@@ -290,6 +290,10 @@ describe("chapter beats", () => {
       .filter((i) => i.app === "Snapshots" && i.chapter === 0)
       .slice(0, 5);
     photos.forEach((p) => state().tag(p.id, "Keep for Family"));
+    // The queue is done, but the prologue's must-do list is not.
+    state().tick();
+    expect(state().chapter).toBe(0);
+    expect(state().choose("ch0.smalltalk", "howLong")).toBe(true);
     state().tick();
     expect(state().chapter).toBe(1);
   });

@@ -579,3 +579,46 @@ headers card; Properties for the email lists the header rows and has both
 "Pin to Notebook" (email) and "Pin <headers title>" buttons. The evidence
 title was left unchanged because the protected-content baseline covers it.
 The link lives in `detailCards` (src/content/pins.ts).
+
+## Session 14b (A3 + G1-G4 strict progression)
+
+### What the owner's save actually shows (A3 root cause)
+- The read-only checkpoint (chapter5.json, 2026-11-08) DOES contain
+  E_MARCUS_SLIP: chat index 10, chapter 2, at 2186 = 35 s after she last
+  opened episode2 (2151). It arrived in the same second as the "metadata
+  inspector" line (she was tagging a Relay thread), with the chat closed.
+  So in her run SLIP was delivered, silently, next to another line.
+- The line that is really missing from her save is E_MARCUS_WESTCOAST: her
+  log has no "You" lines at all, so she never asked "How long have you been
+  at Afterword?". D6.2 needs that card, and its hint tier 3 speaks of "the
+  west-coast chat" as if it had been said. Nothing ever told her to ask.
+  That is the Ch6 softlock.
+- The manager's in-memory reproduction of SLIP not arriving could not be
+  reproduced: from newGame/advance and from chapterStartState(2), opening
+  episode2 and ticking 35 s delivers it. (A state without `started: true`
+  never ticks, which would look like non-delivery.)
+
+### The fix
+- `MustDo` (content/rules.ts) per chapter, `mustDoFor` (chapters/index.ts):
+  - Ch0: WESTCOAST must be said (asked from the chat). ch0.queueDone now
+    needs it; ch0.held toasts once. Note: "I don't know the first thing
+    about Marcus... maybe I should ask him something in the chat."
+  - Ch2: SLIP must be said. Note: "I feel like I'm missing something from
+    that podcast... maybe I should go back to Waveline."
+- SLIP triggers (`episodeMaterial(2)` in pins.ts): episode2, script2, and
+  the restored production copies ep02_mix_master.wav, ep02_script_v1/v2.docx,
+  ep02_cold_open.txt (each schedules +35 s), plus episode2 playback >= 75 s.
+- Store (engine/state/progression.ts): chapters with pages advance only
+  when readyToAdvance (pages + must-do). Solving the last page with an item
+  missing toasts and the Notebook shows `heldNotes`; tick advances as soon
+  as the item is done. Lines already pending hide their note.
+- G3 `repairMissingLines` on load and on autosave hydration: for each
+  chapter < save.chapter, each must-do line not in the log is inserted:
+  timed lines at (last open of a trigger file in that chapter + delay),
+  before anything said at or after that second; asked lines (WESTCOAST) at
+  the end of that chapter, preceded by the player's question, with the
+  choice key and its flag recorded. chat:N pins at/after the insertion shift.
+  The owner's checkpoint gets WESTCOAST (+question) after her last Ch0 line
+  (index 3); SLIP keeps its neighbours. Ch5 and Ch6 then solve to Ch7.
+- tests/fixtures/checkpoint-chat.json: her chat skeleton (chapter, at, who,
+  evidence id only) and the episode open times, for CI.

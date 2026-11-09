@@ -1,4 +1,4 @@
-import { chapterRules, ObjectiveDef, Rule } from "../rules";
+import { chapterRules, MustDo, ObjectiveDef, Rule } from "../rules";
 import { chatDeliveries } from "../pins";
 import { episodeIds, relayThreads } from "./taskLists";
 
@@ -16,6 +16,20 @@ export const tasks: ObjectiveDef[] = [
     counter: { of: { tagged: relayThreads }, target: relayThreads.length },
   },
 ];
+
+/**
+ * The chapter cannot end until these hold (see MustDo). The supervisor line
+ * a later chapter needs as a card is earned here, by reading or listening to
+ * the episode it comments on.
+ */
+export const mustDo: MustDo[] = chatDeliveries
+  .filter((d) => d.fromChapter === 2 && !d.reply)
+  .map((d) => ({
+    id: `ch2.line.${d.evidenceId}`,
+    done: { said: d.evidenceId },
+    line: d.evidenceId,
+    note: "I feel like I’m missing something from that podcast… maybe I should go back to Waveline.",
+  }));
 
 /** Timed supervisor lines (see pins.ts): opening a file schedules, playback sends. */
 const deliveryRules: Rule[] = chatDeliveries.flatMap((d) => [

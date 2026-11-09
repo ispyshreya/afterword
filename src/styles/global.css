@@ -1128,6 +1128,12 @@ textarea {
   font-family: "Caveat";
   font-size: 25px;
 }
+/* A must-do item still missing at the end of a chapter. */
+.handwriting.held-note {
+  color: var(--plum);
+  margin: 18px 0 6px;
+  transform: rotate(-0.6deg);
+}
 .evidence-grid,
 .people-grid {
   display: grid;

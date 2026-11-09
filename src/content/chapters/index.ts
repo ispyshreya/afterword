@@ -6,7 +6,7 @@ import * as ch4 from "./ch4";
 import * as ch5 from "./ch5";
 import * as ch6 from "./ch6";
 import * as ch7 from "./ch7";
-import { Condition, ObjectiveDef, registerTasks, Rule } from "../rules";
+import { Condition, MustDo, ObjectiveDef, registerTasks, Rule } from "../rules";
 
 /**
  * Chapter data: names, corruption, tools, Marcus's queue, and the story rule
@@ -37,6 +37,11 @@ export const storyRules: Rule[] = chapters.flatMap((c) => c.rules);
 export const chapterTasks = (chapter: number): ObjectiveDef[] =>
   chapters[chapter]?.tasks ?? [];
 registerTasks(chapterTasks);
+/** Each chapter's hidden must-do list (see MustDo in ../rules). */
+export const mustDoFor = (chapter: number): readonly MustDo[] => {
+  const c = chapters[chapter] as { mustDo?: readonly MustDo[] } | undefined;
+  return c?.mustDo ?? [];
+};
 /** Task text only, by chapter. */
 export const surfaceTasks = chapters.map((c) => c.tasks.map((t) => t.text));
 

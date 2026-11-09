@@ -16,6 +16,7 @@ import {
 } from "../../content/chapters";
 import {
   Action,
+  CHAPTER_HELD_TOAST,
   GameEvent,
   meets,
   ObjectiveDef,
@@ -54,6 +55,7 @@ import { gameClock, WIPE_TOTAL_SECONDS } from "../systems/clock";
 import { runRules, RuleHost } from "../systems/rules";
 import { readSaves, writeSave, decodeSave } from "./saves";
 import { chapterStartState } from "./startAtChapter";
+import { chapterHeld, readyToAdvance, repairMissingLines } from "./progression";
 
 /** Files vanish from the wipe in a batch every this many seconds. */
 const WIPE_BATCH_SECONDS = 20;
@@ -221,6 +223,11 @@ export const initialData = (): GameData => ({
   extraObjectives: [],
   lastProgressAt: 0,
   restoredFiles: [],
+});
+/** A stored save over the defaults, so fields added later are present. */
+const withDefaults = (saved: unknown): GameData => ({
+  ...initialData(),
+  ...((saved ?? {}) as Partial<GameData>),
 });
 type Actions = {
   newGame: () => void;
@@ -642,9 +649,15 @@ const gameStore = create<Game>()(
           });
           audio.sfx("solved");
           get().fire({ type: "deductionSolved", id });
-          // The chapter's final deduction moves the story on.
-          if (pages.every((i) => get().deductionsSolved.includes(i.id)))
-            get().advance(s.chapter + 1);
+          // The chapter's final deduction moves the story on, once the
+          // chapter's must-do list is complete too (progression.ts). If
+          // something is missing, the Notebook says where to look and the
+          // chapter ends by itself as soon as it is done.
+          if (readyToAdvance(get())) get().advance(s.chapter + 1);
+          else if (chapterHeld(get())) {
+            triggers.emit("chapterHeld", String(s.chapter));
+            get().toast(CHAPTER_HELD_TOAST);
+          }
           void get().save("autosave");
           return true;
         },
@@ -703,6 +716,8 @@ const gameStore = create<Game>()(
           });
           for (const p of s.pendingChats)
             if (p.due <= seconds) get().sayEvidence(p.id);
+          // A held chapter ends as soon as its last must-do item is done.
+          if (readyToAdvance(get())) get().advance(get().chapter + 1);
           if (s.wipeSeconds !== null) {
             if (s.wipeSeconds <= 1) get().finish("timer");
             else {
@@ -804,7 +819,7 @@ const gameStore = create<Game>()(
         },
         load: (value) => {
           try {
-            const decoded = decodeSave(value);
+            const decoded = repairMissingLines(withDefaults(decodeSave(value)));
             const current = get();
             set({
               ...initialData(),
@@ -846,7 +861,7 @@ const gameStore = create<Game>()(
       merge: (persisted, current) => ({
         ...current,
         ...initialData(),
-        ...(persisted as Partial<GameData>),
+        ...repairMissingLines(withDefaults(persisted)),
         noHintEndings: noHintEndingsOf((persisted ?? {}) as GameData),
         ending: null,
       }),

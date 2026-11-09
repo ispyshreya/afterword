@@ -184,6 +184,32 @@ export type ObjectiveDef = {
   doneWhen?: Condition;
 };
 
+/**
+ * One item of a chapter's hidden must-do list. A chapter with deductions ends
+ * only when its last page is solved AND every must-do item holds, so nothing
+ * a later chapter needs can be skipped. While the last page is solved and an
+ * item is still missing, the Notebook shows its `note`: a line in the
+ * player's own voice that points at an app, never at a file.
+ */
+export type MustDo = {
+  id: string;
+  /**
+   * Done when this holds. Only `said`, `opened`, `flag`, `solved` and `any`
+   * of those are used, so Chapter Select can replay them (startAtChapter.ts).
+   */
+  done: Condition;
+  note: string;
+  /**
+   * A required supervisor line (evidence id). It must be in the chat log; a
+   * line already scheduled is on its way, so its note stays hidden.
+   */
+  line?: string;
+};
+
+/** Shown when a chapter's work is done but its must-do list is not. */
+export const CHAPTER_HELD_TOAST =
+  "Something still doesn’t add up. Check your Notebook.";
+
 /** Surface tasks per chapter; set by the chapter tables (see chapters/index.ts). */
 let taskTable: (chapter: number) => ObjectiveDef[] = () => [];
 export function registerTasks(fn: (chapter: number) => ObjectiveDef[]) {

@@ -1,0 +1,34 @@
+{
+  "note": "Chat history shape of a real Chapter 5 checkpoint: chapter, time and sender of each line, and which line is a card (ids only, no text). Also when the episode files were last opened.",
+  "chapter": 5,
+  "playtimeSeconds": 8315,
+  "chat": [
+    [0, 0, "Marcus"],
+    [0, 0, "Marcus"],
+    [0, 37, "Marcus"],
+    [1, 84, "Marcus"],
+    [1, 84, "Marcus"],
+    [1, 1094, "Marcus"],
+    [2, 1115, "Marcus"],
+    [2, 1115, "Marcus"],
+    [2, 1475, "Marcus"],
+    [2, 1601, "Marcus"],
+    [2, 2186, "Marcus", "E_MARCUS_SLIP"],
+    [2, 2186, "Marcus"],
+    [3, 2656, "Marcus"],
+    [3, 2656, "Marcus"],
+    [3, 2729, "Marcus"],
+    [3, 2884, "Marcus"],
+    [3, 3772, "Marcus"],
+    [3, 5268, "Marcus"],
+    [4, 7365, "Marcus"],
+    [4, 7835, "Marcus"],
+    [4, 8315, "Marcus"]
+  ],
+  "openedFiles": {
+    "episode4": 2136,
+    "episode3": 2148,
+    "episode2": 2151,
+    "episode1": 2153
+  }
+}

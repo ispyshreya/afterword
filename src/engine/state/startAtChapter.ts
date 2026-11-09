@@ -4,10 +4,11 @@ import { deductions } from "../../content/deductions";
 import {
   corruptionLevels,
   flagsEarnedIn,
+  mustDoFor,
   prologueAccounts,
   PROLOGUE_PHOTOS,
 } from "../../content/chapters";
-import { Action, GameEvent } from "../../content/rules";
+import { Action, Condition, GameEvent } from "../../content/rules";
 import { beatById, fillLine, Line } from "../../content/chat";
 import { chatDeliveries } from "../../content/pins";
 import { evidenceById } from "../../content/evidence";
@@ -129,6 +130,15 @@ export function chapterStartState(chapter: number, base: GameData): GameData {
     // Sounds, toasts, the LED, set pieces, saves and chapter or ending
     // changes have no lasting effect on a replayed run.
   };
+  /** Make a must-do condition hold (see MustDo for the shapes used). */
+  const satisfy = (c: Condition) => {
+    if ("said" in c) sayEvidence(c.said);
+    else if ("opened" in c) {
+      if (!(c.opened in s.openedFiles))
+        s.openedFiles = { ...s.openedFiles, [c.opened]: t };
+    } else if ("flag" in c) setFlag(c.flag);
+    else if ("any" in c && c.any.length) satisfy(c.any[0]);
+  };
   const host: RuleHost = {
     state: () => s,
     markFired: (id) => {
@@ -184,6 +194,8 @@ export function chapterStartState(chapter: number, base: GameData): GameData {
     // Lines that arrive while the player works through a chapter's files.
     for (const d of chatDeliveries)
       if (!d.reply && d.fromChapter === c) sayEvidence(d.evidenceId);
+    // The chapter's must-do list, done the way a player does it.
+    for (const item of mustDoFor(c)) satisfy(item.done);
     for (const d of deductions.filter((x) => x.chapter === c)) {
       for (const slot of d.slots) {
         if (slot.type !== "card" || s.evidence.includes(slot.answer)) continue;

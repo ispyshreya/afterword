@@ -1,6 +1,7 @@
 import { KeyboardEvent, useEffect, useRef, useState } from "react";
 import { notebookIntro } from "../../content/chapters";
 import { useGame } from "../../engine/state/store";
+import { heldNotes } from "../../engine/state/progression";
 import {
   askHint,
   hintCounter,
@@ -106,6 +107,11 @@ export function QuestionsTab() {
         )}
         {g.notebookNotes.map((n) => (
           <p className="handwriting" key={n}>
+            {n}
+          </p>
+        ))}
+        {heldNotes(g).map((n) => (
+          <p className="handwriting held-note" key={n} data-held-note>
             {n}
           </p>
         ))}

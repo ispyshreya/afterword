@@ -1,6 +1,7 @@
 import { canon } from "./canon";
 import { addDays, addSeconds, clockLabel } from "./dates";
 import { contentById } from "./index";
+import { deletedBatch } from "./recycle";
 import { ContentItem } from "./types";
 
 /**
@@ -61,6 +62,8 @@ export function pinnedCard(
  * - `onOpen`: opening any listed file schedules the line `delay` seconds later.
  * - `playback`: playing `file` past `at` seconds sends it immediately.
  * Either trigger is enough, so reading a transcript works as well as listening.
+ * A line that a later chapter needs is also on its chapter's must-do list
+ * (chapters/chN.ts `mustDo`), so the chapter cannot end without it.
  */
 export type ChatDelivery = {
   evidenceId: string;
@@ -72,6 +75,28 @@ export type ChatDelivery = {
   playback?: { file: string; at: number };
 };
 
+/**
+ * Every way to read or hear episode `n`: the released recording and its
+ * script, plus the production copies from the restored Season 2 folder (the
+ * final mix, the script drafts and the cold open). Any of them counts.
+ */
+export function episodeMaterial(n: number): string[] {
+  const tag = "ep" + String(n).padStart(2, "0");
+  const copies = [
+    `${tag}_mix_master.wav`,
+    `${tag}_script_v1.docx`,
+    `${tag}_script_v2.docx`,
+    `${tag}_cold_open.txt`,
+  ];
+  return [
+    "episode" + n,
+    "script" + n,
+    ...deletedBatch
+      .filter((f) => copies.includes(f.name) && contentById[f.contentRef])
+      .map((f) => f.contentRef),
+  ];
+}
+
 export const chatDeliveries: ChatDelivery[] = [
   {
     evidenceId: "E_MARCUS_WESTCOAST",
@@ -81,7 +106,7 @@ export const chatDeliveries: ChatDelivery[] = [
   {
     evidenceId: "E_MARCUS_SLIP",
     fromChapter: 2,
-    onOpen: ["episode2", "script2"],
+    onOpen: episodeMaterial(2),
     delay: 35,
     playback: { file: "episode2", at: 75 },
   },
