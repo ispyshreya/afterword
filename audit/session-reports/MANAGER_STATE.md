@@ -7,8 +7,8 @@
 - Owner save: never touched. Read-only backup and hashes in .scratch/owner-save-backup-2026-11-09/ (git-ignored); live save hashes must still match SHA256SUMS.txt there after every helper (unless the owner plays in between). Every change must keep that save loading (migration if needed).
 - Per-helper manager verification on the final build: npm test, build, test:shell, test:windows (drag fps >= 55), test:environment, test:a11y, test:audio, test:probe, routes E0/A/B/C/D, git status clean afterwards, diff scan (placeholders/TODO/emoji; story terms in commit messages and public text), owner-save load check. Max 2 continuations per helper; root-cause any timeout. Push after pass; all workflows green. Before stopping a verification run, kill its whole process tree.
 - Owner-reported issue outside the item list (not scheduled unless the owner asks): launching the installed game with a bare --debug flag exits silently; only "-- --debug" works.
-- Current helper: 14d
-- Current step: 14d helper running
+- Current helper: 14e
+- Current step: 14e helper running
 - Continuations used (current helper): 0 of 2
 
 ### Round 14 log
@@ -27,7 +27,10 @@
   - D3. Keep the test:deductions CI job.
   - D4. Keep the tray ghost opening the chat.
   - D5. An app icon's dot clears when the app is opened; inside the app each new item keeps its own unread marker until opened; markers depend only on newness. Assigned to 14d.
+- 14c CI on f80c8f5: Tests, Windows builds, UI routes all success.
 - 14d: helper started (B1-B5 plus D1, D2, D5). Continuations used: 0 of 2.
+- 14d: helper commits b4c5954 (D1+D2), c902814 (D5), 3f333fd (B1-B5), 073cebb and 375e687 (keyboard, text-size and check-script fixes), 5ac5851 (report); 716 tests reported. Protected baseline changed only for the two owner-approved fields (test proves scope). Commit messages spoiler-free; diff scan clean. Manager verification of 5ac5851: unit 716/716 (46 files), build, shell, windows (drag fps 59.3), environment, a11y, audio, probe, deductions, routes E0/A/B/C/D pass with zero renderer errors; git status clean; owner save hashes unchanged. Continuations used: 0 of 2. PASS. Owner to review new in-game wording (west-coast line, solved facts) on next play; queue-clear nudge is a toast (owner may prefer a Marcus line).
+- 14e: helper started (P1). Continuations used: 0 of 2.
 
 ## Round 13 (fix round from the Session 12 re-audit, audit/v2/)
 
