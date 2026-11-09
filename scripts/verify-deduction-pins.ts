@@ -14,6 +14,11 @@
 // planned card must reach the tray under its expected id, and each page must
 // show as solved.
 //
+// After the last page of a chapter with a hidden must-do item still missing
+// (a supervisor line not yet triggered), the chapter must stay put with a
+// handwritten pointer line in the Notebook, then end by itself once the
+// player reads (pass 1) or listens to (pass 2) the recording.
+//
 // Two focused checks run on the way:
 //   - Recycle Bin: after Restore All, the batch summary row is still on screen
 //     in the Icons view and pins; restored files pin from Properties.
@@ -36,7 +41,8 @@ import {
   deductions,
   slotAccepts,
 } from "../src/content/deductions";
-import { detailCards, tallyRowItem } from "../src/content/pins";
+import { chatDeliveries, detailCards, tallyRowItem } from "../src/content/pins";
+import { mustDoFor } from "../src/content/chapters";
 import { deletedBatch } from "../src/content/recycle";
 import { ContentItem, Deduction, DeductionSlot } from "../src/content/types";
 import { chapterStartState } from "../src/engine/state/startAtChapter";
@@ -583,6 +589,65 @@ function cardFor(slot: DeductionSlot, pass: number) {
   return all[all.length - 1];
 }
 
+/**
+ * The chapter's hidden must-do list. A required line not yet sent holds the
+ * chapter after its last page, with the item's note in the Notebook; reading
+ * the recording (wait for the delay) or listening past its mark sends the
+ * line, and the chapter ends by itself.
+ */
+async function finishChapter(chapter: number, pass: number) {
+  const timed = mustDoFor(chapter).flatMap((m) => {
+    const d = chatDeliveries.find((x) => x.evidenceId === m.line);
+    return d && !d.reply && d.playback ? [{ m, d }] : [];
+  });
+  if (!timed.length) return;
+  const pages = deductions
+    .filter((d) => d.chapter === chapter)
+    .map((d) => d.id);
+  await openApp("Notebook");
+  const held = page.locator(".os-window.active [data-held-note]");
+  if (!(await held.count())) {
+    await closeAll();
+    log("  must-do: already done on the way");
+    return;
+  }
+  const notes = await held.allTextContents();
+  for (const { m } of timed)
+    if (!notes.includes(m.note))
+      throw new Error(`chapter ${chapter}: held without its note`);
+  for (const { d } of timed) {
+    const file = d.playback!.file;
+    const w = await openApp("Waveline");
+    await w
+      .locator(".audio-sidebar")
+      .getByRole("button", { name: contentById[file].title, exact: true })
+      .click();
+    if (pass === 0) await page.waitForTimeout(((d.delay ?? 0) + 2) * 1000);
+    else {
+      await w
+        .getByLabel("Audio position", { exact: true })
+        .fill(String(d.playback!.at - 1));
+      await w.getByRole("button", { name: /Play/ }).click();
+      await page.waitForTimeout(2500);
+      await w.getByRole("button", { name: /Pause/ }).click();
+    }
+  }
+  await openApp("Notebook");
+  await page.waitForFunction(
+    (ids) =>
+      !document.querySelector("[data-held-note]") &&
+      ids.every(
+        (id) =>
+          !document.querySelector(`.deduction-page[data-deduction="${id}"]`),
+      ),
+    pages,
+  );
+  await closeAll();
+  log(
+    `  must-do: held with its note, ended by ${pass === 0 ? "reading" : "listening"}`,
+  );
+}
+
 async function runChapter(chapter: number, pass: number) {
   const app = await launch(chapter);
   const started = Date.now();
@@ -640,6 +705,7 @@ async function runChapter(chapter: number, pass: number) {
       }
       for (const { d, cards } of plan) await solve(d, cards);
     }
+    await finishChapter(chapter, pass);
     log(
       `  chapter ${chapter} pass ${pass + 1}: ${pages.length} pages solved in ${((Date.now() - started) / 1000).toFixed(0)} s`,
     );
