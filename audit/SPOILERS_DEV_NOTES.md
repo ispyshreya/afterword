@@ -622,3 +622,48 @@ The link lives in `detailCards` (src/content/pins.ts).
   (index 3); SLIP keeps its neighbours. Ch5 and Ch6 then solve to Ch7.
 - tests/fixtures/checkpoint-chat.json: her chat skeleton (chapter, at, who,
   evidence id only) and the episode open times, for CI.
+
+## Session 14d (Notebook and guidance, owner decisions D1, D2, D5)
+
+### D1: the west-coast line
+- E_MARCUS_WESTCOAST body is now Marcus's aside after the five photos:
+  "I'll sign them off for the archive in a bit. sorry if I'm slow today,
+  inbox is still a disaster from my west coast trip in early feb lol.
+  family thing. bear with me :)". It is the second line of the
+  `ch0.photosDone` beat (after "5 for mom..."), delivered when the fifth
+  photo is tagged Keep for Family (a required prologue task).
+  Consistent with canon: present is 2026-03-23, Marcus says he is in Boston,
+  the murder is Feb 7 in Portland OR (Pearl District).
+- `ChatDelivery.inBeat` ("ch0.photosDone") replaces `reply`. The prologue no
+  longer waits for the small-talk question. "How long have you been at
+  Afterword?" still exists; its reply is plain text ("since the very
+  beginning! Danny and I go way back...") and never repeats the trip.
+- Must-do note (rarely seen now): "I feel like Marcus was in the middle of
+  telling me something... maybe I should look at the chat again."
+- `ch0.asideCatchUp`: a save inside Ch0 whose photos were already kept
+  before this change hears the line 2 s after its next tick.
+- Repair (progression.ts `exchangeEnd`): an inBeat line missing from a save
+  past Ch0 goes right after the last Ch0 occurrence of "5 for mom...", same
+  `at`, no question; without that line, at the end of Ch0. The owner's
+  checkpoint has "5 for mom" as its last Ch0 line (index 2), so the line
+  lands at index 3, as before, now without her question in front.
+- D6.2's card blank now reads "a message".
+
+### D2
+- E_PORT_ELLERY_IP title: "Received headers · a tape from 2009".
+- Baseline: evidence hash updated; `evidenceOutsideOwnerEdits` proves only
+  WESTCOAST.body and PORT_ELLERY_IP.title changed.
+
+### B2 card kinds, B3 facts
+- Kinds per blank: D1.1 record/recording; D1.2 timestamp/document; D2.1
+  message/web page; D2.2 message/record; D2.3 message/timestamp; D3.1
+  program/message; D3.2 timestamp/timestamp; D3.3 record/record; D4.1
+  timestamp/document; D4.2 photo/photo/photo/document; D5.1
+  timestamp/timestamp/message; D5.2 document/web page/document; D5.3
+  record/record; D6.1 document/person; D6.2 photo/web page/message; D6.3
+  message.
+- Facts live in deductions.ts `facts`, with times from canon (`at(event)`)
+  except D5.1's 2:12 AM rideshare drop-off, which a test checks against the
+  rideshare card. Each fact contains its word answers (tested).
+- First hint tier now names the app(s); a test checks each names an app
+  holding one of the page's accepted cards.

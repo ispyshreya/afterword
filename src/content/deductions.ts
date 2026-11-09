@@ -1,15 +1,21 @@
 import { deletionBatchCardIds } from "./recycle";
-import { Deduction, DeductionSlot } from "./types";
+import { canon } from "./canon";
+import { clockLabel } from "./dates";
+import { CardKind, Deduction, DeductionSlot } from "./types";
 /**
  * A blank that takes a card. `accepts` lists other cards that carry the same
  * fact: the same record reached from another app or view, or a sibling file
  * from the same batch. Never an unrelated item. The full list per blank is
  * recorded in the private dev notes.
  */
-const card = (answer: string, accepts?: readonly string[]): DeductionSlot =>
+const card = (
+  answer: string,
+  kind: CardKind,
+  accepts?: readonly string[],
+): DeductionSlot =>
   accepts?.length
-    ? { type: "card", answer, accepts }
-    : { type: "card", answer };
+    ? { type: "card", answer, kind, accepts }
+    : { type: "card", answer, kind };
 const word = (answer: string, options: string[]): DeductionSlot => ({
   type: "word",
   answer,
@@ -35,6 +41,31 @@ const openQuestions: Record<string, string> = {
   "D6.2": "Who was at her door?",
   "D6.3": "Who can you trust with what you have found?",
 };
+// What a solved page collapses into: the finding in plain words, in the
+// player's voice. Times and numbers come from canon.
+const at = (event: keyof typeof canon.dates) => clockLabel(canon.dates[event]);
+const facts: Record<string, string> = {
+  "D1.1": `Wren had been sober for ${canon.soberDays} days when she died, and she didn’t keep any medicine at home.`,
+  "D1.2": `Wren’s files were deleted at ${at("deletion")}, after she had already died. Someone else deleted them.`,
+  "D2.1":
+    "Devan’s threatening message was sent while he was live on camera at work. It really came from Wren’s laptop.",
+  "D2.2": `Wren’s ${at("forgedReply")} “reply” to Devan was sent while she was in deep sleep. She didn’t write it.`,
+  "D2.3": `Devan’s plea, “I didn’t send those,” was hidden by a mail rule made at ${at("mailRule")}. Someone else was using Wren’s computer.`,
+  "D3.1":
+    "Wren’s laptop was taken over by afterglow_svc, installed from the email “a tape from 2009”.",
+  "D3.2": `At ${at("unlock")} Wren’s front door was opened by Wren’s laptop. Her heart stopped at ${at("heartZero")}.`,
+  "D3.3":
+    "The sleeping pills were ordered from Wren’s own laptop, and the tape came from Port Ellery, Maine. Whoever was inside her laptop is connected to Port Ellery, Maine.",
+  "D4.1": `Tess’s code opened Wren’s door at ${at("tessArrival")}, but she told police she last saw Wren on Friday afternoon. Tess lied.`,
+  "D4.2":
+    "Callie’s age-progressed picture and Tess’s photo show the same scar, and the lanterns in Callie’s 2009 notebook match the ones in Tess’s script. Tess Albright is Callie Brandt.",
+  "D5.1": `Wren’s heart stopped at ${at("heartZero")}. Tess didn’t reach her building until 2:12 AM. Tess found her already dead, and said so in her ${at("voicemail")} voicemail.`,
+  "D5.2": `Callie saw Daniel Kessler drown ${canon.names.reyes}. D.K. is Daniel Kessler of Kessler Seafood, who founded Afterword.`,
+  "D5.3": `The spyware reported to ${canon.endpoint}, the same place my console reports to. The spyware is Afterword’s.`,
+  "D6.1": `The officer on duty when ${canon.names.voss} died was ${canon.names.dunleavy}. He is the same man as ${canon.names.marcus}.`,
+  "D6.2": `The man at Wren’s door at ${at("doorbell")} wore the watch Kessler gave Marcus, and Marcus was on the west coast in early February.`,
+  "D6.3": `Marcus named callie_lanternnight.wav before anyone had found it. ${canon.names.marcus} killed Wren.`,
+};
 function d(
   id: string,
   chapter: number,
@@ -51,6 +82,7 @@ function d(
     slots,
     hints,
     question: openQuestions[id],
+    fact: facts[id],
   };
 }
 export const deductions: Deduction[] = [
@@ -61,16 +93,16 @@ export const deductions: Deduction[] = [
     "The night she died, Wren had been sober for {0} days, and she {1} at home {2}.",
     [
       // The day count: the sheet, its last row, or the same day's voice memo.
-      card("E_DAY749", ["tally:day:749", "memo_8"]),
+      card("E_DAY749", "a record", ["tally:day:749", "memo_8"]),
       word("didn't keep any medicine", [
         "kept sleeping pills",
         "didn't keep any medicine",
         "drank every night",
       ]),
-      card("E_NO_PILLS"),
+      card("E_NO_PILLS", "a recording"),
     ],
     [
-      "Professor curls up by the recovery folder.",
+      "Professor curls up by the recovery folder. Try Tally, then Waveline.",
       "Compare her day count with her December voice memo.",
       "Pin days.xlsx in Tally and memo_2025-12-30.m4a in Waveline. She did not keep medicine.",
     ],
@@ -82,13 +114,13 @@ export const deductions: Deduction[] = [
     "Wren's files were deleted at {0}, which is {1} her time of death {2}. So {3} deleted them.",
     [
       // The deletion time: the batch record or any file deleted with it.
-      card("E_DELETED_147", deletionBatchCardIds),
+      card("E_DELETED_147", "a timestamp", deletionBatchCardIds),
       word("after", ["before", "after"]),
-      card("E_POLICE_REPORT"),
+      card("E_POLICE_REPORT", "a document"),
       word("someone else", ["Wren", "a sync glitch", "someone else"]),
     ],
     [
-      "Professor sniffs at the Recycle Bin.",
+      "Professor sniffs at the Recycle Bin, then wanders over to Postbox.",
       "Look at when the files were deleted, not what they were.",
       "Pin the deleted batch in the Recycle Bin (its summary row, or any file from it, even restored) and Diane’s medical examiner report in Postbox. 1:47 AM is after 1:00–1:40 AM.",
     ],
@@ -99,12 +131,12 @@ export const deductions: Deduction[] = [
     "From the line",
     "Devan's message {0} was sent while he was {1}. It really came from {2}.",
     [
-      card("E_DEVAN_THREAT"),
-      card("E_DEVAN_LIVESTREAM"),
+      card("E_DEVAN_THREAT", "a message"),
+      card("E_DEVAN_LIVESTREAM", "a web page"),
       word("Wren's laptop", ["Devan's phone", "Wren's laptop", "Tess's phone"]),
     ],
     [
-      "Two places at once?",
+      "Two places at once? Compare Relay with Driftwood.",
       "His work has a public feed.",
       "Pin Devan’s threat in Relay and @devan.cooks in Driftwood. Metadata identifies WREN-MBP.",
     ],
@@ -114,9 +146,9 @@ export const deductions: Deduction[] = [
     2,
     "While she slept",
     "Wren 'replied' {0} while she was {1}.",
-    [card("E_WREN_0304"), card("E_SLEEP_DEC14")],
+    [card("E_WREN_0304", "a message"), card("E_SLEEP_DEC14", "a record")],
     [
-      "Professor is excellent at sleeping.",
+      "Professor is excellent at sleeping. So is Pulse at keeping time. Check it against Relay.",
       "Check the watch on December 14.",
       "Pin Wren’s 3:04 AM Relay reply and Pulse’s December 14 deep-sleep record.",
     ],
@@ -127,8 +159,8 @@ export const deductions: Deduction[] = [
     "A quiet inbox",
     "Devan's plea {0} was hidden by a rule created at {1}. Someone else was {2}.",
     [
-      card("E_DEVAN_JUNK"),
-      card("E_MAILRULE_0311"),
+      card("E_DEVAN_JUNK", "a message"),
+      card("E_MAILRULE_0311", "a timestamp"),
       word("using Wren's computer", [
         "stalking Devan",
         "using Wren's computer",
@@ -136,7 +168,7 @@ export const deductions: Deduction[] = [
       ]),
     ],
     [
-      "Even unwanted mail is mail.",
+      "Even unwanted mail is mail. Look around Postbox.",
       "Postbox has Rules as well as Junk.",
       "Pin “I didn’t send those” in Junk and the Dec 14 3:11 AM mail rule. Someone was using Wren’s computer.",
     ],
@@ -148,12 +180,12 @@ export const deductions: Deduction[] = [
     "Wren's laptop was taken over by {0}, installed from {1}.",
     [
       // The service: its process row or its network row.
-      card("E_AFTERGLOW_PROC", ["E_AFTERGLOW_NET"]),
+      card("E_AFTERGLOW_PROC", "a program", ["E_AFTERGLOW_NET"]),
       // Where it came from: the email, or the installer it delivered.
-      card("E_LANTERN_EMAIL", ["lossless"]),
+      card("E_LANTERN_EMAIL", "a message", ["lossless"]),
     ],
     [
-      "Professor watches the webcam light.",
+      "Professor watches the webcam light. Look in Processes, then Postbox.",
       "A process has a birthday. Compare it to an email.",
       "Pin afterglow_svc in Processes and search lantern_keeper in Postbox Archive.",
     ],
@@ -164,12 +196,12 @@ export const deductions: Deduction[] = [
     "An open door",
     "At {0} the front door was opened by {1}. Her heart stopped at {2}.",
     [
-      card("E_HEARTH_UNLOCK_112"),
+      card("E_HEARTH_UNLOCK_112", "a timestamp"),
       word("Wren's laptop", ["Wren", "Tess", "Wren's laptop"]),
-      card("E_HR_ZERO_130"),
+      card("E_HR_ZERO_130", "a timestamp"),
     ],
     [
-      "Not every key is a key.",
+      "Not every key is a key. Look in Hearth Home, then Pulse.",
       "Read the unlock method and the health log.",
       "Pin Hearth Home’s 1:12 AM Desktop App unlock and Pulse’s Feb 7 flatline at 1:30 AM.",
     ],
@@ -180,14 +212,14 @@ export const deductions: Deduction[] = [
     "Where it began",
     "The sleeping pills were ordered {0}, and the tape came from {1}. Whoever was inside her laptop is connected to {2}.",
     [
-      card("E_MEDDROP_DEVICE"),
-      card("E_PORT_ELLERY_IP"),
+      card("E_MEDDROP_DEVICE", "a record"),
+      card("E_PORT_ELLERY_IP", "a record"),
       word("Port Ellery, Maine", ["Portland", "Port Ellery, Maine", "Tucson"]),
     ],
     [
-      "Professor follows the parcel.",
+      "Professor follows the parcel through MedDrop and Postbox.",
       "The order and email both have device information.",
-      "Pin MedDrop order metadata and the Received headers of lantern_keeper’s email in Postbox. The IP is in Port Ellery, Maine.",
+      "Pin MedDrop order metadata and “Received headers · a tape from 2009” (the headers of lantern_keeper’s email) in Postbox. The IP is in Port Ellery, Maine.",
     ],
   ),
   d(
@@ -196,12 +228,12 @@ export const deductions: Deduction[] = [
     "The second arrival",
     "Tess's code opened the door at {0}, but she told police {1}. Tess {2}.",
     [
-      card("E_TESS_CODE_214"),
-      card("E_TESS_STATEMENT"),
+      card("E_TESS_CODE_214", "a timestamp"),
+      card("E_TESS_STATEMENT", "a document"),
       word("lied", ["told the truth", "lied"]),
     ],
     [
-      "Read past the first unlock.",
+      "Read past the first unlock in Hearth Home, then check Driftwood.",
       "Compare Hearth Home with the newspaper statement.",
       "Pin the 2:14 AM Tess unlock and the Portland Tribune article in Driftwood. She lied about last seeing Wren Friday afternoon.",
     ],
@@ -212,11 +244,11 @@ export const deductions: Deduction[] = [
     "The lantern girl",
     "{0} matches {1}: the same {2}. {3} matches {4}. Tess Albright is {5}.",
     [
-      card("E_AGEPROG"),
-      card("E_TESS_PHOTO"),
+      card("E_AGEPROG", "a photo"),
+      card("E_TESS_PHOTO", "a photo"),
       word("scar", ["eyes", "scar", "hair"]),
-      card("E_DOODLE_2009"),
-      card("E_DOODLE_SCRIPT"),
+      card("E_DOODLE_2009", "a photo"),
+      card("E_DOODLE_SCRIPT", "a document"),
       word("Callie Brandt", [
         "Callie's sister",
         "Callie Brandt",
@@ -224,7 +256,7 @@ export const deductions: Deduction[] = [
       ]),
     ],
     [
-      "A face changes. Habits stay.",
+      "A face changes. Habits stay. Look in My Files and Snapshots.",
       "Look in hidden files, then compare the school notebook with Tess’s script.",
       "Pin callie_age_progression.png in hidden My Files, IMG_1980 and IMG_0874 in Snapshots, and ep06_script_TA_edits.pdf in My Files. Match the scar and lantern doodles.",
     ],
@@ -235,13 +267,13 @@ export const deductions: Deduction[] = [
     "Too late",
     "Wren's heart stopped at {0}. Tess arrived at {1}. Tess {2} {3}.",
     [
-      card("E_HR_ZERO_130"),
-      card("E_TESS_RIDESHARE"),
+      card("E_HR_ZERO_130", "a timestamp"),
+      card("E_TESS_RIDESHARE", "a timestamp"),
       word("found her already dead", ["killed her", "found her already dead"]),
-      card("E_TESS_VOICEMAIL"),
+      card("E_TESS_VOICEMAIL", "a message"),
     ],
     [
-      "Professor sits between two times.",
+      "Professor sits between two times. Pulse, Calendar and Relay each hold one.",
       "Tess’s shared calendar tells you where she was before 2:14.",
       "Pin the Pulse flatline, Tess’s Calendar rideshare, and her 2:52 AM Relay voicemail. She found Wren already dead.",
     ],
@@ -252,13 +284,13 @@ export const deductions: Deduction[] = [
     "D.K.",
     "Callie saw {0} drown Tomás Reyes. D.K. is {1} {2}, who founded {3}.",
     [
-      card("E_SESSION_NOTES"),
+      card("E_SESSION_NOTES", "a document"),
       word("Daniel Kessler", ["Deputy Kane", "Daniel Kessler", "Dale Kirby"]),
-      card("E_KESSLER_SEAFOOD"),
-      card("E_ABOUT_AFTERWORD"),
+      card("E_KESSLER_SEAFOOD", "a web page"),
+      card("E_ABOUT_AFTERWORD", "a document"),
     ],
     [
-      "The bike was found somewhere with a name.",
+      "The bike was found somewhere with a name. Start in Notes, then Driftwood and the Console.",
       "The Corkboard gives the Session notes key: place plus year.",
       "Decrypt Session notes with WharfRow2009. Pin it, Kessler Seafood’s about page, and Console Settings → Help.",
     ],
@@ -269,12 +301,12 @@ export const deductions: Deduction[] = [
     "One endpoint",
     "The spyware reported to {0}. My console reports to {1}. The spyware is {2}.",
     [
-      card("E_AFTERGLOW_NET"),
-      card("E_NETWORK_ENDPOINT"),
+      card("E_AFTERGLOW_NET", "a record"),
+      card("E_NETWORK_ENDPOINT", "a record"),
       word("Afterword's", ["a hacker's", "Afterword's", "the police's"]),
     ],
     [
-      "Professor doesn’t trust the mint buttons.",
+      "Professor doesn’t trust the mint buttons. Compare Processes with the Console.",
       "Check the Console’s Network settings.",
       "Pin the afterglow_svc network record and Console Settings → Network. Both use sync.afterglow-cdn.net:443.",
     ],
@@ -284,9 +316,9 @@ export const deductions: Deduction[] = [
     6,
     "A familiar face",
     "The officer on duty when Eli Voss died {0} is the same man as {1}.",
-    [card("E_BANGOR_2010"), card("E_MARCUS_AVATAR")],
+    [card("E_BANGOR_2010", "a document"), card("E_MARCUS_AVATAR", "a person")],
     [
-      "Some names are easier to change than faces.",
+      "Some names are easier to change than faces. Look in Driftwood and the chat.",
       "Search Voss in Driftwood’s history.",
       "Pin the Bangor 2010 article and Marcus’s avatar in Assist.",
     ],
@@ -297,12 +329,12 @@ export const deductions: Deduction[] = [
     "The watch",
     "The man at Wren's door {0} wore the watch Kessler gave Marcus {1}, and Marcus was {2}.",
     [
-      card("E_DOORBELL_109"),
-      card("E_KEYNOTE_WATCH"),
-      card("E_MARCUS_WESTCOAST"),
+      card("E_DOORBELL_109", "a photo"),
+      card("E_KEYNOTE_WATCH", "a web page"),
+      card("E_MARCUS_WESTCOAST", "a message"),
     ],
     [
-      "Professor notices something that catches the light.",
+      "Professor notices something that catches the light in Hearth Home. Driftwood and the chat help too.",
       "A gift in a corporate video matches the doorbell frame.",
       "Pin Hearth Home’s 1:09 AM saved frame, Afterword’s fifth-anniversary page in Driftwood, and Marcus’s early-February west-coast chat.",
     ],
@@ -313,11 +345,11 @@ export const deductions: Deduction[] = [
     "Before you found it",
     "Marcus named {0} before anyone had found it. Marcus Hale {1}.",
     [
-      card("E_MARCUS_SLIP"),
+      card("E_MARCUS_SLIP", "a message"),
       word("killed Wren", ["is protecting me", "killed Wren", "is Priya"]),
     ],
     [
-      "A name in an old conversation.",
+      "A name in an old conversation. Scroll back through the chat.",
       "He told you not to play a tape he should not have known about.",
       "Pin Marcus’s Chapter 2 message naming callie_lanternnight.wav. He knew because he sent it.",
     ],
@@ -344,6 +376,24 @@ export function cardShownFor(slot: DeductionSlot, pinned: readonly string[]) {
     pinned.find((id) => slotAccepts(slot, id)) ??
     slot.answer
   );
+}
+/**
+ * Cards that solved pages used: for each card blank of each solved page,
+ * the pinned card it shows. The Notebook files these under "Solved".
+ */
+export function cardsUsedBy(
+  solved: readonly string[],
+  pinned: readonly string[],
+): Set<string> {
+  const used = new Set<string>();
+  for (const d of deductions)
+    if (solved.includes(d.id))
+      for (const slot of d.slots)
+        if (slot.type === "card") {
+          const id = cardShownFor(slot, pinned);
+          if (pinned.includes(id)) used.add(id);
+        }
+  return used;
 }
 export function checkDeduction(deduction: Deduction, answers: string[]) {
   return (

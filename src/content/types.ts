@@ -28,10 +28,23 @@ export type ContentItem = {
   thread?: string;
 };
 export type Evidence = ContentItem & { evidenceId: string };
+/** What a card blank takes, shown on the blank before it is filled. */
+export type CardKind =
+  | "a timestamp"
+  | "a document"
+  | "a message"
+  | "a person"
+  | "a photo"
+  | "a record"
+  | "a recording"
+  | "a web page"
+  | "a program";
 export type DeductionSlot =
   | {
       type: "card";
       answer: string;
+      /** The kind of card the blank takes, e.g. "a timestamp". */
+      kind: CardKind;
       /**
        * Other cards that carry the same fact (the same record seen from
        * another app, or another file from the same batch). Any of them fills
@@ -49,4 +62,6 @@ export type Deduction = {
   hints: [string, string, string];
   /** Neutral prompt shown before any of the page's cards are pinned. */
   question: string;
+  /** The finding in plain words, shown once the page is solved. */
+  fact: string;
 };

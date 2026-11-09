@@ -200,9 +200,17 @@ describe("anything can be pinned; only the right cards solve", () => {
   });
 });
 
-describe("deduction pages open only after a related card is pinned", () => {
+/** The markup of one page inside the Questions tab. */
+function pageHtml(html: string, id: string) {
+  const at = html.indexOf(`data-deduction="${id}"`);
+  expect(at, id).toBeGreaterThan(-1);
+  const end = html.indexOf("</article>", at);
+  return html.slice(at, end);
+}
+
+describe("each page's sentence shows from the start; word choices wait for a pinned card", () => {
   for (const chapter of [1, 2, 3, 4, 5, 6])
-    test(`chapter ${chapter} starts with neutral questions only`, () => {
+    test(`chapter ${chapter} starts with every sentence and typed blanks, no choices`, () => {
       useGame.setState({
         chapter,
         deductionsSolved: deductions
@@ -212,18 +220,46 @@ describe("deduction pages open only after a related card is pinned", () => {
       const html = render(createElement(QuestionsTab));
       for (const d of deductions.filter((x) => x.chapter === chapter)) {
         expect(pageRevealed(d, [], [])).toBe(false);
-        expect(html).not.toContain(`data-deduction="${d.id}"`);
-        expect(html).not.toContain(d.title);
-        for (const s of d.slots)
+        const page = pageHtml(html, d.id);
+        // Every card blank is there, labelled with the kind it takes.
+        const cards = d.slots.filter((s) => s.type === "card");
+        expect(page.match(/class="card-slot /g)?.length, d.id).toBe(
+          cards.length,
+        );
+        for (const s of cards)
+          if (s.type === "card")
+            expect(page, `${d.id} kind`).toContain(`data-kind="${s.kind}"`);
+        // Word blanks show no choices yet.
+        const words = d.slots.filter((s) => s.type === "word");
+        expect(page.match(/class="word-blank"/g)?.length ?? 0, d.id).toBe(
+          words.length,
+        );
+        for (const s of words)
           if (s.type === "word")
             for (const o of s.options)
-              expect(html, `${d.id} option`).not.toContain(`>${o}<`);
+              expect(page, `${d.id} option`).not.toContain(`>${o}<`);
       }
       expect(html).not.toContain("<select");
-      expect(html).not.toContain("card-slot");
     });
 
-  test("pinning one correct card opens that page and no other", () => {
+  test("every card blank says what kind of card it takes", () => {
+    const kinds = new Set([
+      "a timestamp",
+      "a document",
+      "a message",
+      "a person",
+      "a photo",
+      "a record",
+      "a recording",
+      "a web page",
+      "a program",
+    ]);
+    for (const d of deductions)
+      for (const s of d.slots)
+        if (s.type === "card") expect(kinds.has(s.kind), d.id).toBe(true);
+  });
+
+  test("pinning one correct card opens that page's choices and no other's", () => {
     for (const d of deductions) {
       const card = d.slots.find((s) => s.type === "card")!;
       expect(pageRevealed(d, [card.answer], [])).toBe(true);
@@ -238,17 +274,18 @@ describe("deduction pages open only after a related card is pinned", () => {
     }
   });
 
-  test("an opened page has drop slots, not card dropdowns", () => {
+  test("an opened page has drop slots and word choices, never card dropdowns", () => {
     const d = deductions.find((x) => x.chapter === 1)!;
     useGame.setState({ chapter: 1 });
     const card = d.slots.find((s) => s.type === "card")!;
     state().pin(card.answer);
     const html = render(createElement(QuestionsTab));
-    expect(html).toContain(`data-deduction="${d.id}"`);
+    const page = pageHtml(html, d.id);
     const cardSlots = d.slots.filter((s) => s.type === "card").length;
     const wordSlots = d.slots.length - cardSlots;
-    expect(html.match(/class="card-slot /g)?.length).toBe(cardSlots);
-    expect(html.match(/<select aria-label="D/g)?.length ?? 0).toBe(wordSlots);
+    expect(page.match(/class="card-slot /g)?.length).toBe(cardSlots);
+    expect(page.match(/<select aria-label="D/g)?.length ?? 0).toBe(wordSlots);
+    expect(page).not.toContain("word-blank");
     // The pinned card is offered in the tray, never as an <option>.
     expect(html).toContain(`data-card="${card.answer}"`);
     expect(html).not.toContain(`<option value="${card.answer}"`);

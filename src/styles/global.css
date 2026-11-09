@@ -5044,3 +5044,128 @@ button.bin-group-header.selected {
   margin-right: 5px;
   vertical-align: 1px;
 }
+/* Notebook pages (round 14): every page shows its sentence from the start;
+   a blank names the kind of card it takes, word choices wait for a pinned
+   card, and a solved page folds into its plain-language fact. */
+.page-question.handwriting {
+  font-size: 21px;
+  margin: 2px 0 0;
+}
+.deduction-page h2 {
+  margin: 0;
+}
+.word-blank {
+  display: inline-block;
+  min-width: 90px;
+  margin: 0 3px;
+  padding: 2px 8px;
+  border-bottom: 2px dotted var(--plum);
+  color: var(--plum);
+  text-align: center;
+  line-height: 1.6;
+  vertical-align: middle;
+}
+.page-note {
+  font-size: 11px;
+  color: var(--plum);
+  margin: -6px 0 12px;
+}
+.card-slot:not(.filled) {
+  font-style: italic;
+}
+.deduction-page.fact {
+  padding: 14px 22px 12px;
+  margin: 8px 0;
+}
+.deduction-page.fact h2 {
+  font-size: 15px;
+}
+.fact-text {
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 6px 96px 6px 0;
+}
+.fact-cards summary,
+.tray-solved-toggle,
+.evidence-solved summary {
+  cursor: pointer;
+  font-family: "Silkscreen";
+  font-size: 8px;
+  color: var(--plum);
+  padding: 4px 0;
+}
+.fact-cards summary:focus-visible,
+.evidence-solved summary:focus-visible {
+  outline: 2px solid var(--hotpink);
+  outline-offset: 2px;
+}
+.fact-cards ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.tray-solved-toggle {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  margin-bottom: 6px;
+}
+.tray-solved {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed #c6b4c3;
+}
+.evidence-solved {
+  margin: 6px 24px 0;
+  padding-top: 6px;
+  border-top: 1px dashed #c6b4c3;
+}
+.evidence-solved .evidence-grid {
+  padding: 8px 0 0;
+}
+.case-summary {
+  margin: 22px 0 8px;
+  padding: 14px 20px 10px;
+  background: #fffdf4e8;
+  border: 1px solid #d4bed2;
+  border-left: 4px solid #85b49c;
+  border-radius: 4px;
+}
+.case-summary h3 {
+  font-family: "Silkscreen";
+  font-size: 9px;
+  color: var(--plum);
+  margin: 0 0 6px;
+}
+.case-chapter h4 {
+  font-size: 12px;
+  margin: 10px 0 2px;
+  color: var(--ink);
+}
+.case-chapter ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.case-fact {
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 3px 0;
+}
+/* The permanent pin target on the taskbar: a dashed drop spot with a pin,
+   unlike the Notebook's own window tab. */
+.taskbar .pin-drop {
+  background: #fbeef3;
+  border: 1.5px dashed var(--plum);
+  color: var(--plum);
+  font-size: 12px;
+  box-shadow: none;
+}
+.taskbar .pin-drop.over {
+  background: var(--butter);
+  border-style: solid;
+  border-color: var(--ink);
+}

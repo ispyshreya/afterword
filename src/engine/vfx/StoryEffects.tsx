@@ -61,7 +61,7 @@ export default function StoryEffects({
     let flightKey = 0;
     const fly = () => {
       const tab = centerOf(
-        document.querySelector('.taskbar button[title="Ctrl+N"]'),
+        document.querySelector(".taskbar .pin-drop"),
       );
       if (!tab) return;
       const key = ++flightKey,

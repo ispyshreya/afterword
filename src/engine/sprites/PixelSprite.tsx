@@ -334,6 +334,17 @@ const shapes: Record<string, string[]> = {
     ".kwwwwppppwwwwk.",
     ".kkkkkkkkkkkkkk.",
   ],
+  // The taskbar's pin spot: a pink thumbtack.
+  Pin: [
+    ".....kkkkkk.....",
+    "....kppppppk....",
+    "....kppwpppk....",
+    ".....kppppk.....",
+    "...kkkkkkkkkk...",
+    "...kppppppppk...",
+    "....kkkkkkkk....",
+    ".......kk.......",
+  ],
   // The supervisor chat: a lilac bubble with a small heart, tail to the left.
   Chat: [
     "..kkkkkkkkkkkk..",

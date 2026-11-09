@@ -7,6 +7,7 @@ import * as ch5 from "./ch5";
 import * as ch6 from "./ch6";
 import * as ch7 from "./ch7";
 import { Condition, MustDo, ObjectiveDef, registerTasks, Rule } from "../rules";
+import { deductions } from "../deductions";
 
 /**
  * Chapter data: names, corruption, tools, Marcus's queue, and the story rule
@@ -30,8 +31,37 @@ export const chapterTitle = (chapter: number) =>
 
 export const corruptionLevels = [0, 0, 1, 2, 3, 3, 4, 5];
 
+/** Shown when Marcus's queue empties while Notebook pages are still open. */
+export const QUEUE_CLEAR_TOAST =
+  "Your work queue is clear. The Notebook still has open questions.";
+/**
+ * Chapters 1-6: once Marcus's queue is empty and a page is still unsolved,
+ * point the player at the Notebook (once per chapter).
+ */
+const queueClearRules: Rule[] = [1, 2, 3, 4, 5, 6].map((c) => ({
+  id: `ch${c}.queueClear`,
+  when: { event: "timeInChapter", chapter: c },
+  if: {
+    all: [
+      { tasksDone: c },
+      {
+        not: {
+          all: deductions
+            .filter((d) => d.chapter === c)
+            .map((d) => ({ solved: d.id })),
+        },
+      },
+    ],
+  },
+  once: true,
+  do: [{ toast: QUEUE_CLEAR_TOAST }],
+}));
+
 /** Every story rule, in chapter order. */
-export const storyRules: Rule[] = chapters.flatMap((c) => c.rules);
+export const storyRules: Rule[] = [
+  ...chapters.flatMap((c) => c.rules),
+  ...queueClearRules,
+];
 
 /** Marcus's surface tasks per chapter. */
 export const chapterTasks = (chapter: number): ObjectiveDef[] =>

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Icon, PixelSprite } from "../sprites/PixelSprite";
 import { useGame } from "../state/store";
 import { trayClockLabel } from "../systems/clock";
@@ -30,6 +31,7 @@ export default function Taskbar({
   const chapter = useGame((s) => s.chapter);
   const seenApp = useGame((s) => s.seenApp);
   const unread = useUnreadChat();
+  const [pinOver, setPinOver] = useState(false);
   const visible = wm.windows.filter((w) => !w.minimized);
   const focused = visible.length
     ? visible.reduce((a, b) => (b.z > a.z ? b : a)).id
@@ -51,12 +53,21 @@ export default function Taskbar({
         ✦ bramble
       </button>
       <button
-        title="Ctrl+N"
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={pinDropped}
+        className={`pin-drop ${pinOver ? "over" : ""}`}
+        title="Drop anything here to pin it to your Notebook. Click to open the Notebook (Ctrl+N)."
+        aria-label="Pin here: drop to pin, or open the Notebook"
+        onDragOver={(e) => {
+          e.preventDefault();
+          setPinOver(true);
+        }}
+        onDragLeave={() => setPinOver(false)}
+        onDrop={(e) => {
+          setPinOver(false);
+          pinDropped(e);
+        }}
         onClick={() => open("Notebook")}
       >
-        <Icon name="Notebook" size={23} /> Notebook
+        <Icon name="Pin" size={21} /> Pin here
       </button>
       <button
         className={`task-chat ${chat && chat.id === focused ? "focused" : ""} ${chat?.minimized ? "minimized" : ""}`}

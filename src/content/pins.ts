@@ -136,9 +136,14 @@ export function chatClock(at: number) {
   return clockLabel(addSeconds(canon.dates.present, at));
 }
 
-export type PinSort = "pinned" | "date" | "source";
+/**
+ * Card orders. "newest" (the default) puts the latest pin first; "pinned"
+ * is pin order, oldest first.
+ */
+export type PinSort = "newest" | "pinned" | "date" | "source";
 export function sortCards(cards: PinCard[], sort: PinSort): PinCard[] {
   if (sort === "pinned") return cards;
+  if (sort === "newest") return cards.slice().reverse();
   const list = cards.slice();
   if (sort === "date") list.sort((a, b) => a.date.localeCompare(b.date));
   else

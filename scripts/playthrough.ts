@@ -74,7 +74,7 @@ async function pinFromMenu(target: ReturnType<Page["locator"]>) {
 }
 /** Pin by dragging the item onto the Notebook taskbar tab. */
 async function pinByDrag(target: ReturnType<Page["locator"]>) {
-  await target.dragTo(page.locator('.taskbar button[title="Ctrl+N"]'));
+  await target.dragTo(page.locator('.taskbar .pin-drop'));
 }
 let dragged = false;
 const pinnedIds = new Set<string>();
@@ -272,7 +272,7 @@ async function solve(id: string) {
     }
     const blank = page.getByRole("button", { name: label, exact: true });
     const card = page.locator(`.card-tray [data-card="${slot.answer}"]`);
-    await card.waitFor();
+    await card.waitFor({ state: "attached" });
     if (!slotDragged) {
       // Mouse path: drag the card from the tray into the blank.
       slotDragged = true;

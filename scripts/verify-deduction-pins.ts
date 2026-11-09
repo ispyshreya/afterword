@@ -53,7 +53,7 @@ import { captureDir } from "./capture-dirs";
 type Gesture = "menu" | "drag" | "keys" | "properties";
 type Surface = "reader" | "row";
 const GESTURES: Gesture[] = ["menu", "drag", "keys", "properties"];
-const NOTEBOOK_TAB = '.taskbar button[title="Ctrl+N"]';
+const NOTEBOOK_TAB = '.taskbar .pin-drop';
 /** The batch file restored and pinned from My Files in the second pass. */
 const BATCH_FILE = deletedBatch.find(
   (f) => f.contentRef === f.id && f.name.endsWith("_transcript.txt"),
@@ -429,8 +429,13 @@ async function solve(d: Deduction, cards: Map<number, string>) {
     }
     const id = cards.get(i)!;
     const blank = pageEl.getByRole("button", { name: label, exact: true });
+    // An empty blank names the kind of card it takes.
+    if ((await blank.innerText()).trim() !== slot.kind)
+      throw new Error(`${label} does not say it takes ${slot.kind}`);
+    // A card an earlier page used is filed under Solved in the tray; the
+    // filter below opens that fold, and the keyboard list has every card.
     const card = page.locator(`.card-tray [data-card="${CSS_ESCAPE(id)}"]`);
-    await card.waitFor();
+    await card.waitFor({ state: "attached" });
     slotDragged = !slotDragged;
     if (slotDragged) {
       // Both ends on screen before the drag: the tray and the page scroll
@@ -449,18 +454,23 @@ async function solve(d: Deduction, cards: Map<number, string>) {
         .locator(`.slot-picker [data-card="${CSS_ESCAPE(id)}"]`)
         .click();
     }
-    await blank.filter({ hasNotText: "drop a card here" }).waitFor();
+    await pageEl
+      .locator(`.card-slot.filled[aria-label="${label}"]`)
+      .waitFor();
   }
   await pageEl
     .getByRole("button", { name: "Solve deduction", exact: true })
     .click();
-  // Solved: stamped, or (the chapter's last page) the Notebook has moved on
-  // to the next chapter's pages. A wrong solve leaves the page open.
+  // Solved: folded into its fact, or (the chapter's last page) the Notebook
+  // has moved on to the next chapter's pages and lists it in the case
+  // summary. A wrong solve leaves the page open.
   await page.waitForFunction((id) => {
     const el = document.querySelector(
       `.deduction-page[data-deduction="${id}"]`,
     );
-    return !el || el.classList.contains("solved");
+    return el
+      ? el.classList.contains("solved") && !!el.querySelector(".fact-text")
+      : !!document.querySelector(`.case-fact[data-fact="${id}"]`);
   }, d.id);
   if (await page.locator(".story-piece").count())
     await page
