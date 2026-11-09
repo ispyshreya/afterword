@@ -29,6 +29,19 @@ const VIEW_FIELDS = [
   "lockdownAt",
 ] as const satisfies readonly (keyof GameData)[];
 
+/**
+ * The app the player is looking at (the window in front). Something that
+ * arrives in it while it is in front does not dot its icon: the player is
+ * already there. Items inside still get their own marks.
+ */
+let lookingAt: () => string | null = () => null;
+export function setLookingAt(fn: () => string | null) {
+  lookingAt = fn;
+  return () => {
+    lookingAt = () => null;
+  };
+}
+
 let started = false,
   before: NewsKey[] | null = null,
   rebase = true,
@@ -57,7 +70,7 @@ export function syncNews() {
   const next = nextFresh(s.fresh, before, now);
   before = now;
   if (next.length !== s.fresh.length || next.some((k, i) => k !== s.fresh[i]))
-    s.setFresh(next);
+    s.setFresh(next, lookingAt() ?? undefined);
 }
 
 /** Take the current view as it is: nothing in it is new. */

@@ -44,7 +44,7 @@ import {
   useNotices,
   WipeBar,
 } from "./engine/os/Notifications";
-import { startNews } from "./engine/systems/news";
+import { setLookingAt, startNews } from "./engine/systems/news";
 import { NewsDescriptions } from "./engine/os/NewsDot";
 type SavedRun = { state?: Partial<GameData> } | null | undefined;
 /** True when a main assignment is in progress, in memory or on disk. */
@@ -86,6 +86,10 @@ export default function App() {
   useEffect(() => startChatPacer(), []);
   useEffect(() => startChatNotices(), []);
   useEffect(() => startNews(), []);
+  // New things arriving in the app in front don't dot its icon.
+  const wmRef = useRef(wm);
+  wmRef.current = wm;
+  useEffect(() => setLookingAt(() => wmRef.current.frontApp()), []);
   // Marcus's lines are read while his window is on screen; otherwise they
   // are announced (Notifications.tsx) and counted as unread.
   const chatVisible =

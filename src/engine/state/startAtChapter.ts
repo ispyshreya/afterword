@@ -229,6 +229,7 @@ export function chapterStartState(chapter: number, base: GameData): GameData {
     run: "select",
     // A chapter starts with everything read and nothing marked new.
     fresh: [],
+    appNews: [],
     chatSeen: s.chatLog.length,
   };
 }

@@ -9,7 +9,7 @@ import { openAppContext, openContext } from "./ContextMenu";
 import { centerOf, lastPressPoint, type OpenApp } from "./WindowManager";
 import { Rect } from "./windowGeometry";
 import { NewsDot, newsProps } from "./NewsDot";
-import { newsKey, placeHasNews } from "../../content/news";
+import { appHasNews, newsKey } from "../../content/news";
 import { ICON_DRIFT_COOLDOWN_MS, pickDrift } from "../vfx/schedule";
 import {
   desktopNewsId,
@@ -98,7 +98,7 @@ export default function Desktop({ open }: { open: OpenApp }) {
   const isNew = (name: string) =>
     late(name)
       ? g.fresh.includes(newsKey("Desktop", desktopNewsId(name)))
-      : placeHasNews(g.fresh, name);
+      : appHasNews(g.fresh, g.appNews, name);
   const launch = (name: string, el: Element | null) => {
     if (late(name)) g.seen(newsKey("Desktop", desktopNewsId(name)));
     open(name, name, name, centerOf(el));

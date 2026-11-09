@@ -229,6 +229,12 @@ export function useWindows() {
       else if (w.minimized) restore(id);
       else minimize(id);
     },
+    /** The app of the window in front (not minimized), if any. */
+    frontApp(): string | null {
+      const shown = ref.current.filter((w) => !w.minimized);
+      if (!shown.length) return null;
+      return shown.reduce((a, b) => (b.z > a.z ? b : a)).app;
+    },
     move(id: string, x: number, y: number) {
       update(id, (w) => {
         const r = clampMove({ x, y, w: w.w, h: w.h });

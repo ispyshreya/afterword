@@ -20,8 +20,11 @@ import { join } from "node:path";
 import { content } from "../src/content";
 import { ContentItem } from "../src/content/types";
 import {
+  appHasNews,
+  appNewsFrom,
   clearApp,
   clearOpened,
+  nextAppNews,
   newsKey,
   newsSources,
   nextFresh,
@@ -45,7 +48,7 @@ import {
   pickData,
   useGame,
 } from "../src/engine/state/store";
-import { startNews, syncNews } from "../src/engine/systems/news";
+import { setLookingAt, startNews, syncNews } from "../src/engine/systems/news";
 import {
   CHAT_TOAST_MAX_MS,
   CHAT_TOAST_MS,
@@ -245,6 +248,98 @@ describe("new marks follow what appears, and nothing else (N2, N3)", () => {
   });
 });
 
+describe("app icon dots clear when the app is opened (D5)", () => {
+  test("a new chapter dots exactly the apps that gained marks", async () => {
+    for (let c = 0; c < 7; c++) {
+      await loadState(at(c));
+      expect(state().appNews, `chapter ${c} start`).toEqual([]);
+      state().advance(c + 1);
+      await settle();
+      const places = new Set(state().fresh.map((k) => k.split("::")[0]));
+      expect(new Set(state().appNews), `chapter ${c} -> ${c + 1}`).toEqual(
+        places,
+      );
+    }
+  });
+
+  test("opening an app clears its icon dot; each new item keeps its mark until opened", async () => {
+    await loadState(at(4));
+    state().flag("showHidden");
+    await settle();
+    const folders = state().fresh.filter((k) => k.startsWith("My Files::"));
+    expect(folders.length).toBeGreaterThan(1);
+    expect(appHasNews(state().fresh, state().appNews, "My Files")).toBe(true);
+    state().seenApp("My Files");
+    expect(appHasNews(state().fresh, state().appNews, "My Files")).toBe(false);
+    // The items inside are still new, one by one.
+    expect(state().fresh.filter((k) => k.startsWith("My Files::"))).toEqual(
+      folders,
+    );
+    state().seen(folders[0]);
+    expect(state().fresh).not.toContain(folders[0]);
+    expect(state().fresh).toContain(folders[1]);
+    // Something else arriving later dots the icon again.
+    await loadState({ ...at(7), fresh: [], appNews: [] });
+    state().mount();
+    await settle();
+    expect(appHasNews(state().fresh, state().appNews, "My Files")).toBe(true);
+  });
+
+  test("a tool's mark on the app it changes clears with the app's icon dot", async () => {
+    await loadState(at(2));
+    state().flag("threadTagged");
+    await settle();
+    for (const app of toolAffects["Metadata Inspector"]) {
+      expect(appHasNews(state().fresh, state().appNews, app), app).toBe(true);
+      state().seenApp(app);
+      expect(appHasNews(state().fresh, state().appNews, app), app).toBe(false);
+      expect(placeHasNews(state().fresh, app), app).toBe(false);
+    }
+    // The console tile is an item of its own and keeps its mark.
+    expect(state().fresh).toContain(newsKey("Console", "Metadata Inspector"));
+  });
+
+  test("things arriving in the app in front don't dot its icon", async () => {
+    await loadState(at(4));
+    const stop = setLookingAt(() => "My Files");
+    try {
+      state().flag("showHidden");
+      await settle();
+    } finally {
+      stop();
+    }
+    expect(placeHasNews(state().fresh, "My Files")).toBe(true);
+    expect(state().appNews).not.toContain("My Files");
+  });
+
+  test("icon dots follow the marks alone (clue-neutral)", () => {
+    // Pure: a place is dotted when it gains any mark, whatever the item.
+    expect(
+      nextAppNews([], ["Postbox::a"], ["Postbox::a", "Relay::b", "Notes::c"]),
+    ).toEqual(["Relay", "Notes"]);
+    // A place with no marks left is no longer dotted.
+    expect(nextAppNews(["Relay", "Postbox"], ["Relay::b"], [])).toEqual([]);
+    // Swapping which items are which changes nothing about the dots.
+    const a = nextAppNews([], [], ["Postbox::x", "Postbox::y"]);
+    const b = nextAppNews([], [], ["Postbox::y", "Postbox::x"]);
+    expect(a).toEqual(b);
+    for (const file of ["src/content/news.ts", "src/engine/systems/news.ts"])
+      expect(readFileSync(file, "utf8")).not.toMatch(/evidence|answer/);
+  });
+
+  test("a save from before icon dots exists dots every place it marked", () => {
+    const old = {
+      ...pickData(at(3)),
+      fresh: [newsKey("Console", "Recovery"), newsKey("Postbox", "m1")],
+    } as Partial<GameData>;
+    delete old.appNews;
+    useGame.setState({ ...initialData() });
+    expect(state().load({ state: old, version: 1 })).toBe(true);
+    expect(new Set(state().appNews)).toEqual(new Set(["Console", "Postbox"]));
+    expect(appNewsFrom([])).toEqual([]);
+  });
+});
+
 describe("chat notifications (N1)", () => {
   beforeEach(() => {
     dismissChatNotice();
@@ -344,6 +439,7 @@ describe("saves stay compatible", () => {
           const s = state();
           expect(s.chapter).toBe(save.state.chapter);
           expect(s.fresh).toEqual([]);
+          expect(s.appNews).toEqual([]);
           expect(s.chatSeen).toBe(s.chatLog.length);
           expect(unreadCount(s.chatLog, s.chatSeen, s.chatLog.length)).toBe(0);
         }

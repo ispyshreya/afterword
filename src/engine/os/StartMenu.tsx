@@ -9,7 +9,7 @@ import { useSearchReport } from "./useSearchReport";
 import type { OpenApp } from "./WindowManager";
 import { REDUCED_MS } from "../vfx/effects";
 import { NewsDot, newsProps } from "./NewsDot";
-import { placeHasNews } from "../../content/news";
+import { appHasNews } from "../../content/news";
 import { useUnreadChat } from "./Notifications";
 
 export function startMenuApps(tidepoolListed: boolean): string[] {
@@ -67,7 +67,7 @@ export default function StartMenu({
   const found = startSearch(query, programs, files);
   const unread = useUnreadChat();
   const isNew = (name: string) =>
-    name === "Chat" ? unread > 0 : placeHasNews(g.fresh, name);
+    name === "Chat" ? unread > 0 : appHasNews(g.fresh, g.appNews, name);
   const launch = (name: string) => {
     open(name);
     onClose();

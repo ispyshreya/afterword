@@ -8,7 +8,8 @@
 //     chat with that line focused, and the count clears;
 //   - a tool unlock marks its console tile and the apps it changes, and the
 //     marks clear when each is opened;
-//   - a folder that appears in My Files is marked until it is opened;
+//   - a folder that appears in My Files is marked until it is opened, while
+//     the app's own icon dot clears as soon as the app is opened;
 //   - under Reduce Motion the toast has no entrance animation.
 // Run after `npm run build` (also part of npm run test:shell). Prints
 // component names and pass/fail lines only.
@@ -194,12 +195,16 @@ async function toastAndMarks() {
     "the unlocked tool's console tile is marked new",
     (await tile.getAttribute("data-new")) === "true",
   );
+  // The tool arrived while Relay (where the thread was tagged) was in
+  // front, so Relay's own icon is not dotted; every other app it changes is.
   for (const appName of toolAffects["Metadata Inspector"])
     check(
-      `the app the tool changes (${appName}) is marked new`,
+      appName === "Relay"
+        ? "the app in front when the tool arrived is not dotted"
+        : `the app the tool changes (${appName}) is marked new`,
       (await page
         .locator(`.desktop-icon[data-icon="${appName}"]`)
-        .getAttribute("data-new")) === "true",
+        .getAttribute("data-new")) === (appName === "Relay" ? null : "true"),
     );
   check(
     "a marked control is described, not renamed",
@@ -256,6 +261,24 @@ async function newFolder() {
     "the folder tree marks it too",
     (await w.locator(treeMark).count()) === 1,
   );
+  // The app is open: its icon dot is gone everywhere, while the new folder
+  // inside keeps its own mark until it is opened.
+  const icon = page.locator('.desktop-icon[data-icon="My Files"]');
+  check(
+    "opening the app clears its icon dot but not the new item's mark",
+    (await icon.getAttribute("data-new")) === null &&
+      (await page.locator(".taskbar .task-tab[data-new]").count()) === 0 &&
+      (await marked.count()) === count,
+  );
+  await page.locator(".taskbar .start").click();
+  check(
+    "the Start menu entry is not dotted once the app was opened",
+    (await page
+      .locator(".start-menu .start-grid")
+      .getByRole("button", { name: "My Files", exact: true })
+      .getAttribute("data-new")) === null,
+  );
+  await page.locator(".taskbar .start").click();
   await marked.first().dblclick();
   await page.waitForTimeout(300);
   check(

@@ -56,7 +56,12 @@ import { runRules, RuleHost } from "../systems/rules";
 import { readSaves, writeSave, decodeSave } from "./saves";
 import { chapterStartState } from "./startAtChapter";
 import { chapterHeld, readyToAdvance, repairMissingLines } from "./progression";
-import { clearApp, clearOpened } from "../../content/news";
+import {
+  appNewsFrom,
+  clearApp,
+  clearOpened,
+  nextAppNews,
+} from "../../content/news";
 
 /** Files vanish from the wipe in a batch every this many seconds. */
 const WIPE_BATCH_SECONDS = 20;
@@ -171,6 +176,12 @@ export type GameData = {
    * while the player was here. Saves from before marks existed have none.
    */
   fresh: string[];
+  /**
+   * Apps whose icon carries a "new" dot (content/news.ts nextAppNews):
+   * something arrived since the app was last opened. Saves from before
+   * this field dot every place that holds a mark.
+   */
+  appNews: string[];
   /** Chat log entries the player has seen; Marcus's lines after this are unread. */
   chatSeen: number;
 };
@@ -232,6 +243,7 @@ export const initialData = (): GameData => ({
   lastProgressAt: 0,
   restoredFiles: [],
   fresh: [],
+  appNews: [],
   chatSeen: 0,
 });
 /** A stored save over the defaults, so fields added later are present. */
@@ -256,6 +268,9 @@ export function restoredData(saved: unknown): GameData {
         ? Math.min(after.chatLog.length, recorded + inserted)
         : after.chatLog.length,
     fresh: Array.isArray(after.fresh) ? after.fresh : [],
+    appNews: Array.isArray((saved as Partial<GameData> | null)?.appNews)
+      ? after.appNews
+      : appNewsFrom(Array.isArray(after.fresh) ? after.fresh : []),
   };
 }
 type Actions = {
@@ -312,10 +327,13 @@ type Actions = {
   toast: (text: string) => void;
   toastText: string;
   /** Replace the "new" marks (the news system keeps them in step with the view). */
-  setFresh: (fresh: string[]) => void;
+  setFresh: (fresh: string[], inFront?: string) => void;
   /** The player opened something that carries a mark. */
   seen: (key: string) => void;
-  /** The player opened an app: marks that only point at the app clear. */
+  /**
+   * The player opened an app: its icon dot clears, with marks that only
+   * point at the app; marks on items inside stay until each is opened.
+   */
   seenApp: (app: string) => void;
   /** The player has seen the chat log up to this many entries. */
   markChatSeen: (count: number) => void;
@@ -457,7 +475,13 @@ const gameStore = create<Game>()(
           runRules(event, host);
         },
         perform: (actions) => actions.forEach(runAction),
-        setFresh: (fresh) => set({ fresh }),
+        setFresh: (fresh, inFront) =>
+          set((s) => ({
+            fresh,
+            appNews: nextAppNews(s.appNews, s.fresh, fresh).filter(
+              (p) => p !== inFront,
+            ),
+          })),
         seen: (key) => {
           if (get().fresh.includes(key))
             set((s) => ({ fresh: s.fresh.filter((k) => k !== key) }));
@@ -465,7 +489,8 @@ const gameStore = create<Game>()(
         seenApp: (app) => {
           const s = get(),
             fresh = clearApp(s.fresh, app);
-          if (fresh.length !== s.fresh.length) set({ fresh });
+          if (fresh.length !== s.fresh.length || s.appNews.includes(app))
+            set({ fresh, appNews: s.appNews.filter((p) => p !== app) });
         },
         markChatSeen: (count) => {
           if (count > get().chatSeen) set({ chatSeen: count });

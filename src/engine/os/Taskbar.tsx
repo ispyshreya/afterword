@@ -5,7 +5,7 @@ import { pinDropped } from "./ContextMenu";
 import type { OpenApp, WindowSystem } from "./WindowManager";
 import { unreadLabel, useUnreadChat } from "./Notifications";
 import { NewsDot, NEWS_DESC } from "./NewsDot";
-import { placeHasNews } from "../../content/news";
+import { appHasNews } from "../../content/news";
 import { persona } from "../../content/chat";
 
 /** Hover text for the tray's status icons. */
@@ -26,6 +26,7 @@ export default function Taskbar({
   const playtimeSeconds = useGame((s) => s.playtimeSeconds);
   const corrupt = useGame((s) => s.corruption >= 4);
   const fresh = useGame((s) => s.fresh);
+  const appNews = useGame((s) => s.appNews);
   const chapter = useGame((s) => s.chapter);
   const seenApp = useGame((s) => s.seenApp);
   const unread = useUnreadChat();
@@ -77,7 +78,7 @@ export default function Taskbar({
         {wm.windows
           .filter((w) => w.app !== "Chat")
           .map((w) => {
-            const news = placeHasNews(fresh, w.app);
+            const news = appHasNews(fresh, appNews, w.app);
             return (
               <button
                 className={`task-tab ${w.id === focused ? "focused" : ""} ${w.minimized ? "minimized" : ""}`}
@@ -90,7 +91,7 @@ export default function Taskbar({
                   if (w.minimized) wm.restore(w.id);
                   else if (w.id === focused) wm.minimize(w.id);
                   else wm.focus(w.id);
-                  if (w.minimized || w.id !== focused) seenApp(w.app);
+                  seenApp(w.app);
                 }}
               >
                 <Icon name={w.app} size={21} />

@@ -118,3 +118,34 @@ export const clearApp = (fresh: readonly NewsKey[], app: string) =>
 /** Does a place (an app, the console, the desktop) hold any mark? */
 export const placeHasNews = (fresh: readonly NewsKey[], place: string) =>
   fresh.some((k) => placeOf(k) === place);
+
+/**
+ * App icon dots. An app's icon (desktop, Start menu, taskbar) is dotted when
+ * something new arrived in it since the player last opened it; opening the
+ * app clears the icon dot, while each new item inside keeps its own mark
+ * until it is opened. `appNews` lists the places whose icon is dotted. It
+ * follows the marks alone: every place that gains a mark is added, and a
+ * place with no marks left drops out.
+ */
+export function nextAppNews(
+  appNews: readonly string[],
+  before: readonly NewsKey[],
+  now: readonly NewsKey[],
+): string[] {
+  const had = new Set(before);
+  const places = new Set(now.map(placeOf));
+  const gained = now.filter((k) => !had.has(k)).map(placeOf);
+  return [...new Set([...appNews, ...gained])].filter((p) => places.has(p));
+}
+
+/** Is this app's icon dotted: new things inside, not yet looked at? */
+export const appHasNews = (
+  fresh: readonly NewsKey[],
+  appNews: readonly string[],
+  app: string,
+) => appNews.includes(app) && placeHasNews(fresh, app);
+
+/** The icon dots a save from before they existed starts with: every marked place. */
+export const appNewsFrom = (fresh: readonly NewsKey[]) => [
+  ...new Set(fresh.map(placeOf)),
+];
