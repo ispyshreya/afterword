@@ -7,7 +7,7 @@
 - Owner save: never touched. Read-only backup and hashes in .scratch/owner-save-backup-2026-11-09/ (git-ignored); live save hashes must still match SHA256SUMS.txt there after every helper (unless the owner plays in between). Every change must keep that save loading (migration if needed).
 - Per-helper manager verification on the final build: npm test, build, test:shell, test:windows (drag fps >= 55), test:environment, test:a11y, test:audio, test:probe, routes E0/A/B/C/D, git status clean afterwards, diff scan (placeholders/TODO/emoji; story terms in commit messages and public text), owner-save load check. Max 2 continuations per helper; root-cause any timeout. Push after pass; all workflows green. Before stopping a verification run, kill its whole process tree.
 - Owner-reported issue outside the item list (not scheduled unless the owner asks): launching the installed game with a bare --debug flag exits silently; only "-- --debug" works.
-- Current helper: 14b
+- Current helper: 14c
 - Current step: 14a helper running
 - Continuations used (current helper): 0 of 2
 
@@ -15,7 +15,10 @@
 - Setup: audit/v3 (independent re-audit, READY TO PLAY) and audit/ROUND14_PLAN.md committed as baseline; owner save backed up read-only with hashes.
 - 14a: helper started (A1, A2, A6). Continuations used: 0 of 2.
 - 14a: helper commits 73452ee (accepts lists, bin batch row, headers block), 50f880f (test:deductions real-UI pin solve), afe8f7e (Properties Tab cycle), e3bf382 (capture folder fix), b6a34a0 (report); 637 tests reported (was 624). A2 symptom not reproducible; made unmistakable plus regression check. Note: 50f880f and afe8f7e had one failing unit test, fixed in e3bf382. Commit messages spoiler-free; diff scan clean. Owner live save hashes match backup before verification. Manager verification of b6a34a0: unit 637/637 (43 files), build, shell, windows (drag fps 59.3), environment, a11y, audio, probe, deductions, routes E0/A/B/C/D pass with zero renderer errors; git status clean apart from this file; owner save hashes unchanged before and after. Continuations used: 0 of 2. PASS.
+- 14a CI on e777d63: Windows builds, Tests, UI routes all success.
 - 14b: helper started (A3, G1-G4). Continuations used: 0 of 2.
+- 14b: helper commits 4d3da89 (must-do gates, extra triggers, load-time chat repair, tests), 9609b8b (real-UI gate check), 1bb042c (report); 670 tests reported. Finding: the owner Ch6 softlock was the optional small-talk reply (never asked), not the listener-tips line (present in her checkpoint; manager confirmed in backup copy). Commit messages spoiler-free; diff scan clean. Manager verification of 1bb042c: unit 670/670 (44 files), build, shell, windows (drag fps 59.7), environment, a11y, audio, probe, deductions, routes E0/A/B/C/D pass with zero renderer errors; git status clean apart from this file; owner save hashes unchanged. Continuations used: 0 of 2. PASS. Owner decision pending: prologue waits for the small-talk question.
+- 14c: helper started (A4, A5, N1-N3). Continuations used: 0 of 2.
 
 ## Round 13 (fix round from the Session 12 re-audit, audit/v2/)
 
