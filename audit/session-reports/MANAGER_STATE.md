@@ -1,5 +1,20 @@
 # Manager state
 
+## Round 14 (fix round from the owner's first blind playthrough)
+
+- Plan: audit/ROUND14_PLAN.md (owner's items A1-A6, G1-G4, N1-N3, B1-B5, P1, C1, H1). Spoiler rule for this round: reports to the owner may describe story mechanics; commit messages, README, CHANGELOG and public text stay spoiler-free.
+- Helper plan (sequential): 14a A1+A2+A6; 14b A3+G1-G4; 14c A4+A5+N1-N3; 14d B1-B5; 14e P1; 14f C1; H1 by manager (dist:win + SHA256SUMS).
+- Owner save: never touched. Read-only backup and hashes in .scratch/owner-save-backup-2026-11-09/ (git-ignored); live save hashes must still match SHA256SUMS.txt there after every helper (unless the owner plays in between). Every change must keep that save loading (migration if needed).
+- Per-helper manager verification on the final build: npm test, build, test:shell, test:windows (drag fps >= 55), test:environment, test:a11y, test:audio, test:probe, routes E0/A/B/C/D, git status clean afterwards, diff scan (placeholders/TODO/emoji; story terms in commit messages and public text), owner-save load check. Max 2 continuations per helper; root-cause any timeout. Push after pass; all workflows green. Before stopping a verification run, kill its whole process tree.
+- Owner-reported issue outside the item list (not scheduled unless the owner asks): launching the installed game with a bare --debug flag exits silently; only "-- --debug" works.
+- Current helper: 14a
+- Current step: 14a helper running
+- Continuations used (current helper): 0 of 2
+
+### Round 14 log
+- Setup: audit/v3 (independent re-audit, READY TO PLAY) and audit/ROUND14_PLAN.md committed as baseline; owner save backed up read-only with hashes.
+- 14a: helper started (A1, A2, A6). Continuations used: 0 of 2.
+
 ## Round 13 (fix round from the Session 12 re-audit, audit/v2/)
 
 - Scope: every remaining item in audit/v2/AFTERWORD_IMPROVEMENT_ROADMAP.md: AW-054, AW-014, AW-029, AW-053, AW-052, AW-055, AW-025, AW-056, AW-051, plus a full-length offline network check (480/480 samples).
