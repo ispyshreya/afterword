@@ -7,8 +7,8 @@
 - Owner save: never touched. Read-only backup and hashes in .scratch/owner-save-backup-2026-11-09/ (git-ignored); live save hashes must still match SHA256SUMS.txt there after every helper (unless the owner plays in between). Every change must keep that save loading (migration if needed).
 - Per-helper manager verification on the final build: npm test, build, test:shell, test:windows (drag fps >= 55), test:environment, test:a11y, test:audio, test:probe, routes E0/A/B/C/D, git status clean afterwards, diff scan (placeholders/TODO/emoji; story terms in commit messages and public text), owner-save load check. Max 2 continuations per helper; root-cause any timeout. Push after pass; all workflows green. Before stopping a verification run, kill its whole process tree.
 - Owner-reported issue outside the item list (not scheduled unless the owner asks): launching the installed game with a bare --debug flag exits silently; only "-- --debug" works.
-- Current helper: 14c
-- Current step: 14a helper running
+- Current helper: 14d
+- Current step: 14d helper running
 - Continuations used (current helper): 0 of 2
 
 ### Round 14 log
@@ -18,7 +18,16 @@
 - 14a CI on e777d63: Windows builds, Tests, UI routes all success.
 - 14b: helper started (A3, G1-G4). Continuations used: 0 of 2.
 - 14b: helper commits 4d3da89 (must-do gates, extra triggers, load-time chat repair, tests), 9609b8b (real-UI gate check), 1bb042c (report); 670 tests reported. Finding: the owner Ch6 softlock was the optional small-talk reply (never asked), not the listener-tips line (present in her checkpoint; manager confirmed in backup copy). Commit messages spoiler-free; diff scan clean. Manager verification of 1bb042c: unit 670/670 (44 files), build, shell, windows (drag fps 59.7), environment, a11y, audio, probe, deductions, routes E0/A/B/C/D pass with zero renderer errors; git status clean apart from this file; owner save hashes unchanged. Continuations used: 0 of 2. PASS. Owner decision pending: prologue waits for the small-talk question.
+- 14b CI on b1c8617: Windows builds, Tests, UI routes all success.
 - 14c: helper started (A4, A5, N1-N3). Continuations used: 0 of 2.
+- 14c: helper commits 66f4f31 (Send note and nudge, permanent chat button, chat toasts and unread counts, new-item dots, test:notify inside test:shell), 2ac415f (report); 694 tests reported. Commit messages spoiler-free; diff scan clean. Manager verification of 2ac415f: unit 694/694 (45 files), build, shell, windows (drag fps 59.7), environment, a11y, audio, probe, deductions, routes E0/A/B/C/D pass with zero renderer errors; git status clean; owner save hashes unchanged. Continuations used: 0 of 2. PASS.
+- Owner decisions (2026-11-09):
+  - D1. The west-coast line: Marcus volunteers it naturally in the prologue as a passing excuse (e.g. inbox still a mess from the trip), not out of nowhere. The prologue no longer waits for the small-talk question; the line stays required; the load-time repair still delivers it to old saves. Assigned to 14d.
+  - D2. Rename the headers card to "Received headers · a tape from 2009" (approved protected-baseline update). Assigned to 14d.
+  - D3. Keep the test:deductions CI job.
+  - D4. Keep the tray ghost opening the chat.
+  - D5. An app icon's dot clears when the app is opened; inside the app each new item keeps its own unread marker until opened; markers depend only on newness. Assigned to 14d.
+- 14d: helper started (B1-B5 plus D1, D2, D5). Continuations used: 0 of 2.
 
 ## Round 13 (fix round from the Session 12 re-audit, audit/v2/)
 
