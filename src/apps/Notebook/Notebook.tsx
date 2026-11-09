@@ -9,7 +9,11 @@ import {
   hintShouldPulse,
   NO_HINT,
 } from "../../engine/systems/hints";
-import { deductions, pageRevealed } from "../../content/deductions";
+import {
+  cardShownFor,
+  deductions,
+  pageRevealed,
+} from "../../content/deductions";
 import {
   MAX_PINS,
   PinCard,
@@ -401,7 +405,8 @@ function DeductionPage({
   useEffect(
     () =>
       triggers.subscribe((e) => {
-        if (e.type === "deductionWrong" && e.id === d.id) setShake((n) => n + 1);
+        if (e.type === "deductionWrong" && e.id === d.id)
+          setShake((n) => n + 1);
       }),
     [d.id],
   );
@@ -442,7 +447,9 @@ function DeductionPage({
                   <CardSlot
                     key={i}
                     label={label}
-                    value={solved ? slot.answer : answers[index]}
+                    value={
+                      solved ? cardShownFor(slot, g.evidence) : answers[index]
+                    }
                     disabled={solved}
                     onChange={(v) => update(index, v)}
                   />

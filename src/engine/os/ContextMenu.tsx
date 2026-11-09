@@ -1,5 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from "react";
+import { contentById } from "../../content";
+import { detailCards } from "../../content/pins";
 import { ContentItem } from "../../content/types";
+import { appItems, viewOf } from "../../content/visibility";
 import { useGame } from "../state/store";
 import { toStage } from "./WindowManager";
 import { isContextKey, menuKey } from "./keyboard";
@@ -34,6 +37,25 @@ export type PropertiesView = {
   rows: [string, string][];
   meta?: Record<string, string>;
 };
+
+/** Properties on screen: what they describe, and the item when it can be pinned. */
+type PropertiesState = { view: PropertiesView; item?: ContentItem };
+
+/**
+ * The separate card that holds an item's technical record (a message's
+ * received headers), when the player can see it right now.
+ */
+export function detailCardOf(item: ContentItem): ContentItem | null {
+  const id = detailCards[item.id];
+  if (!id) return null;
+  const detail = contentById[id];
+  if (!detail) return null;
+  return appItems(detail.app, viewOf(useGame.getState())).some(
+    (i) => i.id === detail.id,
+  )
+    ? detail
+    : null;
+}
 
 /** The properties rows for a file or item. */
 export function itemProperties(item: ContentItem): PropertiesView {
@@ -104,7 +126,7 @@ export function applyMenuAction(action: MenuAction, item: ContentItem) {
 export default function ContextMenu() {
   const g = useGame(),
     [menu, setMenu] = useState<Menu | null>(null),
-    [properties, setProperties] = useState<PropertiesView | null>(null);
+    [properties, setProperties] = useState<PropertiesState | null>(null);
   const menuRef = useRef<HTMLDivElement>(null),
     closeRef = useRef<HTMLButtonElement>(null),
     opener = useRef<HTMLElement | null>(null);
@@ -115,7 +137,7 @@ export default function ContextMenu() {
       setMenu(detail);
     };
     const showProps = (event: Event) =>
-      setProperties((event as CustomEvent).detail);
+      setProperties({ view: (event as CustomEvent).detail });
     // A press elsewhere moves focus by itself; leaving the app does not.
     // Capture: some chrome (a title bar) keeps its presses to itself.
     const hide = (e: PointerEvent) => {
@@ -161,6 +183,11 @@ export default function ContextMenu() {
     if (properties) closeRef.current?.focus({ preventScroll: true });
   }, [properties]);
   const item = menu?.item ?? null;
+  // A message's headers card, offered beside the message in Properties.
+  const propsDetail =
+    properties?.item && g.toolAvailable("Metadata Inspector")
+      ? detailCardOf(properties.item)
+      : null;
   /** Close the menu; after an action that stays put, focus goes back. */
   const close = (returnFocus = true) => {
     setMenu(null);
@@ -219,7 +246,8 @@ export default function ContextMenu() {
       return;
     }
     if (action.type === "properties") {
-      setProperties(menu.props ?? (item ? itemProperties(item) : null));
+      const view = menu.props ?? (item ? itemProperties(item) : null);
+      setProperties(view ? { view, item: item ?? undefined } : null);
       close(false);
       return;
     }
@@ -276,30 +304,74 @@ export default function ContextMenu() {
             aria-modal="true"
             aria-label="Properties"
           >
-            <h2>{properties.title}</h2>
+            <h2>{properties.view.title}</h2>
             <dl>
-              {properties.rows.flatMap(([k, v]) => [
+              {properties.view.rows.flatMap(([k, v]) => [
                 <dt key={k + "k"}>{k}</dt>,
                 <dd key={k + "v"}>{v}</dd>,
               ])}
               {g.toolAvailable("Metadata Inspector") &&
-                Object.entries(properties.meta || {}).flatMap(([k, v]) => [
+                Object.entries(properties.view.meta || {}).flatMap(([k, v]) => [
                   <dt key={k + "mk"}>{k}</dt>,
                   <dd key={k + "mv"}>{v}</dd>,
                 ])}
+              {propsDetail &&
+                Object.entries(propsDetail.meta || {}).flatMap(([k, v]) => [
+                  <dt key={k + "dk"}>{k}</dt>,
+                  <dd key={k + "dv"}>{v}</dd>,
+                ])}
             </dl>
-            {properties.meta &&
-              Object.keys(properties.meta).length > 0 &&
+            {properties.view.meta &&
+              Object.keys(properties.view.meta).length > 0 &&
               !g.toolAvailable("Metadata Inspector") && (
                 <p>More details require Metadata Inspector.</p>
               )}
-            <button ref={closeRef} onClick={closeProperties}>
-              Close
-            </button>
+            <div className="row properties-actions">
+              {[properties.item, propsDetail].map(
+                (card, i) =>
+                  card && (
+                    <PinToggle
+                      key={card.id}
+                      item={card}
+                      label={i === 0 ? null : card.title}
+                    />
+                  ),
+              )}
+              <button ref={closeRef} onClick={closeProperties}>
+                Close
+              </button>
+            </div>
           </section>
         </div>
       )}
     </>
+  );
+}
+/**
+ * Pin or unpin from the Properties dialog: the same action as the menu's
+ * entry, for the item the dialog describes (or its headers card).
+ */
+function PinToggle({
+  item,
+  label,
+}: {
+  item: ContentItem;
+  /** Names a second card in the same dialog; null for the item itself. */
+  label: string | null;
+}) {
+  const pinned = useGame((s) =>
+    s.evidence.includes(item.evidenceId || item.id),
+  );
+  const action: MenuAction = pinned ? { type: "unpin" } : { type: "pin" };
+  const verb = pinned ? "Unpin" : "Pin";
+  return (
+    <button onClick={() => applyMenuAction(action, item)}>
+      {label
+        ? `${verb} ${label}`
+        : pinned
+          ? "Unpin from Notebook"
+          : "Pin to Notebook"}
+    </button>
   );
 }
 /**

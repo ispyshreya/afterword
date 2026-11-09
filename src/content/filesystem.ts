@@ -47,6 +47,7 @@ export type FsNode = {
   /** Bytes (folders: 0). */
   size: number;
   hidden?: boolean;
+  /** Restored from the Recycle Bin: when it had been deleted. */
   deletedAt?: string;
   meta?: Record<string, string>;
   /** Content item the file opens. */
@@ -292,6 +293,7 @@ function batchNode(f: DeletedFile, item: ContentItem | null): FsNode {
     created,
     modified: created,
     size: f.size,
+    deletedAt: f.deletedAt,
     ...(item
       ? { contentRef: item.id, evidenceId: item.evidenceId, meta: item.meta }
       : { indexing: true }),
@@ -331,7 +333,7 @@ export function visibleFiles(v: PlayerView, source = content): FsNode[] {
   // Files restored on their own from the bin.
   for (const i of appItems("Recycle Bin", v, source))
     if (!i.evidenceId && isRestored(i.id, v, false))
-      out.push(contentNode(i, folderOf(i)));
+      out.push({ ...contentNode(i, folderOf(i)), deletedAt: i.date });
   // Research documents Wren also pinned to her corkboard are files in the
   // season's research folder, listed from the same chapter as the board.
   for (const i of appItems("Corkboard", v, source))

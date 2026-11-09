@@ -1,15 +1,26 @@
-import { addDays } from "../../content/dates";
 import { useState } from "react";
 import { useGame } from "../../engine/state/store";
-import { canon } from "../../content/canon";
 import { tallyItems, viewOf } from "../../content/visibility";
 import { EvidenceReader } from "../AppRouter";
 import { dayCountCommentId } from "../../content/media";
+import { dayNote, tallyRowItem } from "../../content/pins";
+import {
+  menuOnEnter,
+  openContext,
+  startPinDrag,
+} from "../../engine/os/ContextMenu";
+import { useRovingFocus } from "../../engine/os/keyboard";
+
 export default function Tally() {
   const g = useGame(),
     [comment, setComment] = useState(false),
     [start, setStart] = useState(700);
   const items = tallyItems(viewOf(g));
+  const shownDays = Array.from(
+    { length: start === 0 ? 55 : 50 },
+    (_, i) => start + i,
+  );
+  const roving = useRovingFocus(shownDays.map(String));
   // The sheet goes when the remote wipe takes it.
   if (!items.length)
     return (
@@ -41,25 +52,25 @@ export default function Tally() {
             <th>♥</th>
           </tr>
         </thead>
-        <tbody>
-          {Array.from({ length: start === 0 ? 55 : 50 }, (_, i) => {
-            const n = start + i,
-              date = addDays(canon.dates.sobriety, n);
+        <tbody {...roving.listProps}>
+          {shownDays.map((n) => {
+            const row = tallyRowItem(n),
+              focus = roving.itemProps(String(n));
             return (
-              <tr key={n} className={n === 749 ? "last-day" : ""}>
+              <tr
+                key={n}
+                className={n === 749 ? "last-day" : ""}
+                {...focus}
+                draggable
+                onDragStart={(e) => startPinDrag(e, row)}
+                onContextMenu={(e) => openContext(e, row)}
+                onKeyDown={menuOnEnter}
+              >
                 <td>{n + 1}</td>
                 <td>{n}</td>
-                <td>{date}</td>
+                <td>{row.date}</td>
                 <td>
-                  {n === 749
-                    ? "rough week. didn't drink. proud of me."
-                    : n === 0
-                      ? "showed up."
-                      : n % 50 === 0
-                        ? "little number. big feeling."
-                        : n % 7 === 0
-                          ? "meeting. coffee. home."
-                          : "still here."}
+                  {dayNote(n)}
                   {n === 749 && g.gate("dayCountComment") && (
                     <button
                       title="Cell comment"

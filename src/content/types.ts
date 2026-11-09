@@ -29,7 +29,16 @@ export type ContentItem = {
 };
 export type Evidence = ContentItem & { evidenceId: string };
 export type DeductionSlot =
-  | { type: "card"; answer: string }
+  | {
+      type: "card";
+      answer: string;
+      /**
+       * Other cards that carry the same fact (the same record seen from
+       * another app, or another file from the same batch). Any of them fills
+       * the blank as well as `answer` does.
+       */
+      accepts?: readonly string[];
+    }
   | { type: "word"; answer: string; options: string[] };
 export type Deduction = {
   id: string;

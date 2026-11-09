@@ -1,5 +1,15 @@
+import { deletionBatchCardIds } from "./recycle";
 import { Deduction, DeductionSlot } from "./types";
-const card = (answer: string): DeductionSlot => ({ type: "card", answer });
+/**
+ * A blank that takes a card. `accepts` lists other cards that carry the same
+ * fact: the same record reached from another app or view, or a sibling file
+ * from the same batch. Never an unrelated item. The full list per blank is
+ * recorded in the private dev notes.
+ */
+const card = (answer: string, accepts?: readonly string[]): DeductionSlot =>
+  accepts?.length
+    ? { type: "card", answer, accepts }
+    : { type: "card", answer };
 const word = (answer: string, options: string[]): DeductionSlot => ({
   type: "word",
   answer,
@@ -50,7 +60,8 @@ export const deductions: Deduction[] = [
     "A life in recovery",
     "The night she died, Wren had been sober for {0} days, and she {1} at home {2}.",
     [
-      card("E_DAY749"),
+      // The day count: the sheet, its last row, or the same day's voice memo.
+      card("E_DAY749", ["tally:day:749", "memo_8"]),
       word("didn't keep any medicine", [
         "kept sleeping pills",
         "didn't keep any medicine",
@@ -70,7 +81,8 @@ export const deductions: Deduction[] = [
     "The deletions",
     "Wren's files were deleted at {0}, which is {1} her time of death {2}. So {3} deleted them.",
     [
-      card("E_DELETED_147"),
+      // The deletion time: the batch record or any file deleted with it.
+      card("E_DELETED_147", deletionBatchCardIds),
       word("after", ["before", "after"]),
       card("E_POLICE_REPORT"),
       word("someone else", ["Wren", "a sync glitch", "someone else"]),
@@ -78,7 +90,7 @@ export const deductions: Deduction[] = [
     [
       "Professor sniffs at the Recycle Bin.",
       "Look at when the files were deleted, not what they were.",
-      "Pin the Recycle Bin batch and Diane’s medical examiner report in Postbox. 1:47 AM is after 1:00–1:40 AM.",
+      "Pin the deleted batch in the Recycle Bin (its summary row, or any file from it, even restored) and Diane’s medical examiner report in Postbox. 1:47 AM is after 1:00–1:40 AM.",
     ],
   ),
   d(
@@ -134,7 +146,12 @@ export const deductions: Deduction[] = [
     3,
     "An intake agent",
     "Wren's laptop was taken over by {0}, installed from {1}.",
-    [card("E_AFTERGLOW_PROC"), card("E_LANTERN_EMAIL")],
+    [
+      // The service: its process row or its network row.
+      card("E_AFTERGLOW_PROC", ["E_AFTERGLOW_NET"]),
+      // Where it came from: the email, or the installer it delivered.
+      card("E_LANTERN_EMAIL", ["lossless"]),
+    ],
     [
       "Professor watches the webcam light.",
       "A process has a birthday. Compare it to an email.",
@@ -170,7 +187,7 @@ export const deductions: Deduction[] = [
     [
       "Professor follows the parcel.",
       "The order and email both have device information.",
-      "Pin MedDrop order metadata and lantern_keeper’s Received headers in Postbox. The IP is in Port Ellery, Maine.",
+      "Pin MedDrop order metadata and the Received headers of lantern_keeper’s email in Postbox. The IP is in Port Ellery, Maine.",
     ],
   ),
   d(
@@ -306,10 +323,32 @@ export const deductions: Deduction[] = [
     ],
   ),
 ];
+const acceptSets = new WeakMap<DeductionSlot, ReadonlySet<string>>();
+/** Does this card (by pinned id) fill this blank? */
+export function slotAccepts(slot: DeductionSlot, id: string) {
+  if (id === slot.answer) return true;
+  if (slot.type === "word" || !slot.accepts) return false;
+  let set = acceptSets.get(slot);
+  if (!set) acceptSets.set(slot, (set = new Set(slot.accepts)));
+  return set.has(id);
+}
+/** Every card that fills a card blank: its answer first. */
+export function acceptedCards(slot: DeductionSlot): readonly string[] {
+  return slot.type === "card" ? [slot.answer, ...(slot.accepts ?? [])] : [];
+}
+/** The pinned card a solved blank shows: the answer if pinned, else an accepted one. */
+export function cardShownFor(slot: DeductionSlot, pinned: readonly string[]) {
+  if (slot.type !== "card") return slot.answer;
+  return (
+    acceptedCards(slot).find((id) => pinned.includes(id)) ??
+    pinned.find((id) => slotAccepts(slot, id)) ??
+    slot.answer
+  );
+}
 export function checkDeduction(deduction: Deduction, answers: string[]) {
   return (
     answers.length === deduction.slots.length &&
-    deduction.slots.every((slot, i) => answers[i] === slot.answer)
+    deduction.slots.every((slot, i) => slotAccepts(slot, answers[i]))
   );
 }
 /**
@@ -324,7 +363,8 @@ export function pageRevealed(
   return (
     solved.includes(deduction.id) ||
     deduction.slots.some(
-      (slot) => slot.type === "card" && pinned.includes(slot.answer),
+      (slot) =>
+        slot.type === "card" && pinned.some((id) => slotAccepts(slot, id)),
     )
   );
 }

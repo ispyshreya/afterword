@@ -81,7 +81,9 @@ select:focus-visible {
 .polaroid.large:focus-visible,
 .reel-screen:focus-visible,
 .relay-thread:focus-visible,
-.chat-messages:focus-visible {
+.chat-messages:focus-visible,
+.sheet tr:focus-visible,
+.mail-headers:focus-visible {
   outline: 2px dashed var(--hotpink);
   outline-offset: -2px;
 }
@@ -2980,6 +2982,19 @@ button.process-row:focus-visible {
 }
 .properties-dialog dt {
   color: var(--plum);
+}
+.properties-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-bottom: 0;
+}
+.mail-headers {
+  cursor: grab;
+}
+.mail-headers .document-text {
+  font-family: inherit;
+  font-size: inherit;
+  white-space: pre-wrap;
 }
 .pdf-document {
   background: #e9e1e9;

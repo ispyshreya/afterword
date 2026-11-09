@@ -608,9 +608,10 @@ const gameStore = create<Game>()(
             return false;
           if (
             !checkDeduction(d, answers) ||
+            // A card blank takes only a card that is still pinned.
             d.slots.some(
-              (slot) =>
-                slot.type === "card" && !s.evidence.includes(slot.answer),
+              (slot, i) =>
+                slot.type === "card" && !s.evidence.includes(answers[i]),
             )
           ) {
             const attempts = (s.attempts[id] || 0) + 1,
@@ -897,7 +898,8 @@ function useWholeGame(): Game {
   const last = useRef<Game | null>(null);
   const snapshot = () => {
     const now = gameStore.getState();
-    if (!last.current || !sameExceptClock(last.current, now)) last.current = now;
+    if (!last.current || !sameExceptClock(last.current, now))
+      last.current = now;
     return last.current;
   };
   // The same snapshot on the server (static renders in tests).

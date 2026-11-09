@@ -2,6 +2,7 @@ import { contentById } from "../../content";
 import { ContentItem } from "../../content/types";
 import { FsNode, typeLabel } from "../../content/filesystem";
 import { formatSize } from "../../content/recycle";
+import { dateTimeLabel } from "../../content/dates";
 import type { PropertiesView } from "./ContextMenu";
 import type { OpenApp } from "./WindowManager";
 
@@ -37,7 +38,11 @@ export function nodeItem(node: FsNode): ContentItem {
     title: node.name,
     app: "My Files",
     folder: node.parent,
-    body: `${node.name}\n${typeLabel(node)} · ${formatSize(node.size)}\n${node.parent}`,
+    body: `${node.name}\n${typeLabel(node)} · ${formatSize(node.size)}\n${node.parent}${
+      node.deletedAt
+        ? `\nDate deleted: ${dateTimeLabel(node.deletedAt)} · restored from the Recycle Bin`
+        : ""
+    }`,
     date: node.modified,
     path: node.path,
     chapter: 0,
@@ -60,6 +65,12 @@ export function nodeProperties(
     ["Modified", node.modified.replace("T", " · ")],
     ...extra,
   );
+  // A file back from the Recycle Bin keeps the record of its deletion.
+  if (node.deletedAt)
+    rows.push(
+      ["Date deleted", dateTimeLabel(node.deletedAt)],
+      ["Restored from", "Recycle Bin"],
+    );
   if (node.hidden) rows.push(["Attributes", "Hidden"]);
   return { title: node.name, rows, meta: node.meta };
 }

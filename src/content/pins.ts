@@ -1,5 +1,5 @@
 import { canon } from "./canon";
-import { addSeconds, clockLabel } from "./dates";
+import { addDays, addSeconds, clockLabel } from "./dates";
 import { contentById } from "./index";
 import { ContentItem } from "./types";
 
@@ -16,6 +16,16 @@ export type PinCard = {
   folder: string;
   body: string;
   date: string;
+};
+
+/**
+ * Items whose technical record (a message's received headers) is a separate
+ * card. The record shows inside the item's reader and Properties when the
+ * Metadata Inspector is available, and pins as its own card, never as the
+ * item itself.
+ */
+export const detailCards: Readonly<Record<string, string>> = {
+  E_LANTERN_EMAIL: "E_PORT_ELLERY_IP",
 };
 
 /** Notebook capacity. Large enough for a careful player, small enough to stay readable. */
@@ -114,4 +124,30 @@ export function filterCards(cards: PinCard[], query: string, app: string) {
       (app === "All" || c.app === app) &&
       (!q || `${c.title} ${c.body} ${c.folder}`.toLowerCase().includes(q)),
   );
+}
+
+/** The note in days.xlsx for day `n` (day 0 is the first day). */
+export function dayNote(n: number) {
+  return n === canon.soberDays
+    ? "rough week. didn't drink. proud of me."
+    : n === 0
+      ? "showed up."
+      : n % 50 === 0
+        ? "little number. big feeling."
+        : n % 7 === 0
+          ? "meeting. coffee. home."
+          : "still here.";
+}
+/** One row of days.xlsx as a card: every row pins the same way. */
+export function tallyRowItem(n: number): ContentItem {
+  const date = addDays(canon.dates.sobriety, n);
+  return {
+    id: "tally:day:" + n,
+    title: `days.xlsx · Day ${n}`,
+    app: "Tally",
+    folder: "recovery",
+    chapter: 0,
+    date,
+    body: `Day ${n} · ${date}\n${dayNote(n)}`,
+  };
 }

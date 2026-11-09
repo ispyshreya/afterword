@@ -66,6 +66,7 @@ import { appItems, viewOf } from "../content/visibility";
 import Scene, { Portrait } from "../engine/procedural/Scene";
 import {
   clickTarget,
+  detailCardOf,
   menuOnEnter,
   openContext,
   startPinDrag,
@@ -98,6 +99,10 @@ export function EvidenceReader({
     g.openEvidence(item.id);
   }, [item.id]);
   const picture = readerIllustration(item);
+  // A message's received headers: their own card, read with the Inspector.
+  const detail = g.toolAvailable("Metadata Inspector")
+    ? detailCardOf(item)
+    : null;
   return (
     <article
       className="reader"
@@ -148,6 +153,23 @@ export function EvidenceReader({
         >
           {item.body}
         </div>
+      )}
+      {detail && (
+        <section
+          className="metadata mail-headers"
+          tabIndex={0}
+          draggable
+          title="Drag onto the Notebook to pin"
+          onDragStart={(e) => {
+            e.stopPropagation();
+            startPinDrag(e, detail);
+          }}
+          onContextMenu={(e) => openContext(e, detail)}
+          onKeyDown={menuOnEnter}
+        >
+          <h3>{detail.title}</h3>
+          <div className="document-text">{detail.body}</div>
+        </section>
       )}
       {item.meta && g.toolAvailable("Metadata Inspector") && (
         <section className="metadata">

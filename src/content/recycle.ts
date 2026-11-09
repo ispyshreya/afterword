@@ -38,7 +38,8 @@ const ext = (name: string) => name.slice(name.lastIndexOf(".") + 1);
 function sizeFor(sub: string, name: string): number {
   const e = ext(name);
   if (sub === "episodes") return sized(name, 38 * MB, 62 * MB);
-  if (sub === "interviews" && e === "wav") return sized(name, 60 * MB, 220 * MB);
+  if (sub === "interviews" && e === "wav")
+    return sized(name, 60 * MB, 220 * MB);
   if (sub === "tape") return sized(name, 8 * MB, 140 * MB);
   if (sub === "edit" && e === "wav") return sized(name, 40 * MB, 90 * MB);
   if (sub === "music") return sized(name, 4 * MB, 18 * MB);
@@ -221,10 +222,8 @@ function build(): DeletedFile[] {
   // Field tape fills the rest of the folder.
   const tape: string[] = [];
   for (const [date, place, takes] of tapes)
-    for (let t = 1; t <= takes; t++)
-      tape.push(`${date}_${place}_take${t}.wav`);
-  for (const name of tape.slice(0, BATCH_COUNT - out.length))
-    add("tape", name);
+    for (let t = 1; t <= takes; t++) tape.push(`${date}_${place}_take${t}.wav`);
+  for (const name of tape.slice(0, BATCH_COUNT - out.length)) add("tape", name);
   return out;
 }
 
@@ -237,6 +236,20 @@ export const deletedById: Record<string, DeletedFile> = Object.fromEntries(
 export const batchFileFor: Record<string, DeletedFile> = Object.fromEntries(
   deletedBatch.map((f) => [f.contentRef, f]),
 );
+/**
+ * Every id a file from the batch can be pinned under: its row in the bin
+ * (by original path), and the file once restored (by content id). Any of
+ * them stands for the batch's deletion time.
+ */
+export const deletionBatchCardIds: readonly string[] = [
+  ...new Set(
+    deletedBatch.flatMap((f) => [
+      `file:${f.folder}\\${f.name}`,
+      f.contentRef,
+      f.id,
+    ]),
+  ),
+];
 /** Batch files that are an authored episode or script (not their own production file). */
 export const isAuthoredBatchFile = (f: DeletedFile) => f.contentRef !== f.id;
 

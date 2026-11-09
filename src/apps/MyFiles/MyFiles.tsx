@@ -442,6 +442,20 @@ type BinRow = {
   item?: ContentItem;
 };
 type Flight = { key: number; from: Point; to: Point };
+/** A bin entry as a card: its deletion time travels with it. */
+function binItem(r: BinRow): ContentItem {
+  return (
+    r.item ?? {
+      id: "file:" + r.original + "\\" + r.name,
+      title: r.name,
+      app: "Recycle Bin",
+      folder: r.original,
+      body: `${r.name}\nDate deleted: ${when(r.deletedAt)}\nOriginal location: ${r.original}`,
+      date: r.deletedAt,
+      chapter: 0,
+    }
+  );
+}
 
 function RecycleBin() {
   const g = useGame();
@@ -545,6 +559,30 @@ function RecycleBin() {
           restored: all.filter((r) => keyOf(r) === key && r.restored).length,
         }))
     : [{ key: "", rows: shown, total: shown.length, restored: 0 }];
+  // The batch's summary row: shown in both views, and kept after every file
+  // in it has been restored, so the deletion time can always be read and
+  // pinned.
+  const inBatch = all.filter((r) => keyOf(r) === batchKey);
+  const batchRestored = inBatch.filter((r) => r.restored).length;
+  const batchSummary = batchRecord ? (
+    <button
+      className={`bin-group-header bin-batch ${selected === "batch" ? "selected" : ""}`}
+      data-group={batchKey}
+      draggable
+      onDragStart={(e) => startPinDrag(e, batchRecord)}
+      onContextMenu={(e) => {
+        setSelected("batch");
+        openContext(e, batchRecord);
+      }}
+      onClick={() => setSelected("batch")}
+    >
+      Deleted {when(batchKey)} · {inBatch.length} items
+      {batchRestored > 0 &&
+        (batchRestored === inBatch.length
+          ? " · all restored"
+          : ` · ${batchRestored} restored`)}
+    </button>
+  ) : null;
   const stage =
     typeof document === "undefined" ? null : document.querySelector(".stage");
   const roving = useRovingFocus(groups.flatMap((g) => g.rows.map((r) => r.id)));
@@ -602,21 +640,12 @@ function RecycleBin() {
             <small>Size</small>
           </div>
         )}
+        {!details && batchSummary}
         {groups.map((group) => (
           <section key={group.key} className="bin-group">
             {details &&
-              (group.key === batchKey && batchRecord ? (
-                <button
-                  className={`bin-group-header bin-batch ${selected === "batch" ? "selected" : ""}`}
-                  data-group={group.key}
-                  draggable
-                  onDragStart={(e) => startPinDrag(e, batchRecord)}
-                  onContextMenu={(e) => openContext(e, batchRecord)}
-                  onClick={() => setSelected("batch")}
-                >
-                  Deleted {when(group.key)} · {group.total} items
-                  {group.restored > 0 && ` · ${group.restored} restored`}
-                </button>
+              (group.key === batchKey && batchSummary ? (
+                batchSummary
               ) : (
                 <div className="bin-group-header" data-group={group.key}>
                   Deleted {when(group.key)} · {group.total}{" "}
@@ -636,18 +665,11 @@ function RecycleBin() {
                     if (r.item) g.openEvidence(r.item.id);
                     if (r.item?.id === "priya_scratch") g.readPriya("scratch");
                   }}
+                  draggable
+                  onDragStart={(e) => startPinDrag(e, binItem(r))}
                   onContextMenu={(e) => {
                     setSelected(r.id);
-                    const item: ContentItem = r.item ?? {
-                      id: "file:" + r.original + "\\" + r.name,
-                      title: r.name,
-                      app: "Recycle Bin",
-                      folder: r.original,
-                      body: `${r.name}\n${r.original}`,
-                      date: r.deletedAt,
-                      chapter: 0,
-                    };
-                    openContext(e, item, undefined, {
+                    openContext(e, binItem(r), undefined, {
                       title: r.name,
                       rows: [
                         ["Type", typeLabel({ kind: kindOfName(r.name), name: r.name })],
@@ -673,7 +695,11 @@ function RecycleBin() {
             </div>
           </section>
         ))}
-        {!shown.length && <p className="empty-folder">Nothing matches your search.</p>}
+        {!shown.length && (
+          <p className="empty-folder">
+            {q ? "Nothing matches your search." : "The Recycle Bin is empty."}
+          </p>
+        )}
       </div>
       {(selected === "batch" && batchRecord) || current?.item ? (
         <div className="bin-preview">
