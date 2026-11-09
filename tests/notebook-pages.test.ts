@@ -143,7 +143,9 @@ describe("cards: newest first, solved ones filed away but still usable", () => {
     startAt(2);
     const html = render(createElement(EvidenceTab));
     expect(html).toContain('<option value="newest" selected="">');
-    expect(html).toContain('<details class="evidence-solved">');
+    expect(html).toContain('class="evidence-solved"');
+    // Folded until asked for: its cards are not controls yet.
+    expect(html).toContain('aria-expanded="false"');
     const cards: PinCard[] = ["a", "b", "c"].map((id) => ({
       id,
       title: id,

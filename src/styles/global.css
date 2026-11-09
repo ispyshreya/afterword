@@ -5073,6 +5073,10 @@ button.bin-group-header.selected {
 .card-slot:not(.filled) {
   font-style: italic;
 }
+.card-slot.locked {
+  opacity: 0.75;
+  cursor: default;
+}
 .deduction-page.fact {
   padding: 14px 22px 12px;
   margin: 8px 0;
@@ -5086,8 +5090,7 @@ button.bin-group-header.selected {
   margin: 6px 96px 6px 0;
 }
 .fact-cards summary,
-.tray-solved-toggle,
-.evidence-solved summary {
+.tray-solved-toggle {
   cursor: pointer;
   font-family: "Silkscreen";
   font-size: 8px;
@@ -5104,6 +5107,10 @@ button.bin-group-header.selected {
   padding-left: 18px;
   font-size: 11px;
   line-height: 1.7;
+}
+.tray-solved-toggle:focus-visible {
+  outline: 2px solid var(--hotpink);
+  outline-offset: 2px;
 }
 .tray-solved-toggle {
   display: block;

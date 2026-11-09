@@ -408,6 +408,11 @@ async function notebookCards(): Promise<string[]> {
     .locator('.os-window.active [role="tab"]')
     .filter({ hasText: "Evidence" })
     .click();
+  // Cards solved pages used are folded under "Solved": unfold them too.
+  const fold = page.locator(
+    '.os-window.active .evidence-solved .tray-solved-toggle[aria-expanded="false"]',
+  );
+  if (await fold.count()) await fold.click();
   const ids = await page
     .locator(".os-window.active .evidence-grid [data-card]")
     .evaluateAll((els) => els.map((e) => e.getAttribute("data-card") || ""));

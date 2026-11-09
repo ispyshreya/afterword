@@ -228,7 +228,8 @@ export function EvidenceTab() {
     cards = groups.all,
     [query, setQuery] = useState(""),
     [app, setApp] = useState("All"),
-    [sort, setSort] = useState<PinSort>("newest");
+    [sort, setSort] = useState<PinSort>("newest"),
+    [showSolved, setShowSolved] = useState(false);
   const apps = ["All", ...new Set(cards.map((c) => c.app))];
   const solvedIds = new Set(groups.solved.map((c) => c.id));
   const shown = sortCards(filterCards(cards, query, app), sort);
@@ -307,10 +308,17 @@ export function EvidenceTab() {
         )}
       </div>
       {filed.length > 0 && (
-        <details className="evidence-solved">
-          <summary>Solved ({filed.length})</summary>
-          <div className="evidence-grid">{filed.map(card)}</div>
-        </details>
+        <div className="evidence-solved">
+          <button
+            className="tray-solved-toggle"
+            aria-expanded={showSolved}
+            onClick={() => setShowSolved(!showSolved)}
+          >
+            <span aria-hidden="true">{showSolved ? "▾" : "▸"}</span> Solved (
+            {filed.length})
+          </button>
+          {showSolved && <div className="evidence-grid">{filed.map(card)}</div>}
+        </div>
       )}
     </div>
   );
@@ -553,6 +561,13 @@ function DeductionPage({
           const index = Number(match[1]),
             slot = d.slots[index],
             label = `${d.id} answer ${index + 1}`;
+          if (slot.type === "card" && locked)
+            // Waiting on the page above: shown, but not a control yet.
+            return (
+              <span key={i} className="card-slot locked" data-kind={slot.kind}>
+                {slot.kind}
+              </span>
+            );
           if (slot.type === "card")
             return (
               <CardSlot
@@ -567,9 +582,13 @@ function DeductionPage({
           if (!revealed || locked)
             // The choices stay hidden until a card for this page is pinned.
             return (
-              <span key={i} className="word-blank">
-                <span aria-hidden="true">……</span>
-                <span className="sr-only">(a word, chosen later)</span>
+              <span
+                key={i}
+                className="word-blank"
+                role="img"
+                aria-label="a word, chosen later"
+              >
+                ……
               </span>
             );
           return (
