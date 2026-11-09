@@ -42,6 +42,7 @@ import { ContentItem, Deduction, DeductionSlot } from "../src/content/types";
 import { chapterStartState } from "../src/engine/state/startAtChapter";
 import { GameData, initialData, pickData } from "../src/engine/state/store";
 import { passBoot } from "./boot";
+import { captureDir } from "./capture-dirs";
 
 type Gesture = "menu" | "drag" | "keys" | "properties";
 type Surface = "reader" | "row";
@@ -351,19 +352,6 @@ async function gesture(
   }
   // Near the top-left corner: a long reader's centre can sit below the
   // window's visible area.
-  if (process.env.AFTERWORD_PIN_DEBUG) {
-    const box = await target.boundingBox();
-    const hit = box
-      ? await page.evaluate(
-          ([x, y]) => {
-            const el = document.elementFromPoint(x, y);
-            return el ? el.tagName + "." + el.className : "none";
-          },
-          [box.x + 8, box.y + 8],
-        )
-      : "no box";
-    log("   debug target", JSON.stringify(box), hit);
-  }
   await target.click({ button: "right", position: { x: 8, y: 8 } });
   const menu = page.locator(".context-menu");
   await menu.waitFor();
@@ -656,11 +644,12 @@ async function runChapter(chapter: number, pass: number) {
       `  chapter ${chapter} pass ${pass + 1}: ${pages.length} pages solved in ${((Date.now() - started) / 1000).toFixed(0)} s`,
     );
   } catch (error) {
-    // A failure capture shows game content: scratch folder only.
-    if (process.env.AFTERWORD_PIN_DEBUG)
-      await page
-        .screenshot({ path: process.env.AFTERWORD_PIN_DEBUG })
-        .catch(() => undefined);
+    // The failure capture shows game content: scratch folder by default.
+    const dir = captureDir("deductions");
+    await mkdir(dir, { recursive: true });
+    await page
+      .screenshot({ path: join(dir, `failure-chapter-${chapter}.png`) })
+      .catch(() => undefined);
     throw error;
   } finally {
     await app.evaluate(({ app }) => app.exit()).catch(() => undefined);

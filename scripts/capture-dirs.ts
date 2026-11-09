@@ -61,6 +61,11 @@ export const captureKinds = {
     env: "AFTERWORD_PROBE_OUTPUT",
     tracked: "audit/test-results",
   },
+  /** Failure capture from npm run test:deductions (shows game content). */
+  deductions: {
+    env: "AFTERWORD_DEDUCTION_CAPTURES",
+    tracked: "audit/screenshots/SPOILERS/deductions",
+  },
   /** Packaged-build checks: layout, portable launch, smoke test. */
   build: {
     env: "AFTERWORD_BUILD_CAPTURES",
