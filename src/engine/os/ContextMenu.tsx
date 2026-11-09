@@ -209,8 +209,23 @@ export default function ContextMenu() {
         if (e.key !== "Escape" && e.key !== "Tab") return;
         e.preventDefault();
         e.stopPropagation();
-        if (e.key === "Escape") closeProperties();
-        else closeRef.current?.focus();
+        if (e.key === "Escape") {
+          closeProperties();
+          return;
+        }
+        // Tab cycles through the dialog's buttons (Pin, Close) and never
+        // leaves it.
+        const buttons = [
+          ...(closeRef.current
+            ?.closest(".properties-dialog")
+            ?.querySelectorAll<HTMLButtonElement>("button") ?? []),
+        ];
+        const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const next =
+          at < 0
+            ? buttons.length - 1
+            : (at + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
+        (buttons[next] ?? closeRef.current)?.focus();
         return;
       }
       const entries = [

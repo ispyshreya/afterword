@@ -646,7 +646,10 @@ async function main() {
           await properties.click();
           await page.waitForTimeout(200);
           await contrastPass(page, level, failures, counts, "menu");
-          await page.locator(".properties-dialog button").click();
+          await page
+            .locator(".properties-dialog")
+            .getByRole("button", { name: "Close", exact: true })
+            .click();
           await page.waitForTimeout(150);
         } else missing.add(m.name + " (properties)");
       }

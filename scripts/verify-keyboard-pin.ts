@@ -511,6 +511,9 @@ async function allMenuKeys(page: Page): Promise<string | null> {
     if (!(await focusedIs(page, ".properties-dialog button", true))) return "the Properties dialog did not take focus";
     await page.keyboard.press("Tab");
     if (!(await focusedIs(page, ".properties-dialog button", true))) return "Tab left the Properties dialog";
+    // Its Pin / Unpin button is a Tab away from Close.
+    const pinLabel = await page.evaluate(() => (document.activeElement?.textContent || "").trim());
+    if (!/^(Pin|Unpin) /.test(pinLabel)) return "Tab did not reach the Properties dialog's Pin button";
     await page.keyboard.press("Escape");
     await page.waitForTimeout(150);
     if (await page.locator(".properties-dialog").count()) return "Esc did not close Properties";
