@@ -1,7 +1,8 @@
 import { useGame } from "../state/store";
 import { audio } from "../audio/AudioEngine";
-import { ReactNode, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useIsPresent } from "framer-motion";
+import { create } from "zustand";
 import { Icon } from "../sprites/PixelSprite";
 import { WindowBoundary } from "./ErrorBoundary";
 import { persona } from "../../content/chat";
@@ -82,6 +83,29 @@ const tabCenter = (id: string) =>
           `.task-tab[data-window-id="${CSS.escape(id)}"], .task-chat[data-window-id="${CSS.escape(id)}"]`,
         ),
       );
+
+/**
+ * The one window in front: the highest of the windows on screen (not
+ * minimized). Ties, which the window operations never create, go to the
+ * newest window, so there is never more than one.
+ */
+export function activeWindowId(windows: readonly OSWindow[]): string | null {
+  let best: OSWindow | null = null;
+  for (const w of windows)
+    if (
+      !w.minimized &&
+      (!best || w.z > best.z || (w.z === best.z && w.opened > best.opened))
+    )
+      best = w;
+  return best?.id ?? null;
+}
+/**
+ * The active window, read live by every frame. A frame that is animating
+ * out is rendered by AnimatePresence from its last element, with the props
+ * it had then; reading the active id here (and not from a prop) keeps such
+ * a frame from still looking, or acting, active.
+ */
+const useActiveWindow = create<{ id: string | null }>(() => ({ id: null }));
 
 /** The rectangle a window occupies on screen right now. */
 export const shownRect = (w: OSWindow): Rect => (w.maximized ? MAXIMIZED : w);
@@ -263,7 +287,13 @@ export function Windows({
   children: (w: OSWindow) => ReactNode;
 }) {
   const visible = wm.windows.filter((w) => !w.minimized);
-  const active = Math.max(0, ...visible.map((w) => w.z));
+  const active = activeWindowId(wm.windows);
+  // Published before paint, so every frame (exiting ones too) agrees.
+  useLayoutEffect(() => {
+    if (useActiveWindow.getState().id !== active)
+      useActiveWindow.setState({ id: active });
+  }, [active]);
+  useEffect(() => () => useActiveWindow.setState({ id: null }), []);
   // Tab with focus nowhere (the focused control was removed) starts in the
   // active window, not back at the desktop icons.
   useEffect(() => {
@@ -282,7 +312,7 @@ export function Windows({
     <>
       <AnimatePresence custom={wm.exits}>
         {visible.map((w) => (
-          <WindowFrame key={w.id} w={w} wm={wm} active={w.z === active}>
+          <WindowFrame key={w.id} w={w} wm={wm}>
             {children}
           </WindowFrame>
         ))}
@@ -345,15 +375,30 @@ const CLOSE_PRESS_MS = 1500;
 function WindowFrame({
   w,
   wm,
-  active,
   children,
 }: {
   w: OSWindow;
   wm: WindowSystem;
-  active: boolean;
   children: (w: OSWindow) => ReactNode;
 }) {
   const section = useRef<HTMLElement>(null);
+  // A window animating out (closed or minimized) is never active, and it
+  // can neither hold nor take keyboard focus or clicks.
+  const present = useIsPresent();
+  const active = useActiveWindow((s) => s.id === w.id) && present;
+  useLayoutEffect(() => {
+    const el = section.current;
+    if (present || !el) return;
+    el.setAttribute("inert", "");
+    el.setAttribute("aria-hidden", "true");
+    const now = document.activeElement as HTMLElement | null;
+    if (now && el.contains(now)) {
+      now.blur();
+      document
+        .querySelector<HTMLElement>(".os-window.active:not(.exiting)")
+        ?.focus({ preventScroll: true });
+    }
+  }, [present]);
   // Keyboard focus follows the active window: opening, closing or switching
   // windows from the keyboard lands inside the right one, back on the control
   // last used in it. A press on the window is left to the browser, and a text
@@ -384,7 +429,13 @@ function WindowFrame({
     if (!active || performance.now() - pressedAt.current < 100) return;
     const el = section.current,
       now = document.activeElement;
-    if (!el || el.contains(now) || isEditable(now)) return;
+    // A text field keeps its focus, unless it is in a window on its way out.
+    if (
+      !el ||
+      el.contains(now) ||
+      (isEditable(now) && !now?.closest(".os-window.exiting"))
+    )
+      return;
     (lastFocus.current?.isConnected ? lastFocus.current : el).focus({
       preventScroll: true,
     });
@@ -519,7 +570,7 @@ function WindowFrame({
       ref={section}
       data-window-id={w.id}
       data-app={w.app}
-      className={`os-window ${active ? "active" : ""} ${w.maximized ? "maximized" : ""} ${wm.animating === w.id ? "bounds-anim" : ""} ${extra}`}
+      className={`os-window ${active ? "active" : ""} ${present ? "" : "exiting"} ${w.maximized ? "maximized" : ""} ${wm.animating === w.id ? "bounds-anim" : ""} ${extra}`}
       tabIndex={-1}
       onPointerDownCapture={() => {
         pressedAt.current = performance.now();

@@ -247,6 +247,74 @@ async function run() {
     (await postbox.count()) === 0,
   );
 
+  // A window animating out is never active and cannot keep focus. With
+  // the chat in front of Postbox and holding focus, minimize the chat and,
+  // while it is still animating out, look at the frames and press Ctrl+F.
+  await page.locator(".taskbar .start").click();
+  await page
+    .locator(".start-menu")
+    .getByRole("button", { name: "Postbox", exact: true })
+    .click();
+  await postbox.waitFor();
+  const chatFrame = page.locator('.os-window[data-window-id="Chat"]');
+  if (!(await chatFrame.count())) {
+    await page.locator(".taskbar .task-chat").click();
+    await chatFrame.waitFor();
+  }
+  await page.locator(".taskbar .task-chat").click(); // to the front
+  await page.waitForFunction(() =>
+    document
+      .querySelector('.os-window[data-window-id="Chat"]')
+      ?.classList.contains("active"),
+  );
+  await page.waitForTimeout(400);
+  const race = await page.evaluate(async () => {
+    const chat = document.querySelector<HTMLElement>(
+      '.os-window[data-window-id="Chat"]',
+    )!;
+    chat.focus();
+    (document.querySelector(".taskbar .task-chat") as HTMLElement).click();
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    const exiting = document.querySelector(
+      '.os-window.exiting[data-window-id="Chat"]',
+    );
+    const actives = [...document.querySelectorAll(".os-window.active")].map(
+      (e) => e.getAttribute("data-window-id"),
+    );
+    const focusIn =
+      document.activeElement?.closest(".os-window")?.getAttribute("data-window-id") ??
+      "";
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "f", ctrlKey: true, bubbles: true }),
+    );
+    return {
+      midExit: !!exiting,
+      inert: !!exiting?.hasAttribute("inert"),
+      actives,
+      focusIn,
+      search: document.activeElement?.getAttribute("aria-label") ?? "",
+    };
+  });
+  check(
+    "a window animating out is not active, takes no focus, and Ctrl+F finds the window in front",
+    race.midExit &&
+      race.inert &&
+      race.actives.length === 1 &&
+      race.actives[0] === "Postbox" &&
+      race.focusIn === "Postbox" &&
+      race.search === "Search Postbox",
+  );
+  if (!race.midExit || race.actives.length !== 1)
+    console.log("window race:", JSON.stringify(race));
+  await page.locator(".taskbar .task-chat").click(); // restore the chat
+  await chatFrame.waitFor();
+  await page.keyboard.press("Escape");
+  await postbox
+    .locator('.window-controls button[title="Close"]')
+    .click()
+    .catch(() => {});
+  await postbox.waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
+
   // Back to the portal and in again: the boot plays again, now skippable.
   await page.locator(".taskbar .start").click();
   await page

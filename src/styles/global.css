@@ -5192,3 +5192,8 @@ button.bin-group-header.selected {
 .playtest-actions {
   flex-wrap: wrap;
 }
+
+/* A window animating out (closed or minimized) takes no clicks. */
+.os-window.exiting {
+  pointer-events: none;
+}
