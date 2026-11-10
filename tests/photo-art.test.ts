@@ -2,6 +2,13 @@
 import { photoTreatment } from "../src/content/media";
 import { photos } from "../src/content/photos";
 import { paintPhoto } from "../src/engine/procedural/photoPainter";
+import { paintScene } from "../src/engine/procedural/Scene";
+import {
+  paintLantern,
+  paintNotebook,
+} from "../src/engine/procedural/notebookPainter";
+import { content } from "../src/content";
+import { photoArt } from "../src/content/media";
 
 function draw(scene: string, seed: string, variant: string) {
   const calls: (string | number)[][] = [];
@@ -30,6 +37,42 @@ function draw(scene: string, seed: string, variant: string) {
 }
 
 describe("camera roll art direction", () => {
+  test("every listed photograph paints without the legacy lock-shaped overlay", () => {
+    const listed = content.filter((item) => item.app === "Snapshots");
+    expect(listed.length).toBeGreaterThan(0);
+    for (const item of listed) {
+      const strokes: number[][] = [];
+      const ctx = new Proxy(
+        {},
+        {
+          get: (_, key) =>
+            key === "strokeRect"
+              ? (...args: number[]) => strokes.push(args)
+              : () => {},
+          set: () => true,
+        },
+      ) as CanvasRenderingContext2D;
+      const art = photoArt(item);
+      paintScene(ctx, art.scene, art.seed, art.variant);
+      expect(strokes).not.toContainEqual([72, 54, 17, 23]);
+    }
+  });
+  test("paper variants retain the same complete pen drawing on an integer grid", () => {
+    function record(paint: (ctx: CanvasRenderingContext2D) => void) {
+      const calls: number[][] = [];
+      paint({
+        fillRect: (...args: number[]) => calls.push(args),
+      } as unknown as CanvasRenderingContext2D);
+      return calls;
+    }
+    const shape = record((ctx) => paintLantern(ctx, 0, 0));
+    for (const margin of [false, true]) {
+      const page = record((ctx) => paintNotebook(ctx, margin));
+      for (const [x, y, w, h] of shape)
+        expect(page).toContainEqual([x + (margin ? 103 : 48), y + 43, w, h]);
+      expect(page.flat().every(Number.isInteger)).toBe(true);
+    }
+  });
   test("camera times reach the painter without changing source metadata", () => {
     for (const photo of photos.filter(
       (p) => /^photo_\d+$/.test(p.id) && p.scene !== "screenshot",

@@ -3079,6 +3079,11 @@ button.process-row:focus-visible {
   margin-top: 30px;
   color: var(--plum);
 }
+.pdf-margin-art {
+  margin: 18px 0 0 auto;
+  width: fit-content;
+  max-width: 100%;
+}
 .save-slot {
   display: grid;
   grid-template-columns: 128px 1fr auto;

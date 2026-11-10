@@ -122,7 +122,7 @@ export function EvidenceReader({
       </div>
       <h1>{item.title}</h1>
       <div className="file-date">{item.date.replace("T", " · ")}</div>
-      {picture && (
+      {picture && !item.title.endsWith(".pdf") && item.kind !== "pdf" && (
         <div className="reader-illustration">
           <Scene
             scene={picture.scene}
@@ -139,6 +139,7 @@ export function EvidenceReader({
           title={item.title}
           body={item.body}
           textSize={g.settings.textSize}
+          illustration={picture}
         />
       ) : highlight !== undefined ? (
         <SyncedTranscript

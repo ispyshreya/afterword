@@ -27,7 +27,8 @@ export function readerIllustration(
   if (item.app === "Snapshots") return null;
   if (portraitSeeds[item.id])
     return { scene: "portrait", seed: portraitSeeds[item.id] };
-  if (item.id === "E_DOODLE_SCRIPT") return { scene: "doodle", seed: item.id };
+  if (item.id === "E_DOODLE_SCRIPT")
+    return { scene: "doodle", seed: item.id, variant: "margin" };
   if (item.kind === "image")
     return {
       scene: item.scene || "beach",

@@ -3,6 +3,7 @@ import { paintPhoto } from "./photoPainter";
 import { paintBeach } from "../../art-next/beach";
 import { drawPortrait } from "../../art-next/portraits";
 import { portraitSpec } from "../../content/portraits";
+import { paintNotebook } from "./notebookPainter";
 /** Draws the portrait for a seed name at (x, y). */
 export function portrait(
   ctx: CanvasRenderingContext2D,
@@ -45,6 +46,10 @@ export function paintScene(
   seed: string,
   variant = "",
 ) {
+  if (scene === "doodle") {
+    paintNotebook(ctx, variant === "margin");
+    return;
+  }
   // Shared app illustrations retain the original painter. Camera-roll artwork
   // opts in through content/media, so matching scene names cannot alter them.
   if (variant && paintPhoto(ctx, scene, seed, variant)) return;
@@ -315,19 +320,6 @@ export function paintScene(
     ctx.beginPath();
     ctx.arc(80, 64, 14, 0, Math.PI * 2);
     ctx.fill();
-  } else if (scene === "doodle") {
-    ctx.fillStyle = "#fff6ec";
-    ctx.fillRect(20, 9, 120, 104);
-    ctx.fillStyle = "#cdb8f0";
-    for (let i = 0; i < 12; i++) ctx.fillRect(24, 15 + i * 8, 112, 1);
-    ctx.strokeStyle = "#6b4e7a";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(72, 54, 17, 23);
-    ctx.beginPath();
-    ctx.arc(80, 52, 7, Math.PI, 0);
-    ctx.stroke();
-    ctx.fillStyle = "#ffe7a3";
-    ctx.fillRect(76, 60, 9, 12);
   } else {
     ctx.fillStyle = "#fdf1e8";
     ctx.beginPath();

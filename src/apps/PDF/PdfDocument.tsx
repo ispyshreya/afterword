@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
+import Scene from "../../engine/procedural/Scene";
 export default function PdfDocument({
   title,
   body,
   textSize,
+  illustration,
 }: {
   title: string;
   body: string;
   textSize: number;
+  illustration?: { scene: string; seed: string; variant?: string } | null;
 }) {
   const [page, setPage] = useState(0),
     pages = body.split("\f");
@@ -31,6 +34,11 @@ export default function PdfDocument({
       <section className="pdf-page" style={{ fontSize: (14 * textSize) / 100 }}>
         <header>{title}</header>
         <div className="document-text">{pages[page]}</div>
+        {page === 0 && illustration && (
+          <aside className="pdf-margin-art" aria-label="Handwritten margin drawing">
+            <Scene {...illustration} width={320} />
+          </aside>
+        )}
         <footer>{page + 1}</footer>
       </section>
     </div>

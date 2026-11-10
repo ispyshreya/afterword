@@ -82,7 +82,7 @@ export default function Snapshots() {
                 onContextMenu={(e) => openContext(e, current)}
                 onKeyDown={menuOnEnter}
               >
-                <Scene {...photoArt(current)} width={400} />
+                <Scene {...photoArt(current)} width={480} />
                 <p>{current.body}</p>
               </div>
               {info && (
