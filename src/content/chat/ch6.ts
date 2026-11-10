@@ -60,6 +60,8 @@ export const ch6: Beat[] = [
     // Marcus's work queue is empty while a Notebook page is still open.
     // By now the queue includes his instructions, so he is short with it.
     id: "ch6.queueClear",
-    lines: ["That's everything for today. Take a breather."],
+    lines: [
+      "That's everything for today. Step away from the screen for a while.",
+    ],
   },
 ];
