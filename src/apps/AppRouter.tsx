@@ -562,15 +562,18 @@ function FileViewer({ windowId }: { windowId: string }) {
         <EvidenceReader item={item} />
       </div>
     );
-  if (!node?.indexing)
+  if (!node?.indexing && !node?.raw)
     return (
       <div className="app-empty">
         <h2>This file is no longer here.</h2>
         <p>Open it again from My Files.</p>
       </div>
     );
-  const note =
-    "Bramble is still indexing this file after the restore. It will open here once indexing finishes.";
+  const note = node.raw
+    ? node.kind === "audio"
+      ? "Raw production audio. No transcript was made for this recording, so there is nothing to read."
+      : "No preview available. Bramble has no viewer for this production file."
+    : "Bramble is still indexing this file after the restore. It will open here once indexing finishes.";
   return (
     <div className="file-viewer padded">
       <div className="file-placeholder">

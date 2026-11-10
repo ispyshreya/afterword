@@ -27,7 +27,12 @@ import {
   parentOf,
   typeLabel,
 } from "../../content/filesystem";
-import { deletedBatch, formatSize } from "../../content/recycle";
+import {
+  deletedBatch,
+  deletedById,
+  deletedFolders,
+  formatSize,
+} from "../../content/recycle";
 import { ContentItem } from "../../content/types";
 import { fileIconName, Icon } from "../../engine/sprites/PixelSprite";
 import { EvidenceReader } from "../AppRouter";
@@ -468,8 +473,13 @@ type BinRow = {
   restored: boolean;
   /** Authored file shown in the preview pane when selected. */
   item?: ContentItem;
+  /** A deleted folder: the batch files still inside it (restored together). */
+  files?: string[];
 };
 type Flight = { key: number; from: Point; to: Point };
+/** What a bin row is: a deleted folder, or a file of its own kind. */
+const rowKind = (r: BinRow) => (r.files ? "folder" : kindOfName(r.name));
+const fileCount = (n: number) => `${n} ${n === 1 ? "file" : "files"}`;
 /** A bin entry as a card: its deletion time travels with it. */
 function binItem(r: BinRow): ContentItem {
   return (
@@ -478,7 +488,7 @@ function binItem(r: BinRow): ContentItem {
       title: r.name,
       app: "Recycle Bin",
       folder: r.original,
-      body: `${r.name}\nDate deleted: ${when(r.deletedAt)}\nOriginal location: ${r.original}`,
+      body: `${r.name}${r.files ? `\nFolder · ${r.files.length} ${r.files.length === 1 ? "file" : "files"}` : ""}\nDate deleted: ${when(r.deletedAt)}\nOriginal location: ${r.original}`,
       date: r.deletedAt,
       chapter: 0,
     }
@@ -497,15 +507,21 @@ function RecycleBin() {
   // The deleted batch as a whole is itself a record you can pin (Details view).
   const batchRecord = authored.find((i) => i.evidenceId) ?? null;
   // The bin is local storage too: the wipe empties it batch by batch.
+  // The batch is listed as the folders it deleted (recycle.ts deletedFolders);
+  // a folder leaves the bin once every file in it has been restored.
   const all: BinRow[] = [
-    ...binBatchEntries(view).map((f) => ({
-      id: f.id,
-      name: f.name,
-      original: f.folder,
-      deletedAt: f.deletedAt,
-      size: f.size,
-      restored: isRestored(f.id, view),
-    })),
+    ...deletedFolders(binBatchEntries(view)).map((d) => {
+      const waiting = d.files.filter((f) => !isRestored(f.id, view));
+      return {
+        id: d.id,
+        name: d.name,
+        original: d.original,
+        deletedAt: d.files[0].deletedAt,
+        size: waiting.reduce((sum, f) => sum + f.size, 0),
+        restored: !waiting.length,
+        files: waiting.map((f) => f.id),
+      };
+    }),
     ...authored
       .filter((i) => !i.evidenceId)
       .map((i) => ({
@@ -523,7 +539,12 @@ function RecycleBin() {
   const restoredCount = all.length - rows.length;
   const q = query.trim().toLowerCase();
   const shown = rows
-    .filter((r) => `${r.name} ${r.original}`.toLowerCase().includes(q))
+    .filter((r) =>
+      // A folder also matches by the names of the files inside it.
+      `${r.name} ${r.original} ${(r.files ?? []).map((id) => deletedById[id]?.name).join(" ")}`
+        .toLowerCase()
+        .includes(q),
+    )
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   const canRestore = canSetFlag("recovered", view);
   const waiting = rows;
@@ -551,16 +572,15 @@ function RecycleBin() {
   function restore(list: BinRow[], all: boolean) {
     if (!list.length) return;
     fly(list);
+    const ids = list.flatMap((r) => r.files ?? [r.id]);
     markRestored([
       ...list.map((r) => r.id),
+      ...ids,
       ...deletedBatch
-        .filter((f) => f.contentRef && list.some((r) => r.id === f.id))
+        .filter((f) => f.contentRef && ids.includes(f.id))
         .map((f) => f.contentRef!),
     ]);
-    g.restore(
-      list.map((r) => r.id),
-      all,
-    );
+    g.restore(ids, all);
     g.toast(
       list.length === 1
         ? `${list[0].name} restored to ${list[0].original}.`
@@ -590,8 +610,9 @@ function RecycleBin() {
   // The batch's summary row: shown in both views, and kept after every file
   // in it has been restored, so the deletion time can always be read and
   // pinned.
-  const inBatch = all.filter((r) => keyOf(r) === batchKey);
-  const batchRestored = inBatch.filter((r) => r.restored).length;
+  const batchFiles = binBatchEntries(view);
+  const inBatch = batchFiles;
+  const batchRestored = batchFiles.filter((f) => isRestored(f.id, view)).length;
   const batchSummary = batchRecord ? (
     <button
       className={`bin-group-header bin-batch ${selected === "batch" ? "selected" : ""}`}
@@ -700,7 +721,10 @@ function RecycleBin() {
                     openContext(e, binItem(r), undefined, {
                       title: r.name,
                       rows: [
-                        ["Type", typeLabel({ kind: kindOfName(r.name), name: r.name })],
+                        ["Type", typeLabel({ kind: rowKind(r), name: r.name })],
+                        ...(r.files
+                          ? [["Contains", fileCount(r.files.length)] as [string, string]]
+                          : []),
                         ["Original location", r.original],
                         ["Date deleted", when(r.deletedAt)],
                         ["Size", formatSize(r.size)],
@@ -709,7 +733,10 @@ function RecycleBin() {
                     });
                   }}
                 >
-                  <Icon name={fileIconName(kindOfName(r.name))} size={details ? 20 : 34} />
+                  <Icon
+                    name={r.files ? "My Files" : fileIconName(kindOfName(r.name))}
+                    size={details ? 20 : 34}
+                  />
                   <span>{r.name}</span>
                   {details && (
                     <>
@@ -739,9 +766,15 @@ function RecycleBin() {
           <span>Original location: {current.original}</span>
           <span>Date deleted: {when(current.deletedAt)}</span>
           <span>
-            {typeLabel({ kind: kindOfName(current.name), name: current.name })} ·{" "}
+            {typeLabel({ kind: rowKind(current), name: current.name })} ·{" "}
             {formatSize(current.size)}
           </span>
+          {current.files && (
+            <span>
+              Contains {fileCount(current.files.length)}. Restore the folder
+              to open them.
+            </span>
+          )}
         </div>
       ) : null}
       <div className="file-summary">

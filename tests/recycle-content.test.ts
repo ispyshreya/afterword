@@ -1,5 +1,6 @@
-// Recycle Bin restoration (AW-014): every entry in the deleted batch opens
-// real, readable content once restored, restored entries leave the bin for
+// Recycle Bin restoration (AW-014): every entry in the deleted batch comes
+// back once restored (readable files open their reader; raw production files
+// show their details), restored entries leave the bin for
 // their original folder, and that state survives a save. Assertions use ids,
 // paths, kinds and counts only.
 import { beforeEach, describe, expect, test } from "vitest";
@@ -9,6 +10,8 @@ import { contentById } from "../src/content";
 import { fsView, kindOfName, FsNode } from "../src/content/filesystem";
 import {
   deletedBatch,
+  deletedFolders,
+  deletionBatchCardIds,
   isAuthoredBatchFile,
 } from "../src/content/recycle";
 import { seasonTwoFiles } from "../src/content/seasonTwo";
@@ -49,11 +52,17 @@ const expectedKind = (name: string) => {
 };
 
 describe("restored files have real content (AW-014)", () => {
-  test("every manifest entry names a content item of the right type", () => {
+  const readable = deletedBatch.filter((f) => contentById[f.contentRef]);
+  const raw = deletedBatch.filter((f) => !contentById[f.contentRef]);
+
+  test("the batch keeps its 312 files; the readable ones name a content item of the right type", () => {
     expect(deletedBatch).toHaveLength(312);
-    for (const f of deletedBatch) {
+    // Round 14 content cut: the episodes and scripts, plus the production
+    // files kept as decoys (seasonTwo.ts). Everything else is raw material.
+    expect(readable).toHaveLength(23);
+    expect(raw).toHaveLength(312 - 23);
+    for (const f of readable) {
       const item = contentById[f.contentRef];
-      expect(item, f.name).toBeDefined();
       expect(item.body.trim().length, f.name).toBeGreaterThan(40);
       if (!isAuthoredBatchFile(f)) {
         expect(item.title).toBe(f.name);
@@ -61,37 +70,45 @@ describe("restored files have real content (AW-014)", () => {
       }
     }
     expect(seasonTwoFiles).toHaveLength(
-      deletedBatch.filter((f) => !isAuthoredBatchFile(f)).length,
+      readable.filter((f) => !isAuthoredBatchFile(f)).length,
     );
   });
 
-  test("once restored, every file opens its own reader, never a generic card", () => {
+  test("once restored, a readable file opens its own reader and a raw file shows its details", () => {
     const fs = fsView(viewAt(7, ["recovered"]));
-    for (const f of deletedBatch) {
+    for (const f of readable) {
       const node = nodeAt(fs.files, pathOf(f));
       expect(node, f.name).toBeDefined();
       expect(node!.indexing, f.name).toBeFalsy();
+      expect(node!.raw, f.name).toBeFalsy();
       expect(node!.contentRef, f.name).toBe(f.contentRef);
       expect(nodeItem(node!).id, f.name).toBe(f.contentRef);
     }
+    for (const f of raw) {
+      const node = nodeAt(fs.files, pathOf(f));
+      expect(node, f.name).toBeDefined();
+      expect(node!.raw, f.name).toBe(true);
+      expect(node!.indexing, f.name).toBeFalsy();
+      // Its card is the file itself, with when it was deleted.
+      const card = nodeItem(node!);
+      expect(card.id).toBe("file:" + pathOf(f));
+      expect(card.body).toContain("Date deleted");
+    }
   });
 
-  test("each file type uses its reader: pictures paint, recordings play, sheets have rows", () => {
+  test("each kept file type uses its reader: recordings play, text reads", () => {
     for (const item of seasonTwoFiles) {
-      if (item.kind === "image")
-        expect(readerIllustration(item), item.title).not.toBeNull();
       if (item.kind === "audio") {
         expect(audioProfile(item).duration, item.title).toBeGreaterThan(0);
-        expect(transcriptLines(item.body).length, item.title).toBeGreaterThan(0);
+        expect(transcriptLines(item.body).length, item.title).toBeGreaterThan(
+          0,
+        );
       }
-      if (item.kind === "sheet")
-        expect(
-          item.body.split("\n").filter((l) => l.includes("\t")).length,
-          item.title,
-        ).toBeGreaterThan(3);
+      if (item.kind === "image")
+        expect(readerIllustration(item), item.title).not.toBeNull();
     }
     const kinds = new Set(seasonTwoFiles.map((i) => i.kind));
-    for (const k of ["text", "pdf", "image", "audio", "sheet"])
+    for (const k of ["text", "audio"])
       expect(kinds.has(k as never), k).toBe(true);
   });
 
@@ -100,14 +117,13 @@ describe("restored files have real content (AW-014)", () => {
     for (const f of deletedBatch) {
       const node = nodeAt(fs.files, pathOf(f))!;
       const item = contentById[f.contentRef];
-      expect(!!node.indexing, f.name).toBe(item.chapter > 1);
+      expect(!!node.indexing, f.name).toBe(!!item && item.chapter > 1);
       if (!isAuthoredBatchFile(f)) expect(node.indexing, f.name).toBeFalsy();
     }
   });
 
   test("production files read as ordinary life and stay within a repetition budget", () => {
-    const names =
-      /\b(marcus|hale|afterword|tom[aá]s|daniel|nand)\b/i;
+    const names = /\b(marcus|hale|afterword|tom[aá]s|daniel|nand)\b/i;
     for (const item of seasonTwoFiles) {
       expect(item.body, item.title).not.toMatch(reservedVocabulary);
       expect(item.body, item.title).not.toMatch(names);
@@ -117,14 +133,14 @@ describe("restored files have real content (AW-014)", () => {
     expect(new Set(seasonTwoFiles.map((i) => i.body)).size).toBe(
       seasonTwoFiles.length,
     );
-    // Long lines (sentences, not headers) appear in at most ten files.
+    // Long lines (sentences, not headers) appear in at most two files.
     const counts = new Map<string, number>();
     for (const item of seasonTwoFiles)
       for (const line of new Set(item.body.split("\n").map((l) => l.trim())))
         if (line.split(/\s+/).length >= 8)
           counts.set(line, (counts.get(line) || 0) + 1);
-    expect(Math.max(...counts.values())).toBeLessThanOrEqual(10);
-    expect(counts.size).toBeGreaterThan(450);
+    expect(Math.max(...counts.values())).toBeLessThanOrEqual(2);
+    expect(counts.size).toBeGreaterThan(20);
   });
 });
 
@@ -154,22 +170,51 @@ describe("restore moves files out of the bin (AW-014)", () => {
     syncSnapshot();
   });
 
-  test("a restored entry leaves the bin and appears at its original path", () => {
-    const one = deletedBatch.find((f) => f.folder.endsWith("\\tape"))!;
-    expect(binIds(renderBin())).toContain(one.id);
+  test("the bin lists the batch as its folders, not one row per file", () => {
+    const folders = deletedFolders(deletedBatch);
+    expect(folders.map((d) => d.name).sort()).toEqual([
+      "admin",
+      "edit",
+      "episodes",
+      "interviews",
+      "music",
+      "research",
+      "scripts",
+      "tape",
+    ]);
+    expect(folders.reduce((n, d) => n + d.files.length, 0)).toBe(312);
+    const html = renderBin();
+    // Eight folder rows, plus the one file deleted on its own later.
+    expect(binIds(html).sort()).toEqual(
+      [...folders.map((d) => d.id), "priya_scratch"].sort(),
+    );
+    // The summary row still counts every file in the batch.
+    expect(html).toContain("312 items");
+    // Every folder row stands for the batch's deletion time.
+    for (const d of folders) expect(deletionBatchCardIds).toContain(d.id);
+  });
+
+  test("a restored file leaves its folder row, and a restored folder leaves the bin", () => {
+    const one = deletedBatch.find(
+      (f) => f.folder.endsWith("\\tape") && contentById[f.contentRef],
+    )!;
+    const tape = deletedFolders(deletedBatch).find((d) => d.name === "tape")!;
     useGame.getState().restore([one.id]);
-    const after = binIds(renderBin());
-    expect(after).not.toContain(one.id);
-    expect(after).toHaveLength(312);
+    expect(binIds(renderBin())).toContain(tape.id);
     const fs = fsView(viewOf(useGame.getState()));
     expect(nodeAt(fs.files, pathOf(one))?.contentRef).toBe(one.contentRef);
+    useGame.getState().restore(tape.files.map((f) => f.id));
+    const after = binIds(renderBin());
+    expect(after).not.toContain(tape.id);
+    expect(after).toHaveLength(8);
   });
 
   test("Restore All empties the batch from the bin", () => {
     useGame.getState().restore(binIds(renderBin()), true);
     const html = renderBin();
     expect(binIds(html)).toEqual([]);
-    expect(html).toContain("313 restored");
+    // Eight folders and the scratch note.
+    expect(html).toContain("9 restored");
   });
 
   test("restoring saves at once, and the saved run keeps the files out of the bin", async () => {

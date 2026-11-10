@@ -12,7 +12,11 @@ import {
   pageRevealed,
   slotAccepts,
 } from "../src/content/deductions";
-import { deletedBatch, deletionBatchCardIds } from "../src/content/recycle";
+import {
+  deletedBatch,
+  deletedFolders,
+  deletionBatchCardIds,
+} from "../src/content/recycle";
 import { detailCards, tallyRowItem } from "../src/content/pins";
 import { DeductionSlot } from "../src/content/types";
 import { chapterStartState } from "../src/engine/state/startAtChapter";
@@ -30,13 +34,15 @@ const cardSlots = deductions.flatMap((d) =>
 );
 const slotOf = (id: string, i: number) =>
   deductions.find((d) => d.id === id)!.slots[i] as CardSlot;
-const batchPinIds = new Set(
-  deletedBatch.flatMap((f) => [
+const batchPinIds = new Set([
+  // A folder row in the bin (the batch is listed by folder).
+  ...deletedFolders(deletedBatch).map((d) => d.id),
+  ...deletedBatch.flatMap((f) => [
     `file:${f.folder}\\${f.name}`,
     f.contentRef,
     f.id,
   ]),
-);
+]);
 /** A card id the player can pin from some surface. */
 const pinnable = (id: string) =>
   !!contentById[id] || batchPinIds.has(id) || /^tally:day:\d+$/.test(id);

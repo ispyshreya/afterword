@@ -112,7 +112,8 @@ describe("speaker selection per transcript line (AW-055)", () => {
       expect(voicesUsed(id).size, id).toBeGreaterThanOrEqual(2);
     // Interviews: the host and a guest.
     const interviews = content.filter((i) => /_int_/.test(i.id));
-    expect(interviews.length).toBeGreaterThan(10);
+    // The content cut keeps two interview files from the restored batch.
+    expect(interviews.length).toBe(2);
     for (const item of interviews)
       expect([...voicesUsed(item.id)].sort(), item.id).toEqual(
         [GUEST_VOICE, "Wren"].sort(),

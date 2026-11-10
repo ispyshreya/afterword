@@ -539,7 +539,7 @@ async function run() {
     console.log("SIDE STEP 1");
   }
   await bin.getByRole("button", { name: "Restore All", exact: true }).click();
-  await bin.locator(".file-summary").getByText(/312 restored|313 restored/).waitFor();
+  await bin.locator(".file-summary").getByText(/\b[89] restored/).waitFor();
   let timeUp = false;
   for (const d of deductions) {
     if (routeMinutes && Date.now() - started > routeMinutes * 60000) {

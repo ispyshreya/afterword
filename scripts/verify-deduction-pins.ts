@@ -58,7 +58,6 @@ const NOTEBOOK_TAB = '.taskbar .pin-drop';
 const BATCH_FILE = deletedBatch.find(
   (f) => f.contentRef === f.id && f.name.endsWith("_transcript.txt"),
 )!;
-const batchPath = `${BATCH_FILE.folder}\\${BATCH_FILE.name}`;
 
 let page: Page;
 const errors: string[] = [];
@@ -516,7 +515,7 @@ async function restoreAllAndCheckBin() {
   await w.getByRole("button", { name: "Restore All", exact: true }).click();
   await w
     .locator(".file-summary")
-    .getByText(/312 restored|313 restored/)
+    .getByText(/\b[89] restored/)
     .waitFor();
   const row = w.locator(".bin-batch");
   if (!(await row.isVisible()))
@@ -668,16 +667,17 @@ async function runChapter(chapter: number, pass: number) {
     }));
     if (chapter === 1) {
       if (pass === 0) {
-        // A file straight from the bin pins with its deletion time.
+        // The bin lists the batch by folder: searching a file's name finds
+        // its folder, which pins with the deletion time.
         const w = await openApp("Recovery");
         await w
           .getByRole("textbox", { name: "Search files" })
           .fill(BATCH_FILE.name);
         await gesture(w.locator(".file-icon").first(), "keys");
         const cards = await notebookCards();
-        if (!cards.includes("file:" + batchPath))
-          throw new Error("bin file row did not pin under its path id");
-        log("  bin: file row pinned by keys");
+        if (!cards.includes("file:" + BATCH_FILE.folder))
+          throw new Error("bin folder row did not pin under its path id");
+        log("  bin: folder row pinned by keys");
       }
       await restoreAllAndCheckBin();
     }

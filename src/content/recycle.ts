@@ -236,19 +236,51 @@ export const deletedById: Record<string, DeletedFile> = Object.fromEntries(
 export const batchFileFor: Record<string, DeletedFile> = Object.fromEntries(
   deletedBatch.map((f) => [f.contentRef, f]),
 );
+/** A folder of the batch as the Recycle Bin lists it, with the files still inside. */
+export type DeletedFolder = {
+  /** Pin id: "file:" and the folder's original path. */
+  id: string;
+  name: string;
+  /** Where the folder lived (the season folder). */
+  original: string;
+  files: DeletedFile[];
+};
 /**
- * Every id a file from the batch can be pinned under: its row in the bin
- * (by original path), and the file once restored (by content id). Any of
- * them stands for the batch's deletion time.
+ * The batch as the Recycle Bin lists it. The deletion took whole folders,
+ * and a deleted folder stays one entry in the bin (as on any desktop), so
+ * the bin shows the season's folders rather than 312 rows. Restoring a
+ * folder restores every file in it; the summary row still counts files.
+ */
+export function deletedFolders(files: readonly DeletedFile[]): DeletedFolder[] {
+  // The season folder's own subfolders (a nested folder goes with its parent).
+  const top = (f: DeletedFile) =>
+    SEASON2_FOLDER +
+    "\\" +
+    f.folder.slice(SEASON2_FOLDER.length + 1).split("\\")[0];
+  const by = new Map<string, DeletedFile[]>();
+  for (const f of files) by.set(top(f), [...(by.get(top(f)) ?? []), f]);
+  return [...by].map(([path, inside]) => ({
+    id: "file:" + path,
+    name: path.slice(path.lastIndexOf("\\") + 1),
+    original: path.slice(0, path.lastIndexOf("\\")),
+    files: inside,
+  }));
+}
+/**
+ * Every id a file from the batch can be pinned under: its folder's row in
+ * the bin, its own path (a row in older saves, or the restored file), and
+ * the file once restored (by content id). Any of them stands for the
+ * batch's deletion time.
  */
 export const deletionBatchCardIds: readonly string[] = [
-  ...new Set(
-    deletedBatch.flatMap((f) => [
+  ...new Set([
+    ...deletedFolders(deletedBatch).map((d) => d.id),
+    ...deletedBatch.flatMap((f) => [
       `file:${f.folder}\\${f.name}`,
       f.contentRef,
       f.id,
     ]),
-  ),
+  ]),
 ];
 /** Batch files that are an authored episode or script (not their own production file). */
 export const isAuthoredBatchFile = (f: DeletedFile) => f.contentRef !== f.id;

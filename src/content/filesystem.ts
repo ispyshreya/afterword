@@ -1,5 +1,6 @@
 import { content, contentById, survivesWipe, wipeExemptIds } from "./index";
 import { ContentItem } from "./types";
+import { canon } from "./canon";
 import {
   appItems,
   hiddenShown,
@@ -55,6 +56,11 @@ export type FsNode = {
   evidenceId?: string;
   /** Restored from the bin, but Bramble has not finished indexing it yet. */
   indexing?: boolean;
+  /**
+   * A raw production file from the restored batch: Bramble lists it with its
+   * details but has no preview for it (no transcript, no readable text).
+   */
+  raw?: boolean;
   /** App the file launches instead of a viewer. */
   opensApp?: string;
 };
@@ -279,11 +285,19 @@ function contentNode(i: ContentItem, folder: string): FsNode {
     opensApp: i.id === "tidepool_volume" ? "TIDEPOOL" : undefined,
   };
 }
+/** When a raw batch file was made: its own date, else its episode's release. */
+function rawDate(name: string) {
+  const ep = /^ep(\d\d)_/.exec(name);
+  return ep
+    ? canon.episodes[Number(ep[1]) - 1].date
+    : canon.episodes[0].date;
+}
 function batchNode(f: DeletedFile, item: ContentItem | null): FsNode {
+  const readable = !!contentById[f.contentRef];
   const created =
     f.name.match(/\d{4}-\d{2}-\d{2}/)?.[0] ??
     item?.date.slice(0, 10) ??
-    "2025-12-16";
+    (readable ? "2025-12-16" : rawDate(f.name));
   return {
     id: item ? item.id : f.id,
     name: f.name,
@@ -296,7 +310,9 @@ function batchNode(f: DeletedFile, item: ContentItem | null): FsNode {
     deletedAt: f.deletedAt,
     ...(item
       ? { contentRef: item.id, evidenceId: item.evidenceId, meta: item.meta }
-      : { indexing: true }),
+      : readable
+        ? { indexing: true }
+        : { raw: true }),
   };
 }
 

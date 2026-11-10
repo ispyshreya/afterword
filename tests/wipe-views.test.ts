@@ -22,7 +22,7 @@ import {
 } from "../src/content/visibility";
 import { visibleFiles, nodeSurvivesWipe } from "../src/content/filesystem";
 import { health } from "../src/content/health";
-import { deletedBatch } from "../src/content/recycle";
+import { deletedBatch, deletedFolders } from "../src/content/recycle";
 import { toolsForChapter } from "../src/engine/systems/tools";
 import { WIPE_TOTAL_SECONDS } from "../src/engine/systems/clock";
 import { initialData, useGame } from "../src/engine/state/store";
@@ -230,8 +230,9 @@ describe("rendered list counts during the wipe match the model", () => {
     for (const s of [null, ...MOMENTS]) {
       at(s, flags);
       const v = viewAt(s, flags);
+      // The batch is listed by the folders it deleted.
       const expected =
-        binBatchEntries(v).length +
+        deletedFolders(binBatchEntries(v)).length +
         appItems("Recycle Bin", v).filter((i) => !i.evidenceId).length;
       expect(
         count(
