@@ -7,8 +7,8 @@
 - Owner save: never touched. Read-only backup and hashes in .scratch/owner-save-backup-2026-11-09/ (git-ignored); live save hashes must still match SHA256SUMS.txt there after every helper (unless the owner plays in between). Every change must keep that save loading (migration if needed).
 - Per-helper manager verification on the final build: npm test, build, test:shell, test:windows (drag fps >= 55), test:environment, test:a11y, test:audio, test:probe, routes E0/A/B/C/D, git status clean afterwards, diff scan (placeholders/TODO/emoji; story terms in commit messages and public text), owner-save load check. Max 2 continuations per helper; root-cause any timeout. Push after pass; all workflows green. Before stopping a verification run, kill its whole process tree.
 - Owner-reported issue outside the item list (not scheduled unless the owner asks): launching the installed game with a bare --debug flag exits silently; only "-- --debug" works.
-- Current helper: 14e
-- Current step: 14e helper running
+- Current helper: 14f
+- Current step: 14f helper running
 - Continuations used (current helper): 0 of 2
 
 ### Round 14 log
@@ -30,7 +30,11 @@
 - 14c CI on f80c8f5: Tests, Windows builds, UI routes all success.
 - 14d: helper started (B1-B5 plus D1, D2, D5). Continuations used: 0 of 2.
 - 14d: helper commits b4c5954 (D1+D2), c902814 (D5), 3f333fd (B1-B5), 073cebb and 375e687 (keyboard, text-size and check-script fixes), 5ac5851 (report); 716 tests reported. Protected baseline changed only for the two owner-approved fields (test proves scope). Commit messages spoiler-free; diff scan clean. Manager verification of 5ac5851: unit 716/716 (46 files), build, shell, windows (drag fps 59.3), environment, a11y, audio, probe, deductions, routes E0/A/B/C/D pass with zero renderer errors; git status clean; owner save hashes unchanged. Continuations used: 0 of 2. PASS. Owner to review new in-game wording (west-coast line, solved facts) on next play; queue-clear nudge is a toast (owner may prefer a Marcus line).
+- 14d CI on 8c0197a: Windows builds, UI routes, Tests all success.
 - 14e: helper started (P1). Continuations used: 0 of 2.
+- 14e: helper commits 9553d52 (opt-in playtest log, test:playtest inside test:shell), 42e3841 (report); 732 tests reported. README/CHANGELOG additions spoiler-free. Manager verification of 42e3841: all checks pass (unit 732/732, ipc added to manager list) EXCEPT test:shell failed once (two windows .active at once; Ctrl+F missed Postbox search), then passed twice on rerun: intermittent. Sent back. Continuations used: 1 of 2.
+- 14e continuation 1: root cause confirmed: exiting window frames under AnimatePresence kept stale active prop/focus. Fix 2e04bba (single live active id, exiting frames inert and never active, focus handed on) plus deterministic regression check; efdf5cd report. Manager verification of efdf5cd: unit 736/736 (48 files), build, ipc, shell (4 consecutive passes), windows (drag fps 59.7), environment, a11y, audio, probe, deductions, routes E0/A/B/C/D pass with zero renderer errors; git status clean; owner save hashes unchanged. test:offline deferred to H1 (needs packaged exe). Continuations used: 1 of 2. PASS. Owner decisions pending: 2-minute idle cutoff; queue-clear nudge toast vs Marcus line.
+- 14f: helper started (C1). Continuations used: 0 of 2.
 
 ## Round 13 (fix round from the Session 12 re-audit, audit/v2/)
 
