@@ -26,11 +26,8 @@ import ExecutorConsole from "./console/ExecutorConsole";
 import AppRouter, { preloadApps } from "./apps/AppRouter";
 import Settings from "./apps/Settings/Settings";
 import About, { useAppVersion } from "./apps/About/About";
-import {
-  activeSearchSelector,
-  isEditable,
-  shortcutFor,
-} from "./engine/os/shortcuts";
+import { isEditable, shortcutFor } from "./engine/os/shortcuts";
+import { focusActiveSearch } from "./engine/os/searchFocus";
 import StoryEffects from "./engine/vfx/StoryEffects";
 import { WallpaperFlicker } from "./engine/vfx/Layers";
 import BootSequence, { SLIDE_UP_MS } from "./engine/os/BootSequence";
@@ -167,13 +164,8 @@ export default function App() {
       e.preventDefault();
       if (action === "openNotebook") open("Notebook");
       else if (action === "toggleDebug") setDebug((v) => !v);
-      else if (action === "focusSearch") {
-        const box = document.querySelector(
-          activeSearchSelector,
-        ) as HTMLInputElement | null;
-        box?.focus();
-        box?.select();
-      } else if (action === "closeDialog") {
+      else if (action === "focusSearch") focusActiveSearch();
+      else if (action === "closeDialog") {
         setConfirmChapter(null);
         setConfirmNew(false);
       } else if (action === "cancelQuit") g.requestQuit(false);

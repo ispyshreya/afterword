@@ -6,6 +6,7 @@ import {
   isEditable,
   shortcutFor,
 } from "../src/engine/os/shortcuts";
+import { SEARCH_WAIT_MS, typeAhead } from "../src/engine/os/searchFocus";
 
 const ctx = (over: Partial<ShortcutContext> = {}): ShortcutContext => ({
   screen: "desktop",
@@ -105,5 +106,41 @@ describe("shortcuts", () => {
     expect(app).toMatch(
       /screen === "desktop" &&\s*\(!g\.ending[^)]*\)\s*&&\s*\(\s*<Windows/,
     );
+  });
+});
+
+describe("Ctrl+F while the window in front is still opening", () => {
+  const k = (
+    key: string,
+    mods: Partial<Record<"ctrlKey" | "metaKey" | "altKey", boolean>> = {},
+  ) => ({
+    key,
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    ...mods,
+  });
+  test("printable keys and Backspace are kept for the search box", () => {
+    let text = "";
+    for (const key of ["h", "e", "l", "l", "o"])
+      text = typeAhead(text, k(key))!;
+    expect(text).toBe("hello");
+    expect(typeAhead(text, k("Backspace"))).toBe("hell");
+    expect(typeAhead("", k(" "))).toBe(" ");
+  });
+  test("modifier keys on their own change nothing", () => {
+    for (const key of ["Shift", "Control", "Alt", "Meta", "CapsLock"])
+      expect(typeAhead("ab", k(key))).toBe("ab");
+  });
+  test("any other key or shortcut drops the wait", () => {
+    for (const key of ["Escape", "Enter", "Tab", "ArrowDown", "F5"])
+      expect(typeAhead("ab", k(key)), key).toBeNull();
+    expect(typeAhead("ab", k("n", { ctrlKey: true }))).toBeNull();
+    expect(typeAhead("ab", k("f", { ctrlKey: true }))).toBeNull();
+    expect(typeAhead("ab", k("x", { altKey: true }))).toBeNull();
+  });
+  test("it waits a few seconds at most", () => {
+    expect(SEARCH_WAIT_MS).toBeGreaterThan(1000);
+    expect(SEARCH_WAIT_MS).toBeLessThanOrEqual(5000);
   });
 });

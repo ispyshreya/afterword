@@ -24,6 +24,22 @@ function check(name: string, ok: boolean) {
   if (!ok) failures.push(name);
 }
 
+/** How late the first Postbox window's code arrives (see the Ctrl+F check). */
+const SLOW_APP_MS = 2500;
+
+/** Where keyboard focus is and which window is in front, for a failure. */
+const focusReport = () =>
+  page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    const describe = el
+      ? `${el.tagName.toLowerCase()}${el.className ? "." + String(el.className).trim().split(/\s+/).join(".") : ""}${el.getAttribute("aria-label") ? ` "${el.getAttribute("aria-label")}"` : ""}`
+      : "none";
+    const actives = [...document.querySelectorAll(".os-window.active")].map(
+      (w) => w.getAttribute("data-window-id"),
+    );
+    return `focus on ${describe}; active window ${actives.join(", ") || "none"}; ${document.querySelector(".os-window.active .app-loading") ? "app still loading" : "app loaded"}`;
+  });
+
 async function savedChapter(profile: string, slot: string) {
   try {
     const data = JSON.parse(
@@ -62,6 +78,16 @@ async function run() {
     >,
   });
   page = await app.firstWindow();
+  // Postbox's code arrives late, as on a busy machine: its first window is
+  // on screen for a moment with only its loading note inside, which is when
+  // Ctrl+F is pressed below.
+  await app.evaluate(({ protocol, net }, slowMs) => {
+    protocol.handle("file", async (request) => {
+      if (/\/Postbox-[^/]*\.js$/.test(request.url))
+        await new Promise((done) => setTimeout(done, slowMs));
+      return net.fetch(request, { bypassCustomProtocolHandlers: true });
+    });
+  }, SLOW_APP_MS);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page
@@ -228,12 +254,34 @@ async function run() {
     has: page.locator(".titlebar span", { hasText: /^Postbox$/ }),
   });
   await postbox.waitFor();
-  await page.keyboard.press("Control+F");
-  const focused = await page.evaluate(
-    () => document.activeElement?.getAttribute("aria-label") ?? "",
+  // Pressed while the window's code is still arriving: the search box takes
+  // focus as soon as it appears, and what is typed meanwhile goes into it.
+  const stillOpening = await page.evaluate(
+    () => !!document.querySelector(".os-window.active .app-loading"),
   );
-  check("Ctrl+F focuses the active app's search", focused === "Search Postbox");
+  await page.keyboard.press("Control+F");
   await page.keyboard.type("hello");
+  const searched = await page
+    .waitForFunction(
+      () => {
+        const el = document.activeElement as HTMLInputElement | null;
+        return (
+          el?.getAttribute("aria-label") === "Search Postbox" &&
+          el.value === "hello"
+        );
+      },
+      undefined,
+      { timeout: SLOW_APP_MS + 4000 },
+    )
+    .then(() => true)
+    .catch(() => false);
+  const searchCheck = "Ctrl+F focuses the active app's search";
+  check(searchCheck, searched);
+  if (!searched) console.log(`  ${searchCheck}: ${await focusReport()}`);
+  check(
+    "Ctrl+F while an app is still opening waits for its search box and keeps what was typed",
+    stillOpening && searched,
+  );
   await page.keyboard.press("Escape");
   check(
     "Esc while typing keeps the window open",
