@@ -7,8 +7,8 @@
 - Owner save: never touched. Read-only backup and hashes in .scratch/owner-save-backup-2026-11-09/ (git-ignored); live save hashes must still match SHA256SUMS.txt there after every helper (unless the owner plays in between). Every change must keep that save loading (migration if needed).
 - Per-helper manager verification on the final build: npm test, build, test:shell, test:windows (drag fps >= 55), test:environment, test:a11y, test:audio, test:probe, routes E0/A/B/C/D, git status clean afterwards, diff scan (placeholders/TODO/emoji; story terms in commit messages and public text), owner-save load check. Max 2 continuations per helper; root-cause any timeout. Push after pass; all workflows green. Before stopping a verification run, kill its whole process tree.
 - Owner-reported issue outside the item list (not scheduled unless the owner asks): launching the installed game with a bare --debug flag exits silently; only "-- --debug" works.
-- Current helper: 14g
-- Current step: 14g helper running
+- Current helper: none (H1 by manager)
+- Current step: H1 installer build
 - Continuations used (current helper): 0 of 2
 
 ### Round 14 log
@@ -47,6 +47,10 @@
 - 14f CI on 258f22d: Windows builds, Tests, UI routes all success.
 - 14g: helper commits f263481, f741cf6 (D9), 5561386 (D7 check), 76f1d20 (D6 reading route), 6e98597, b2083d3 (D10), 590e889 (report); 783 tests reported. Commit messages spoiler-free; diff scan clean. Manager verification of 590e889: unit 783/783 (51 files), build, ipc, shell, windows (drag fps 60.0), environment, a11y, audio, probe, deductions, routes E0/A/B/C/D pass with zero renderer errors; git status clean; owner save hashes unchanged. Continuations used: 0 of 2. PASS.
 - Owner (2026-11-10): queue-clear lines approved with two rewordings (Ch2 "queue's empty! go stretch, grab a snack, that's it for today :)", Ch6 "That's everything for today. Step away from the screen for a while."); others as written. The chapter-complete moment must visibly hold while a required line is still pending (e.g. the 35 s listener-tips wait), so it never looks stuck. Sent to the 14g helper as an owner follow-up (not a failure continuation).
+- 14g owner follow-up: afa179f (two reworded lines), 3211bc5 (timer-only settle: visible "Just finishing my notes" status, wait capped at 4 s), b3169f9 (report). Manager verification: all pass except test:shell: clipboard checks failed (Windows clipboard broken machine-wide, confirmed in PowerShell/WinForms; environmental) and "Ctrl+F focuses the active app's search" failed once in 4 runs. Sent back. Continuations used: 1 of 2.
+- 14g continuation 1: root cause: first open of an app shows its window before its lazily loaded code arrives; Ctrl+F looked for the search box once. Fix 7c7484b (Ctrl+F waits up to 5 s for the box in the same window, keeps typed text; cancels on other input), verify-shell now forces the slow load every run, diagnostics on failure; e59978c report. Manager verification of e59978c: unit 791/791 (51 files), build, ipc, windows (drag fps 56.8), environment, a11y, audio, probe, deductions, routes E0/A/B/C/D pass with zero renderer errors; git status clean. test:shell over 7 runs: 5 fully green (clipboard back), 1 clipboard-only failure while the clipboard was still broken, 1 failure of two playtest live checks (active seconds after restore 0) at 10:12 while the owner was using the desktop; the feature counts only focused time, so focus taken by another window explains it; not reproduced in 3 further runs (7/7 each). Owner's save: the live autosave changed at 09:51 when the owner quit her own debug game (PID 52800, no longer running); autosave.previous now equals the backed-up autosave; no test process used %APPDATA%. Read-only backup unchanged. Continuations used: 1 of 2. PASS.
+- Housekeeping: stopped one orphaned Playwright Electron tree (temp profile, from an earlier helper run). Never touched the owner's game.
+- H1 (manager): started.
 
 ## Round 13 (fix round from the Session 12 re-audit, audit/v2/)
 
