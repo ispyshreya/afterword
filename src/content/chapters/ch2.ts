@@ -1,6 +1,6 @@
 import { chapterRules, MustDo, ObjectiveDef, Rule } from "../rules";
 import { chatDeliveries } from "../pins";
-import { episodeIds, relayThreads } from "./taskLists";
+import { episodeMaterials, relayThreads } from "./taskLists";
 
 // Chapter 2 — "Dead Air".
 
@@ -8,7 +8,8 @@ export const tasks: ObjectiveDef[] = [
   {
     id: "ch2.episodes",
     text: "Review Episodes 1–4 rough cuts",
-    counter: { of: { opened: episodeIds(1, 4) }, target: 4 },
+    // Each episode counts once its recording or its transcript is opened.
+    counter: { of: { openedAny: episodeMaterials(1, 4) }, target: 4 },
   },
   {
     id: "ch2.threads",

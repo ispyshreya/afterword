@@ -256,6 +256,11 @@ describe("Marcus's queue (roadmap 2.5)", () => {
           done.openedFiles = Object.fromEntries(
             (of.opened as string[]).map((id) => [id, 1]),
           );
+        if ("openedAny" in of)
+          // One item of each group: the last, which is never the recording.
+          done.openedFiles = Object.fromEntries(
+            (of.openedAny as string[][]).map((group) => [group.at(-1)!, 1]),
+          );
         if ("seen" in of)
           done.openedFiles = Object.fromEntries(
             (of.seen as string[]).map((id) => [id, 1]),

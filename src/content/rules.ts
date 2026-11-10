@@ -148,6 +148,12 @@ export type RuleState = {
 export type Counter =
   /** How many of these items have been opened. */
   | { opened: readonly string[] }
+  /**
+   * How many of these groups have had any one item opened. A group is one
+   * thing to review in any form, e.g. an episode: its recording or any of
+   * its transcripts.
+   */
+  | { openedAny: readonly (readonly string[])[] }
   /** How many of these accounts are closed. */
   | { closed: readonly string[] }
   /** How many of these flags are set. */
@@ -161,6 +167,10 @@ export type Counter =
 
 export function countOf(c: Counter, s: RuleState): number {
   if ("keptPhotos" in c) return s.photosTagged.length;
+  if ("openedAny" in c)
+    return c.openedAny.filter((group) =>
+      group.some((id) => id in s.openedFiles),
+    ).length;
   if ("opened" in c) return c.opened.filter((id) => id in s.openedFiles).length;
   if ("closed" in c)
     return c.closed.filter((a) => s.closedAccounts.includes(a)).length;

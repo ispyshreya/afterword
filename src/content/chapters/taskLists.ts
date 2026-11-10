@@ -1,4 +1,5 @@
 import { content } from "../index";
+import { episodeMaterial } from "../pins";
 
 /**
  * Item lists Marcus's task counters count over. Built from the content
@@ -25,9 +26,14 @@ export const relayThreads = [
   ...new Set(content.filter((i) => i.app === "Relay").map((i) => i.folder)),
 ];
 
-/** Season 2 rough cuts by episode number (1-based). */
-export const episodeIds = (from: number, to: number) =>
-  Array.from({ length: to - from + 1 }, (_, i) => `episode${from + i}`);
+/**
+ * Season 2 episodes to review (numbers are 1-based), one group per
+ * episode: its recording, its script (the accessibility transcript) and any
+ * production copy. Opening any of them reviews the episode, so reading
+ * counts as much as listening.
+ */
+export const episodeMaterials = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => episodeMaterial(from + i));
 
 /** Hearth Home's device cards; reviewing one records `hearth:<device>`. */
 export const hearthDevices = [

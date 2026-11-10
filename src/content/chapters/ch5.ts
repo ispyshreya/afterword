@@ -1,5 +1,5 @@
 import { Action, chapterRules, ObjectiveDef } from "../rules";
-import { episodeIds } from "./taskLists";
+import { episodeMaterials } from "./taskLists";
 
 // Chapter 5 — "Undertow". The false ending lives here.
 
@@ -12,7 +12,8 @@ export const tasks: ObjectiveDef[] = [
   {
     id: "ch5.recordings",
     text: "Review the remaining recordings",
-    counter: { of: { opened: episodeIds(5, 8) }, target: 4 },
+    // Each episode counts once its recording or its transcript is opened.
+    counter: { of: { openedAny: episodeMaterials(5, 8) }, target: 4 },
   },
 ];
 
