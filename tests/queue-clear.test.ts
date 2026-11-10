@@ -85,7 +85,7 @@ const notebook = () => {
 };
 beforeEach(() => useGame.setState({ ...initialData(), started: true }));
 
-describe("Marcus says the queue is clear, once per chapter", () => {
+describe("the supervisor says the queue is clear, once per chapter", () => {
   test("every chapter from 1 to 6 has one plain line for it, and a rule that sends it", () => {
     for (const c of QUEUE_CLEAR_CHAPTERS) {
       const beat = beatById[queueClearBeat(c)];
@@ -100,7 +100,7 @@ describe("Marcus says the queue is clear, once per chapter", () => {
     expect(QUEUE_CLEAR_CHAPTERS).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
-  test("it is said in his voice for that chapter", () => {
+  test("it is said in the supervisor's voice for that chapter", () => {
     for (const c of QUEUE_CLEAR_CHAPTERS) {
       const text = lineOf(c);
       // Lowercase and cheerful until the console is locked down; then
