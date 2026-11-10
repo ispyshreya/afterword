@@ -16,8 +16,11 @@
  */
 import { deductions } from "../../content/deductions";
 
-/** Seconds without mouse, keyboard or playing media before play counts as idle. */
-export const IDLE_AFTER_SECONDS = 120;
+/**
+ * Seconds without mouse, keyboard or scrolling, and with no recording or
+ * video playing, before play counts as idle.
+ */
+export const IDLE_AFTER_SECONDS = 180;
 export const PLAYTEST_LOG_VERSION = 1;
 
 export type ChapterLog = {
@@ -115,9 +118,10 @@ export const hasPlaytestData = (log: PlaytestLog) =>
 
 /**
  * Does this second count as active play? The window must be on screen and
- * in front, and the player must have used the mouse or keyboard (or had a
- * recording or video playing) within the last IDLE_AFTER_SECONDS. The game
- * clock itself only runs on the desktop, outside the portal and endings.
+ * in front, and the player must have used the mouse or keyboard, scrolled
+ * a window, or had a recording or video playing, within the last
+ * IDLE_AFTER_SECONDS. The game clock itself only runs on the desktop,
+ * outside the portal and endings.
  */
 export function isActivePlay(input: {
   visible: boolean;
@@ -222,7 +226,7 @@ export const REPORT_TEXT = {
   heading: "AFTERWORD playtest report",
   version: "Game version",
   intro:
-    "Recorded on this computer only and never sent anywhere. Active play counts while the game window is in front on the desktop and the mouse or keyboard was used, or a recording or video was playing, in the last 2 minutes.",
+    "Recorded on this computer only and never sent anywhere. Active play counts while the game window is in front on the desktop and the mouse or keyboard was used, a window was scrolled, or a recording or video was playing, in the last 3 minutes.",
   total: "Total active play",
   current: "Current chapter",
   sinceProgress: "Time since last progress",

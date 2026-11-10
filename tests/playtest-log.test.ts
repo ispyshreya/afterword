@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterAll, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { canon } from "../src/content/canon";
 import { content } from "../src/content";
 import { beats, lineText } from "../src/content/chat";
@@ -42,9 +42,11 @@ import {
   secondsSinceProgress,
 } from "../src/engine/systems/playtest";
 import {
+  ACTIVITY_EVENTS,
   loadPlaytest,
   playtestEvent,
   playtestSecond,
+  startPlaytestRecorder,
   usePlaytest,
 } from "../src/engine/systems/playtestRecorder";
 import { triggers } from "../src/engine/systems/triggers";
@@ -105,7 +107,9 @@ describe("what counts as active play", () => {
     ).toBe(false);
     expect(isActivePlay({ ...base, visible: false })).toBe(false);
     expect(isActivePlay({ ...base, focused: false })).toBe(false);
-    expect(IDLE_AFTER_SECONDS).toBe(120);
+    expect(IDLE_AFTER_SECONDS).toBe(180);
+    expect(isActivePlay({ ...base, secondsSinceInput: 179 })).toBe(true);
+    expect(isActivePlay({ ...base, secondsSinceInput: 180 })).toBe(false);
   });
   test("an inactive second, the option off, or a replay records nothing", () => {
     startAt(1, true);
@@ -135,6 +139,87 @@ describe("what counts as active play", () => {
     for (const n of [0, 61, 600, 3599, 3600, 86400])
       expect(durationLabel(n)).not.toMatch(/\d:\d/);
   });
+});
+
+describe("the recorder's idle limit in the running game", () => {
+  /** A stand-in browser window: events, focus and visibility. */
+  function fakeBrowser() {
+    const win = new EventTarget(),
+      doc = Object.assign(new EventTarget(), {
+        visibilityState: "visible",
+        hasFocus: () => true,
+      });
+    const g = globalThis as Record<string, unknown>;
+    const before = { window: g.window, document: g.document };
+    g.window = win;
+    g.document = doc;
+    return {
+      win,
+      restore() {
+        g.window = before.window;
+        g.document = before.document;
+      },
+    };
+  }
+  /** Run the recorder for `n` clock seconds; returns active seconds added. */
+  function run(n: number) {
+    const from = log().activeSeconds;
+    vi.advanceTimersByTime(n * 1000);
+    return log().activeSeconds - from;
+  }
+  function withRecorder(body: (win: EventTarget) => void) {
+    vi.useFakeTimers({ now: 0 });
+    const browser = fakeBrowser();
+    startAt(1, true);
+    const stop = startPlaytestRecorder(() => true);
+    try {
+      body(browser.win);
+    } finally {
+      stop();
+      browser.restore();
+      vi.useRealTimers();
+    }
+  }
+
+  test("play counts up to 179 s after the last input and stops at 180 s", () =>
+    withRecorder(() => {
+      expect(run(179)).toBe(179);
+      expect(run(1)).toBe(0);
+      expect(run(60)).toBe(0);
+    }));
+
+  test("scrolling in any window counts as being there", () =>
+    withRecorder((win) => {
+      expect(ACTIVITY_EVENTS).toContain("scroll");
+      run(200);
+      // A scroll event from an app window's list or reader.
+      win.dispatchEvent(new Event("scroll"));
+      expect(run(179)).toBe(179);
+      expect(run(5)).toBe(0);
+    }));
+
+  test("a recording or video playing counts as being there", () =>
+    withRecorder(() => {
+      run(200);
+      // Players report their position while playing, every second or less.
+      for (let i = 0; i < 300; i++) {
+        state().playback("episode1", i);
+        expect(run(1)).toBe(1);
+      }
+      // Stopped: the idle limit runs from the last reported position.
+      expect(run(178)).toBe(178);
+      expect(run(5)).toBe(0);
+    }));
+
+  test("mouse and keyboard still count", () =>
+    withRecorder((win) => {
+      run(200);
+      for (const type of ["pointermove", "keydown", "wheel", "pointerdown"]) {
+        win.dispatchEvent(new Event(type));
+        expect(run(3), type).toBe(3);
+        run(200);
+      }
+    }));
 });
 
 describe("what is recorded", () => {

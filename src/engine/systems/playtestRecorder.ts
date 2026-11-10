@@ -109,6 +109,20 @@ export function playtestSecond(active: boolean) {
 }
 
 /**
+ * Browser events that count as the player being there. Scrolling counts in
+ * any app window: a scroll event does not bubble, but the window hears it in
+ * the capture phase wherever it happens, whether it came from the wheel, the
+ * keyboard or a dragged scrollbar.
+ */
+export const ACTIVITY_EVENTS = [
+  "pointerdown",
+  "pointermove",
+  "keydown",
+  "wheel",
+  "scroll",
+] as const;
+
+/**
  * Start listening in the browser. `running` says whether the game clock is
  * running (the desktop is on screen). Returns a stop function.
  */
@@ -126,8 +140,7 @@ export function startPlaytestRecorder(running: () => boolean) {
   const back = () => {
     away = false;
   };
-  const inputs = ["pointerdown", "pointermove", "keydown", "wheel"] as const;
-  for (const type of inputs)
+  for (const type of ACTIVITY_EVENTS)
     window.addEventListener(type, touched, { passive: true, capture: true });
   const stopBus = triggers.subscribe((event) => {
     // A recording or video playing counts as being there.
@@ -155,7 +168,7 @@ export function startPlaytestRecorder(running: () => boolean) {
   window.addEventListener("afterword-away", left);
   window.addEventListener("afterword-back", back);
   return () => {
-    for (const type of inputs)
+    for (const type of ACTIVITY_EVENTS)
       window.removeEventListener(type, touched, { capture: true });
     stopBus();
     clearInterval(timer);

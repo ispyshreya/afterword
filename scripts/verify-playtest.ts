@@ -6,6 +6,9 @@
 //   - "Copy my playtest report" puts the plain-text report on the clipboard;
 //   - switching it off offers to clear; "Keep it" keeps the data and
 //     "Clear recorded data" empties it on disk too;
+//   - the idle limit is 3 minutes: play still counts 179 s after the last
+//     input and stops at 180 s; scrolling a window and a recording playing
+//     both count as being there (the page's clock is moved, not waited out);
 //   - no network request is made throughout.
 // Run after `npm run build` (also part of npm run test:shell). Prints
 // component names, counts and pass/fail lines only.
@@ -56,6 +59,103 @@ async function play(seconds: number) {
     await page.mouse.move(400 + (i % 7) * 20, 300 + (i % 5) * 15);
     await page.waitForTimeout(500);
   }
+}
+
+/**
+ * Active seconds recorded so far. The page is told the window was left
+ * (which writes the log at once) and then that it is back.
+ */
+async function recordedNow() {
+  await page.evaluate(() => window.dispatchEvent(new Event("afterword-away")));
+  await page.waitForTimeout(400);
+  const n = (await stored())?.activeSeconds ?? -1;
+  await page.evaluate(() => window.dispatchEvent(new Event("afterword-back")));
+  return n;
+}
+
+/** Let the recorder's one-second timer run for a few real seconds. */
+const counted = async (before: number) => {
+  await page.waitForTimeout(3600);
+  return (await recordedNow()) - before;
+};
+
+/**
+ * The idle limit, with the page's clock moved instead of waited out. The
+ * recorder's timers keep running; only "now" jumps.
+ */
+async function idleLimitChecks() {
+  await openSettings();
+  await toggle().check();
+  await page
+    .locator(
+      '.os-window[data-window-id="Settings"] .window-controls button[title="Close"]',
+    )
+    .click();
+  const t0 = Date.now() + 3600_000;
+  await page.clock.setFixedTime(t0);
+  await page.mouse.move(420, 320);
+  await page.mouse.move(430, 330);
+  let at = await recordedNow();
+  await page.clock.setFixedTime(t0 + 179_000);
+  const at179 = await counted(at);
+  check("play still counts 179 s after the last input", at179 >= 2);
+  at = await recordedNow();
+  await page.clock.setFixedTime(t0 + 181_000);
+  const at181 = await counted(at);
+  check("play stops counting at 3 minutes without input", at181 <= 1);
+
+  // Scrolling an app window (no mouse or key) counts as being there.
+  await page.keyboard.press("Control+N");
+  await page.locator('.os-window[data-window-id="Notebook"]').waitFor();
+  at = await recordedNow();
+  await page.clock.setFixedTime(t0 + 400_000);
+  const scrolled = await page.evaluate(() => {
+    const panes = [
+      ...document.querySelectorAll<HTMLElement>(".os-window *"),
+    ].filter((el) => el.scrollHeight > el.clientHeight + 20);
+    const pane = panes.find(
+      (el) => getComputedStyle(el).overflowY !== "visible",
+    );
+    if (!pane) return false;
+    pane.scrollTop += 120;
+    return true;
+  });
+  const afterScroll = await counted(at);
+  check(
+    "scrolling a window counts as activity",
+    scrolled && afterScroll >= 2,
+  );
+  console.log(
+    `active seconds at 179 s / 181 s / after a scroll: ${at179}/${at181}/${afterScroll}`,
+  );
+
+  // A recording playing counts as being there; the click that started it
+  // is long past by the time the clock is moved.
+  await page.locator(".taskbar .start").click();
+  await page
+    .locator(".start-menu")
+    .getByRole("button", { name: "Waveline", exact: true })
+    .click();
+  const wave = page.locator('.os-window[data-window-id="Waveline"]');
+  await wave.waitFor();
+  await wave
+    .locator(".audio-sidebar button")
+    .filter({ hasText: "Two years" })
+    .click();
+  await page.clock.setFixedTime(t0 + 500_000);
+  await wave.getByRole("button", { name: /Play/ }).click();
+  await page.waitForTimeout(600);
+  at = await recordedNow();
+  await page.clock.setFixedTime(t0 + 1_200_000);
+  const playing = await counted(at);
+  check("a recording playing counts as activity", playing >= 2);
+  await wave.getByRole("button", { name: /Pause/ }).click();
+  await page.waitForTimeout(600);
+  at = await recordedNow();
+  await page.clock.setFixedTime(t0 + 2_000_000);
+  const paused = await counted(at);
+  check("a paused recording does not", paused <= 1);
+  console.log(`active seconds while playing / paused: ${playing}/${paused}`);
 }
 
 async function openSettings() {
@@ -206,6 +306,7 @@ async function main() {
     "the page says nothing is recorded",
     (await page.getByText("Nothing recorded yet.").count()) === 1,
   );
+  await idleLimitChecks();
   check("no network requests", network.length === 0);
   check("no renderer errors", errors.length === 0);
 }
