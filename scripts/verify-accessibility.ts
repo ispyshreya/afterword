@@ -56,6 +56,21 @@ async function profileAt(corruption: number, textSize = 100) {
     join(profile, "saves", "settings.json"),
     JSON.stringify({ bootSeen: true, textSize, reduceMotion: true, reduceFlashing: true }),
   );
+  // A recorded playtest log, so Settings shows its report buttons enabled
+  // and switching the log off shows the offer to clear it.
+  await writeFile(
+    join(profile, "saves", "playtest.json"),
+    JSON.stringify({
+      version: 1,
+      activeSeconds: 600,
+      chapters: { "5": { activeSeconds: 600, longestStall: 240 } },
+      hints: { "D5.1": 1 },
+      wrongSolves: {},
+      solved: [],
+      lastProgressAt: 500,
+      chapter: 5,
+    }),
+  );
   return profile;
 }
 
@@ -161,6 +176,8 @@ const READER_STATES: StateView[] = [
   { name: "Notebook evidence", program: "Notebook", steps: ['[role="tab"]:has-text("Evidence")', ".evidence-solved .tray-solved-toggle", ".evidence-card"] },
   { name: "Notebook people", program: "Notebook", steps: ['[role="tab"]:has-text("People")', ".people-grid"] },
   { name: "Notebook timeline", program: "Notebook", steps: ['[role="tab"]:has-text("Timeline")', ".timeline"] },
+  // The playtest log switched on, then off: the offer to clear it.
+  { name: "Settings playtest offer", program: "Settings", steps: [".playtest-toggle", ".playtest-toggle", ".playtest-offer"] },
 ];
 
 /** Where the context menu is opened (right-click), per kind of surface. */

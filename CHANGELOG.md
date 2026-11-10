@@ -70,6 +70,11 @@ x64, shipped as an installer and a portable executable.
 - Dates are time-zone independent (tested under several zones).
 - A local-only error log (rotated, in the save folder) with a Copy log
   button in Settings. The game never connects to the internet.
+- An opt-in playtest log in Settings, off by default: active play time
+  per chapter, hints and wrong solves per question and time since the
+  last progress, kept in the save folder. Copy my playtest report puts a
+  plain-text summary (numbers, chapter numbers and question ids only) on
+  the clipboard; switching the log off offers to clear it.
 
 ### Accessibility
 

@@ -1,4 +1,5 @@
 import { useGame } from "../state/store";
+import { triggers } from "./triggers";
 
 /**
  * Professor's three-tier hints for a deduction page. A page starts with no
@@ -42,5 +43,6 @@ export function askHint(deduction: string) {
     hintsUsed: s.hintsUsed + 1,
     hintTiers: { ...s.hintTiers, [deduction]: next },
   }));
+  triggers.emit("hintShown", deduction, String(next));
   return next;
 }

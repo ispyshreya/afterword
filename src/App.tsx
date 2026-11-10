@@ -16,6 +16,11 @@ import { chapterNames, CHECKPOINT_CHAPTER, musicFor } from "./content/chapters";
 import { persona } from "./content/chat";
 import { startChatPacer } from "./engine/systems/chatPacer";
 import { startClock } from "./engine/systems/clock";
+import {
+  flushPlaytest,
+  loadPlaytest,
+  startPlaytestRecorder,
+} from "./engine/systems/playtestRecorder";
 import { endings, EndingId } from "./content/endings";
 import ExecutorConsole from "./console/ExecutorConsole";
 import AppRouter, { preloadApps } from "./apps/AppRouter";
@@ -86,6 +91,13 @@ export default function App() {
   useEffect(() => startChatPacer(), []);
   useEffect(() => startChatNotices(), []);
   useEffect(() => startNews(), []);
+  // The opt-in playtest log (Settings): counts only while the desktop is up.
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+  useEffect(() => {
+    void readSaves().then((s) => loadPlaytest(s.playtest));
+    return startPlaytestRecorder(() => screenRef.current === "desktop");
+  }, []);
   // New things arriving in the app in front don't dot its icon.
   const wmRef = useRef(wm);
   wmRef.current = wm;
@@ -638,7 +650,9 @@ export default function App() {
             confirm={{
               label: "Save & Quit",
               onClick: () => {
-                void g.save("autosave").then(() => window.afterword?.quit());
+                void Promise.all([g.save("autosave"), flushPlaytest()]).then(() =>
+                  window.afterword?.quit(),
+                );
               },
             }}
           />

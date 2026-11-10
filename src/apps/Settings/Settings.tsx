@@ -1,7 +1,129 @@
 import { useGame, defaultSettings } from "../../engine/state/store";
 import { readSaves } from "../../engine/state/saves";
-import { useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import SoundTest from "./SoundTest";
+import { useAppVersion } from "../About/About";
+import {
+  durationLabel,
+  hasPlaytestData,
+  playtestReport,
+} from "../../engine/systems/playtest";
+import {
+  clearPlaytest,
+  flushPlaytest,
+  usePlaytest,
+} from "../../engine/systems/playtestRecorder";
+
+/**
+ * The opt-in offline playtest log: the switch, what it has recorded, and
+ * the plain-text report for the clipboard. Turning it off offers to clear
+ * what was recorded.
+ */
+export function PlaytestLog() {
+  const on = useGame((s) => s.settings.playtestLog);
+  const setting = useGame((s) => s.setting);
+  // The same snapshot on the server, so static renders show the live log.
+  const current = () => usePlaytest.getState().log;
+  const log = useSyncExternalStore(usePlaytest.subscribe, current, current);
+  const version = useAppVersion();
+  const [offer, setOffer] = useState(false);
+  const [status, setStatus] = useState("");
+  const clearButton = useRef<HTMLButtonElement>(null);
+  const recorded = hasPlaytestData(log);
+  const clear = () => {
+    setOffer(false);
+    void clearPlaytest()
+      .then(() => setStatus("The playtest log is cleared."))
+      .catch(() => setStatus("The playtest log could not be cleared."));
+  };
+  return (
+    <>
+      <h3>Playtest log</h3>
+      <p className="setting-note">
+        Off unless you turn it on. While it is on, the game notes on this
+        computer how long you actively play each chapter, how many hints and
+        wrong solves each question takes, and how long it has been since you
+        last made progress. Nothing is ever sent anywhere. The report holds only
+        times, counts, chapter numbers and question numbers.
+      </p>
+      <label className="setting-row">
+        <span>Record a playtest log</span>
+        <input
+          className="playtest-toggle"
+          type="checkbox"
+          checked={on}
+          onChange={(e) => {
+            const value = e.target.checked;
+            setting("playtestLog", value);
+            setStatus("");
+            if (value) setOffer(false);
+            else {
+              void flushPlaytest();
+              if (recorded) {
+                setOffer(true);
+                // The offer is the next thing to answer.
+                setTimeout(() => clearButton.current?.focus(), 0);
+              }
+            }
+          }}
+        />
+      </label>
+      {offer && (
+        <div
+          className="playtest-offer"
+          role="group"
+          aria-label="Recording is off"
+        >
+          <p>Recording is off. Clear what was recorded so far?</p>
+          <div className="row">
+            <button ref={clearButton} onClick={clear}>
+              Clear recorded data
+            </button>
+            <button
+              onClick={() => {
+                setOffer(false);
+                setStatus("Kept. You can still copy the report.");
+              }}
+            >
+              Keep it
+            </button>
+          </div>
+        </div>
+      )}
+      <p className="setting-note playtest-summary">
+        {recorded
+          ? `Recorded so far: ${durationLabel(log.activeSeconds)} of active play, ${log.solved.length} solved ${log.solved.length === 1 ? "question" : "questions"}.`
+          : "Nothing recorded yet."}
+      </p>
+      <div className="row playtest-actions">
+        <button
+          disabled={!recorded}
+          onClick={() => {
+            const text = playtestReport(log, version);
+            void (
+              navigator.clipboard?.writeText(text) ??
+              Promise.reject(new Error("no clipboard"))
+            )
+              .then(() =>
+                setStatus("Copied your playtest report to the clipboard."),
+              )
+              .catch(() =>
+                setStatus("The clipboard could not be reached. Try again."),
+              );
+          }}
+        >
+          Copy my playtest report
+        </button>
+        <button disabled={!recorded} onClick={clear}>
+          Clear playtest log
+        </button>
+        <small className="setting-status" role="status" aria-live="polite">
+          {status}
+        </small>
+      </div>
+    </>
+  );
+}
 
 /** Copies the local error log; says what happened in words, not a toast. */
 function CrashLog() {
@@ -132,13 +254,16 @@ export default function Settings() {
           </button>
         </div>
       ))}
+      <PlaytestLog />
       <CrashLog />
       <h3>Defaults</h3>
       <button
         onClick={() => {
-          // Resetting preferences does not make the boot unskippable again.
+          // Resetting preferences does not make the boot unskippable again,
+          // and never switches the playtest log (a choice to record, with
+          // its own clear offer) on or off.
           for (const [key, value] of Object.entries(defaultSettings))
-            if (key !== "bootSeen")
+            if (key !== "bootSeen" && key !== "playtestLog")
               g.setting(key as keyof typeof defaultSettings, value as never);
         }}
       >

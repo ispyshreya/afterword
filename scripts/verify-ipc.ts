@@ -44,6 +44,28 @@ async function main() {
     for (let i = 1; i <= 3; i++)
       if ((files["slot" + i] as typeof second).state.chapter !== 2)
         throw new Error("Slot did not round trip");
+    // The opt-in playtest log round-trips through the same save channel,
+    // and the channel still refuses any other name.
+    const playtest = { version: 1, activeSeconds: 42, hints: { "D1.1": 2 } };
+    const playtestOk = await page.evaluate(async (value) => {
+      await window.afterword!.save(
+        JSON.stringify({ key: "playtest", value }),
+      );
+      const loaded = (await window.afterword!.load()).playtest as {
+        activeSeconds?: number;
+      } | null;
+      let refused = false;
+      try {
+        await window.afterword!.save(
+          JSON.stringify({ key: "../outside", value }),
+        );
+      } catch {
+        refused = true;
+      }
+      return loaded?.activeSeconds === 42 && refused;
+    }, playtest);
+    if (!playtestOk)
+      throw new Error("Playtest log did not round trip, or a bad key was saved");
     await writeFile(join(profile, "saves", "autosave.json"), "{broken", "utf8");
     const recovered = await page.evaluate(() => window.afterword!.load());
     if (
@@ -86,7 +108,7 @@ async function main() {
     if (noNetwork.length)
       throw new Error("Runtime network requests: " + noNetwork.join(","));
     console.log(
-      "PASS: atomic writes, concurrent saves, 3 slots, corruption fallback, quit cancellation, offline renderer.",
+      "PASS: atomic writes, concurrent saves, 3 slots, playtest log key, corruption fallback, quit cancellation, offline renderer.",
     );
     await writeFile(
       "build/ipc-report.json",
@@ -96,6 +118,7 @@ async function main() {
           profile,
           concurrentSaves: true,
           slots: 3,
+          playtestLogKey: true,
           corruptFallback: true,
           quitCancellation: true,
           networkRequests: noNetwork,

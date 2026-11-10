@@ -45,11 +45,13 @@ app.on("child-process-gone", (_, details) => {
 });
 const allowed = (key: unknown) =>
   typeof key === "string" &&
-  /^(autosave|chapter5|select|select5|slot[1-3]|settings)$/.test(key);
+  /^(autosave|chapter5|select|select5|slot[1-3]|settings|playtest)$/.test(key);
 function validate(data: unknown, key: string) {
-  if (key === "settings") {
-    if (!data || typeof data !== "object")
-      throw new Error("Unreadable settings");
+  // Settings and the opt-in playtest log (numbers and ids only) are plain
+  // objects; the renderer reads both tolerantly.
+  if (key === "settings" || key === "playtest") {
+    if (!data || typeof data !== "object" || Array.isArray(data))
+      throw new Error("Unreadable " + key);
     return data;
   }
   decodeSave(data);
@@ -133,6 +135,17 @@ app.whenReady().then(() => {
         .catch(() => {});
     }
   });
+  // The opt-in playtest log counts active play only: tell the page when the
+  // window is minimized or hidden and when it is back. A DOM event, like
+  // the quit request above; nothing new for the page to call.
+  const tellPage = (name: string) =>
+    void win.webContents
+      .executeJavaScript(`window.dispatchEvent(new Event("${name}"))`)
+      .catch(() => {});
+  win.on("minimize", () => tellPage("afterword-away"));
+  win.on("hide", () => tellPage("afterword-away"));
+  win.on("restore", () => tellPage("afterword-back"));
+  win.on("show", () => tellPage("afterword-back"));
   win.webContents.on("before-input-event", (event, input) => {
     if (input.key === "F11" && input.type === "keyDown") {
       event.preventDefault();
@@ -171,6 +184,7 @@ app.whenReady().then(() => {
       "slot2",
       "slot3",
       "settings",
+      "playtest",
     ])
       result[key] = await read(key);
     return result;

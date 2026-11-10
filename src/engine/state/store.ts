@@ -86,6 +86,11 @@ export type Settings = {
   fullscreen: boolean;
   /** The boot sequence has played once; from now on it can be skipped. */
   bootSeen: boolean;
+  /**
+   * Opt-in offline playtest log (engine/systems/playtest.ts). Off by
+   * default; settings files from before it existed load with it off.
+   */
+  playtestLog: boolean;
 };
 export const defaultSettings: Settings = {
   master: 60,
@@ -100,6 +105,7 @@ export const defaultSettings: Settings = {
   crt: false,
   fullscreen: false,
   bootSeen: false,
+  playtestLog: false,
 };
 export type ChatMessage = {
   who: "Marcus" | "You";
@@ -436,11 +442,13 @@ const gameStore = create<Game>()(
               extraObjectives: [...s.extraObjectives, a.addObjective],
             }));
         } else if ("completeObjective" in a) {
-          if (!g.objectivesDone.includes(a.completeObjective))
+          if (!g.objectivesDone.includes(a.completeObjective)) {
             set((s) => ({
               objectivesDone: [...s.objectivesDone, a.completeObjective],
               lastProgressAt: s.playtimeSeconds,
             }));
+            triggers.emit("objectiveDone", a.completeObjective);
+          }
         } else if ("advanceChapter" in a) g.advance(g.chapter + 1);
         else if ("startWipe" in a) g.startWipe();
         else if ("endGame" in a) g.setEnding(a.endGame);

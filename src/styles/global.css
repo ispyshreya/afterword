@@ -5176,3 +5176,19 @@ button.bin-group-header.selected {
   border-style: solid;
   border-color: var(--ink);
 }
+
+/* --- Round 14 P1: the opt-in playtest log in Settings --- */
+.playtest-offer {
+  margin: 6px 0;
+  padding: 8px 12px;
+  border: 1.5px dashed var(--plum);
+  border-radius: 6px;
+  background: #fff6ee;
+}
+.playtest-offer p {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+.playtest-actions {
+  flex-wrap: wrap;
+}
