@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef } from "react";
 import { paintPhoto } from "./photoPainter";
-import { paintBeach } from "./Wallpaper";
-import { drawPortrait } from "./portrait";
+import { paintBeach } from "../../art-next/beach";
+import { drawPortrait } from "../../art-next/portraits";
 import { portraitSpec } from "../../content/portraits";
 /** Draws the portrait for a seed name at (x, y). */
 export function portrait(

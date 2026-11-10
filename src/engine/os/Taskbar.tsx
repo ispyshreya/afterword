@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Icon, PixelSprite } from "../sprites/PixelSprite";
+import { Icon, PixelSprite } from "../../art-next/PixelSprite";
 import { useGame } from "../state/store";
 import { trayClockLabel } from "../systems/clock";
 import { pinDropped } from "./ContextMenu";

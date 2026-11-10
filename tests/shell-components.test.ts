@@ -4,12 +4,12 @@ import { describe, expect, test, vi } from "vitest";
 import { createElement, ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
-vi.mock("../src/engine/sprites/PixelSprite", async (real) => ({
+vi.mock("../src/art-next/PixelSprite", async (real) => ({
   ...(await real<object>()),
   PixelSprite: () => null,
   Icon: () => null,
 }));
-import { appNames } from "../src/engine/sprites/PixelSprite";
+import { appNames } from "../src/art-next/PixelSprite";
 import { initialData, pickData, useGame } from "../src/engine/state/store";
 import Dialog from "../src/engine/os/Dialog";
 import {

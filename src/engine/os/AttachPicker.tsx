@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useGame } from "../state/store";
 import { mountedDriveFiles } from "../../content";
-import { Icon } from "../sprites/PixelSprite";
+import { Icon } from "../../art-next/PixelSprite";
 import { audio } from "../audio/AudioEngine";
 
 // Shared attachment control for any form that can carry files off the device.

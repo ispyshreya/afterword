@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MotionConfig } from "framer-motion";
-import Wallpaper from "./engine/procedural/Wallpaper";
-import { PixelSprite } from "./engine/sprites/PixelSprite";
+import Wallpaper from "./art-next/Wallpaper";
+import { PixelSprite } from "./art-next/PixelSprite";
 import {
   notePress,
   useWindows,

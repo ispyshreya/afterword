@@ -1,5 +1,5 @@
 import { CSSProperties, useEffect, useState } from "react";
-import { PixelSprite } from "../sprites/PixelSprite";
+import { PixelSprite } from "../../art-next/PixelSprite";
 import { Portrait } from "../procedural/Scene";
 import { audio } from "../audio/AudioEngine";
 import { motionMs } from "../vfx/effects";

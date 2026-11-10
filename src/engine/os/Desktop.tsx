@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { audio } from "../audio/AudioEngine";
-import { Icon, appNames } from "../sprites/PixelSprite";
+import { Icon, appNames } from "../../art-next/PixelSprite";
 import { useGame } from "../state/store";
 import { WIPE_TOTAL_SECONDS } from "../systems/clock";
 import { contentById } from "../../content";

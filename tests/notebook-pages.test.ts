@@ -5,7 +5,7 @@
 // the taskbar's pin spot. Ids only; no story prose lives in this file.
 import { beforeEach, describe, expect, test, vi } from "vitest";
 // The tray ghost draws to a canvas; the pin spot's icon is plain SVG.
-vi.mock("../src/engine/sprites/PixelSprite", async (real) => ({
+vi.mock("../src/art-next/PixelSprite", async (real) => ({
   ...(await real<object>()),
   PixelSprite: () => null,
 }));

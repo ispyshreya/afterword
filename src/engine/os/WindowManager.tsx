@@ -3,7 +3,7 @@ import { audio } from "../audio/AudioEngine";
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useIsPresent } from "framer-motion";
 import { create } from "zustand";
-import { Icon } from "../sprites/PixelSprite";
+import { Icon } from "../../art-next/PixelSprite";
 import { WindowBoundary } from "./ErrorBoundary";
 import { persona } from "../../content/chat";
 import {

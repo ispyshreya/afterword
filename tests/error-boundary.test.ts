@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { createElement, ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
-vi.mock("../src/engine/sprites/PixelSprite", () => ({
+vi.mock("../src/art-next/PixelSprite", () => ({
   PixelSprite: () => null,
 }));
 import { AppBoundary, WindowBoundary } from "../src/engine/os/ErrorBoundary";

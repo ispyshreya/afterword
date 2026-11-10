@@ -13,6 +13,11 @@ import { installErrorReporting } from "./engine/os/crashReport";
 import "./styles/tokens.css";
 import "./styles/global.css";
 import "./styles/effects.css";
+import { cursorCss } from "./art-next/cursors";
+const cursorStyle = document.createElement("style");
+cursorStyle.dataset.artCursors = "true";
+cursorStyle.textContent = cursorCss();
+document.head.appendChild(cursorStyle);
 installDropGuard();
 installErrorReporting();
 createRoot(document.getElementById("root")!).render(

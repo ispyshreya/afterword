@@ -1,5 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from "react";
-import { PixelSprite } from "../sprites/PixelSprite";
+import { PixelSprite } from "../../art-next/PixelSprite";
 import { useGame } from "../state/store";
 import { reportError } from "./crashReport";
 

@@ -34,7 +34,7 @@ import {
   formatSize,
 } from "../../content/recycle";
 import { ContentItem } from "../../content/types";
-import { fileIconName, Icon } from "../../engine/sprites/PixelSprite";
+import { fileIconName, Icon } from "../../art-next/PixelSprite";
 import { EvidenceReader } from "../AppRouter";
 import {
   openContext,

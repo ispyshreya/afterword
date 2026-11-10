@@ -16,6 +16,8 @@ export const TRACKED_OPT_IN = "AFTERWORD_CAPTURE_TRACKED";
 export const TRACKED_FLAG = "--capture-tracked";
 
 export const captureKinds = {
+  artNext: { env: "AFTERWORD_ART_OUTPUT", tracked: ".scratch/art-next" },
+  artNextPrivate: { env: "AFTERWORD_ART_PRIVATE_OUTPUT", tracked: "audit/screenshots/SPOILERS/art-next" },
   /** Route script (npm run test:ui) screenshots. */
   routes: {
     env: "AFTERWORD_ROUTE_SCREENSHOTS",

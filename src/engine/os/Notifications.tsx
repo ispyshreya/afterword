@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { create } from "zustand";
-import { PixelSprite } from "../sprites/PixelSprite";
+import { PixelSprite } from "../../art-next/PixelSprite";
 import { audio } from "../audio/AudioEngine";
 import { ChatMessage, useGame } from "../state/store";
 import { WIPE_TOTAL_SECONDS, countdownLabel } from "../systems/clock";

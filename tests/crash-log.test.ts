@@ -6,7 +6,7 @@ import { mkdtemp, readdir, readFile, stat } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-vi.mock("../src/engine/sprites/PixelSprite", () => ({
+vi.mock("../src/art-next/PixelSprite", () => ({
   PixelSprite: () => null,
 }));
 import About, { libraries, typefaces } from "../src/apps/About/About";

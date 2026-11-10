@@ -16,7 +16,7 @@ import { ContentItem } from "../content/types";
 import { reportablePeople } from "../content/people";
 import { pinnedCard } from "../content/pins";
 import { validatePassword } from "../engine/systems/passwords";
-import { Icon, PixelSprite } from "../engine/sprites/PixelSprite";
+import { Icon, PixelSprite } from "../art-next/PixelSprite";
 import Settings from "./Settings/Settings";
 // Apps load on first open (or in idle time once the desktop is up), so the
 // start-up bundle stays small (AW-045).

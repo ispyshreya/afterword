@@ -1,4 +1,4 @@
-import { drawPortrait } from "./portrait";
+import { drawPortrait } from "../../art-next/portraits";
 import { portraitSpec } from "../../content/portraits";
 import { seededRandom } from "./random";
 export { seededRandom as photoRandom } from "./random";

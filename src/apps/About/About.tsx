@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { version as packageVersion } from "../../../package.json";
-import { PixelSprite } from "../../engine/sprites/PixelSprite";
+import { PixelSprite } from "../../art-next/PixelSprite";
 
 /** Typefaces bundled with the game (all SIL Open Font License 1.1). */
 export const typefaces = [

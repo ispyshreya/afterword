@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { fileIconName, Icon, appNames } from "../sprites/PixelSprite";
+import { fileIconName, Icon, appNames } from "../../art-next/PixelSprite";
 import { useGame } from "../state/store";
 import { viewOf } from "../../content/visibility";
 import { FsNode, fsView } from "../../content/filesystem";

@@ -1,4 +1,4 @@
-import { PixelSprite } from "../sprites/PixelSprite";
+import { PixelSprite } from "../../art-next/PixelSprite";
 
 type Choice = { label: string; onClick: () => void };
 
