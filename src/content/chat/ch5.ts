@@ -34,4 +34,9 @@ export const ch5: Beat[] = [
     id: "ch5.forwarded",
     lines: ["got it, forwarded :)"],
   },
+  {
+    // Marcus's work queue is empty while a Notebook page is still open.
+    id: "ch5.queueClear",
+    lines: ["that's everything for today. take a breather, you've earned it."],
+  },
 ];

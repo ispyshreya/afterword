@@ -10,7 +10,10 @@
 //     marks clear when each is opened;
 //   - a folder that appears in My Files is marked until it is opened, while
 //     the app's own icon dot clears as soon as the app is opened;
-//   - under Reduce Motion the toast has no entrance animation.
+//   - under Reduce Motion the toast has no entrance animation;
+//   - when the work queue empties with a Notebook page still open, the
+//     supervisor says so in the chat (a chat toast and an unread count, no
+//     system toast) and the Notebook shows its handwritten answer.
 // Run after `npm run build` (also part of npm run test:shell). Prints
 // component names and pass/fail lines only.
 import {
@@ -25,6 +28,12 @@ import { chapterStartState } from "../src/engine/state/startAtChapter";
 import { initialData, pickData } from "../src/engine/state/store";
 import { SEND_NOTES } from "../src/content/sending";
 import { toolAffects } from "../src/content/news";
+import {
+  chapterTasks,
+  QUEUE_CLEAR_NOTE,
+  queueClearBeat,
+} from "../src/content/chapters";
+import { beatById, lineText } from "../src/content/chat";
 import { passBoot } from "./boot";
 
 let app: ElectronApplication | undefined;
@@ -36,7 +45,7 @@ function check(name: string, ok: boolean) {
   if (!ok) failures.push(name);
 }
 
-async function launch(chapter: number) {
+async function launch(chapter: number, extra: object = {}) {
   const profile = await mkdtemp(join(tmpdir(), "afterword-notify-"));
   const state = {
     ...pickData({
@@ -44,6 +53,7 @@ async function launch(chapter: number) {
       started: true,
     }),
     run: "main",
+    ...extra,
   };
   await mkdir(join(profile, "saves"), { recursive: true });
   await writeFile(
@@ -288,6 +298,35 @@ async function newFolder() {
   await closeAll();
 }
 
+/** The queue is done with the chapter's pages open: the chat says so. */
+async function queueClear() {
+  const toast = page.locator(".toast-stack .chat-toast");
+  await toast.waitFor({ timeout: 10000 }).catch(() => {});
+  const text = (await toast.count()) ? await toast.innerText() : "";
+  check(
+    "an emptied work queue brings a supervisor line as a chat toast",
+    text.includes(lineText(beatById[queueClearBeat(3)].lines[0]).slice(0, 24)),
+  );
+  check(
+    "it has no system toast",
+    (await page.locator(".toast-stack .toast:not(.chat-toast)").count()) === 0,
+  );
+  check(
+    "it counts as unread on the taskbar",
+    (await page.locator(".taskbar .task-chat .news-badge").count()) === 1,
+  );
+  await page.keyboard.press("Control+N");
+  const note = page.locator(".os-window.active [data-queue-note]");
+  await note.waitFor({ timeout: 5000 }).catch(() => {});
+  check(
+    "the Notebook answers in the player's hand",
+    (await note.count()) === 1 &&
+      (await note.innerText()).trim() === QUEUE_CLEAR_NOTE &&
+      ((await note.getAttribute("class")) ?? "").includes("handwriting"),
+  );
+  await closeAll();
+}
+
 async function run() {
   delete process.env.ELECTRON_RUN_AS_NODE;
   await launch(2);
@@ -302,6 +341,9 @@ async function run() {
   await app!.evaluate(({ app }) => app.exit());
   await launch(4);
   await newFolder();
+  await app!.evaluate(({ app }) => app.exit());
+  await launch(3, { objectivesDone: chapterTasks(3).map((t) => t.id) });
+  await queueClear();
   check("no renderer errors", errors.length === 0);
   await app!.evaluate(({ app }) => app.exit());
   if (failures.length) {

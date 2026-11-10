@@ -1,7 +1,7 @@
 import { KeyboardEvent, useEffect, useRef, useState } from "react";
 import { chapterTitle, notebookIntro } from "../../content/chapters";
 import { useGame } from "../../engine/state/store";
-import { heldNotes } from "../../engine/state/progression";
+import { heldNotes, queueClearNote } from "../../engine/state/progression";
 import {
   askHint,
   hintCounter,
@@ -79,6 +79,8 @@ export function QuestionsTab() {
   const g = useGame();
   const pages = deductions.filter((d) => d.chapter === g.chapter);
   const intro = notebookIntro(g.chapter);
+  // Marcus says the queue is clear; the Notebook answers back.
+  const queueNote = queueClearNote(g);
   // Open questions first; what is already known reads as a case summary.
   const known = deductions.filter(
     (d) => d.chapter < g.chapter && g.deductionsSolved.includes(d.id),
@@ -113,6 +115,11 @@ export function QuestionsTab() {
             {n}
           </p>
         ))}
+        {queueNote && (
+          <p className="handwriting held-note" data-queue-note>
+            {queueNote}
+          </p>
+        )}
         {known.length > 0 && <CaseSummary pages={known} />}
       </div>
       {pages.length > 0 && <CardTray />}

@@ -78,4 +78,11 @@ export const ch3: Beat[] = [
       "how're the diagnostics? once those are done it's just the smart-home closure. easy afternoon :)",
     ],
   },
+  {
+    // Marcus's work queue is empty while a Notebook page is still open.
+    id: "ch3.queueClear",
+    lines: [
+      "all done! that's everything for today. take a breather, you earned it :)",
+    ],
+  },
 ];

@@ -79,4 +79,11 @@ export const ch2: Beat[] = [
       "checking in! episodes 1-4 and the Relay tags are all that's left on your list. no pressure, the dead are very patient lol",
     ],
   },
+  {
+    // Marcus's work queue is empty while a Notebook page is still open.
+    id: "ch2.queueClear",
+    lines: [
+      "queue's empty! that's everything for today, go take a breather :)",
+    ],
+  },
 ];

@@ -78,4 +78,11 @@ export const ch1: Beat[] = [
       "how's the inventory going? if you're stuck, Lockbox first. financial closure makes the family's week so much easier",
     ],
   },
+  {
+    // Marcus's work queue is empty while a Notebook page is still open.
+    id: "ch1.queueClear",
+    lines: [
+      "look at you, queue's all clear! that's everything for today, take a breather :)",
+    ],
+  },
 ];

@@ -1,4 +1,9 @@
-import { mustDoFor } from "../../content/chapters";
+import {
+  mustDoFor,
+  QUEUE_CLEAR_CHAPTERS,
+  QUEUE_CLEAR_NOTE,
+  queueClearBeat,
+} from "../../content/chapters";
 import { deductions } from "../../content/deductions";
 import { evidenceById } from "../../content/evidence";
 import { chatDeliveries, chatIndex, chatPinId } from "../../content/pins";
@@ -62,6 +67,29 @@ export function heldNotes(s: ProgressState): string[] {
         .map((m) => m.note),
     ),
   ];
+}
+
+/**
+ * The Notebook's handwritten line after Marcus says the work queue is clear:
+ * shown in that chapter, once his line is in the chat, while a page is
+ * still open. Older runs whose nudge was a toast have no such line, so they
+ * show nothing.
+ */
+export function queueClearNote(
+  s: Pick<ProgressState, "chapter" | "deductionsSolved"> & {
+    chatLog: readonly Pick<ChatMessage, "who" | "text" | "chapter">[];
+  },
+): string | null {
+  if (!QUEUE_CLEAR_CHAPTERS.includes(s.chapter)) return null;
+  const beat = beatById[queueClearBeat(s.chapter)];
+  const said = new Set(beat?.lines.map(lineText) ?? []);
+  const open = pagesOf(s.chapter).some(
+    (d) => !s.deductionsSolved.includes(d.id),
+  );
+  const told = s.chatLog.some(
+    (m) => m.who === "Marcus" && m.chapter === s.chapter && said.has(m.text),
+  );
+  return open && told ? QUEUE_CLEAR_NOTE : null;
 }
 
 /** Fields of a save that the repair below reads and writes. */

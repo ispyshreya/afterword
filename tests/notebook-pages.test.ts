@@ -27,7 +27,13 @@ import {
   cardsUsedBy,
   deductions,
 } from "../src/content/deductions";
-import { chapterTasks, QUEUE_CLEAR_TOAST } from "../src/content/chapters";
+import {
+  chapterTasks,
+  QUEUE_CLEAR_NOTE,
+  queueClearBeat,
+} from "../src/content/chapters";
+import { beatById, lineText } from "../src/content/chat";
+import { queueClearNote } from "../src/engine/state/progression";
 import { sortCards, PinCard } from "../src/content/pins";
 import { initialData, useGame } from "../src/engine/state/store";
 import { chapterStartState } from "../src/engine/state/startAtChapter";
@@ -184,22 +190,23 @@ describe("guidance", () => {
 
   test("an empty work queue with open pages points at the Notebook, once", () => {
     for (let c = 1; c <= 6; c++) {
+      const line = lineText(beatById[queueClearBeat(c)].lines[0]);
+      const said = () =>
+        state().chatLog.filter((m) => m.who === "Marcus" && m.text === line);
       startAt(c);
       state().tick();
-      expect(state().toastText, `chapter ${c} before`).not.toBe(
-        QUEUE_CLEAR_TOAST,
-      );
+      expect(said(), `chapter ${c} before`).toHaveLength(0);
       useGame.setState({
         objectivesDone: chapterTasks(c).map((t) => t.id),
         toastText: "",
       });
       state().tick();
-      expect(state().toastText, `chapter ${c}`).toBe(QUEUE_CLEAR_TOAST);
-      useGame.setState({ toastText: "" });
+      // Marcus says it in the chat; there is no system toast.
+      expect(said(), `chapter ${c}`).toHaveLength(1);
+      expect(state().toastText, `chapter ${c} toast`).toBe("");
+      expect(queueClearNote(state())).toBe(QUEUE_CLEAR_NOTE);
       state().tick();
-      expect(state().toastText, `chapter ${c} again`).not.toBe(
-        QUEUE_CLEAR_TOAST,
-      );
+      expect(said(), `chapter ${c} again`).toHaveLength(1);
     }
   });
 

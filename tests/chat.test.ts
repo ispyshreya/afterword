@@ -47,12 +47,30 @@ const last = () => state().chatLog.at(-1)!;
  */
 const required: Record<number, string[]> = {
   0: ["ch0.greeting", "ch0.notebook", "ch0.smalltalk", "ch0.nudge"],
-  1: ["ch1.greeting", "ch1.recovery", "ch1.deletions", "ch1.nudge"],
-  2: ["ch2.greeting", "ch2.metadata", "ch2.devan", "ch2.nudge"],
-  3: ["ch3.greeting", "ch3.unlockReact", "ch3.firstCrack", "ch3.nudge"],
-  4: ["ch4.greeting", "ch4.flagAudio", "ch4.nudge"],
-  5: ["ch5.greeting", "ch5.forwarded"],
-  6: ["ch6.quiet", "ch6.lockdown", "ch6.silence"],
+  1: [
+    "ch1.greeting",
+    "ch1.recovery",
+    "ch1.deletions",
+    "ch1.nudge",
+    "ch1.queueClear",
+  ],
+  2: [
+    "ch2.greeting",
+    "ch2.metadata",
+    "ch2.devan",
+    "ch2.nudge",
+    "ch2.queueClear",
+  ],
+  3: [
+    "ch3.greeting",
+    "ch3.unlockReact",
+    "ch3.firstCrack",
+    "ch3.nudge",
+    "ch3.queueClear",
+  ],
+  4: ["ch4.greeting", "ch4.flagAudio", "ch4.nudge", "ch4.queueClear"],
+  5: ["ch5.greeting", "ch5.forwarded", "ch5.queueClear"],
+  6: ["ch6.quiet", "ch6.lockdown", "ch6.silence", "ch6.queueClear"],
   7: ["ch7.greeting", "ch7.wipe"],
 };
 

@@ -56,4 +56,10 @@ export const ch6: Beat[] = [
     id: "ch6.silence",
     lines: [{ ghost: SILENT_TYPING_MS, after: TITLE_DONE_MS }],
   },
+  {
+    // Marcus's work queue is empty while a Notebook page is still open.
+    // By now the queue includes his instructions, so he is short with it.
+    id: "ch6.queueClear",
+    lines: ["That's everything for today. Take a breather."],
+  },
 ];

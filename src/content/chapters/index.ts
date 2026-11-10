@@ -31,14 +31,22 @@ export const chapterTitle = (chapter: number) =>
 
 export const corruptionLevels = [0, 0, 1, 2, 3, 3, 4, 5];
 
-/** Shown when Marcus's queue empties while Notebook pages are still open. */
-export const QUEUE_CLEAR_TOAST =
-  "Your work queue is clear. The Notebook still has open questions.";
+/** Chapters where an emptied work queue can leave a Notebook page open. */
+export const QUEUE_CLEAR_CHAPTERS = [1, 2, 3, 4, 5, 6];
+/** The chat beat Marcus sends when the queue empties (content/chat/chN.ts). */
+export const queueClearBeat = (chapter: number) => `ch${chapter}.queueClear`;
+/**
+ * The Notebook's handwritten answer to that line, in the player's voice. It
+ * shows while the chapter still has an open page (engine/state/progression).
+ */
+export const QUEUE_CLEAR_NOTE = "…but what about the things that don’t fit?";
 /**
  * Chapters 1-6: once Marcus's queue is empty and a page is still unsolved,
- * point the player at the Notebook (once per chapter).
+ * Marcus says so in the chat (once per chapter), which points the player
+ * back at the Notebook. The rule ids are those of the earlier toast, so a
+ * run that already had its nudge in a chapter is not nudged again.
  */
-const queueClearRules: Rule[] = [1, 2, 3, 4, 5, 6].map((c) => ({
+const queueClearRules: Rule[] = QUEUE_CLEAR_CHAPTERS.map((c) => ({
   id: `ch${c}.queueClear`,
   when: { event: "timeInChapter", chapter: c },
   if: {
@@ -54,7 +62,7 @@ const queueClearRules: Rule[] = [1, 2, 3, 4, 5, 6].map((c) => ({
     ],
   },
   once: true,
-  do: [{ toast: QUEUE_CLEAR_TOAST }],
+  do: [{ chat: queueClearBeat(c) }],
 }));
 
 /** Every story rule, in chapter order. */

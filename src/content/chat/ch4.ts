@@ -56,4 +56,11 @@ export const ch4: Beat[] = [
       "any luck with the hidden folders? the Port Ellery album still needs cataloging too, whenever you get to it",
     ],
   },
+  {
+    // Marcus's work queue is empty while a Notebook page is still open.
+    id: "ch4.queueClear",
+    lines: [
+      "that's everything for today :) take a breather. if anything else turns up, send it my way first",
+    ],
+  },
 ];
