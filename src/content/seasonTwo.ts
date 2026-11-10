@@ -5,7 +5,7 @@ import { deletedBatch, DeletedFile, SEASON2_FOLDER } from "./recycle";
  * The readable files of the Season 2 production folder. The Recycle Bin
  * batch still holds all 312 files (recycle.ts); after the content cut only
  * the files below open as text or audio with a transcript. They are the
- * production copies of episode 2 that also send Marcus's line (pins.ts
+ * production copies of episode 2 that also send the supervisor's chat line (pins.ts
  * episodeMaterial) and a few ordinary working files from the same batch.
  * Every other file in the batch is raw production material: it restores
  * with its name, size and folder and shows its details only.

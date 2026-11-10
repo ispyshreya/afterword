@@ -27,7 +27,8 @@
     "test:keyboard": "tsx scripts/verify-keyboard-pin.ts",
     "test:deductions": "tsx scripts/verify-deduction-pins.ts",
     "test:probe": "tsx audit/scripts/probe.ts",
-    "test:offline": "tsx scripts/verify-offline.ts"
+    "test:offline": "tsx scripts/verify-offline.ts",
+    "report:content": "tsx scripts/content-volume.ts"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.1.0",
