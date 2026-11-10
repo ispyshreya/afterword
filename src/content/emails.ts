@@ -10,7 +10,7 @@ const WREN = "Wren Castellano";
  * reply quotes the message it answers, the way a mail client does.
  */
 export const emails: ContentItem[] = mailThreads.flatMap(
-  ({ subject, with: other, folder = "Inbox", mail }, thread) =>
+  ({ subject, with: other, folder = "Inbox", mail, index: thread }) =>
     mail.map(([sent, sender, body], i) => {
       const fromWren = sender === "W";
       const previous = mail[i - 1]?.[2];

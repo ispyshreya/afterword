@@ -271,7 +271,7 @@ describe("reveal schedule at each chapter start", () => {
         chapter,
         flagsAt(chapter),
       ).filter((i) => i.folder === "Drafts");
-      expect(drafts.length).toBeGreaterThanOrEqual(4);
+      expect(drafts.length).toBeGreaterThanOrEqual(3);
       for (const d of drafts) {
         const html = render(
           createElement(Postbox, {

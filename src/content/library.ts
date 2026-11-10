@@ -1,3 +1,4 @@
+import { retired } from "./retired";
 import { canon } from "./canon";
 import { ContentItem } from "./types";
 export function item(
@@ -12,27 +13,13 @@ export function item(
 ): ContentItem {
   return { id, title, app, body, folder, date, chapter, ...extra };
 }
-const notesData = [
-  [
-    "Grocery list",
-    "Coffee. Oats. Eggs. The tomatoes that look expensive but taste like tomatoes.\nLemons (not six this time). Cat food—no. Still doing that.\nCall Mom before buying another kitchen appliance.\nTess says a cucumber is not dinner. Tess has never met my particular cucumber.",
-  ],
+const notesData: ([title: string, body: string] | null)[] = [
+  ...retired(1),
   [
     "Things Professor did",
     "Slept on the warm router. Ate the corner of my tenancy agreement. Met every guest by staring at them from the hall like a tiny disappointed landlord.\n\nHe used to sit outside the bathroom and put one paw under the door. I used to say, sir, this is a private establishment.\n\n2023 was a bad year. He was a good boy. Those can both be true.",
   ],
-  [
-    "Gratitude, no prizes",
-    "A meeting where I didn’t speak and nobody made me. Sam brought the mail up. I remembered to eat lunch.\n\nThe thing about gratitude lists is you want to write “I am grateful for this magnificent life” and sometimes it’s actually “I found the other sock.”\n\nToday: other sock. Still counts.",
-  ],
-  [
-    "For the opening of Season 2",
-    "A girl leaves a festival. A bicycle stays behind. For sixteen years a town has told one version of that story.\n\nToo neat. Don’t say “vanished without a trace” when the trace is literally a bicycle.\n\nAsk: who got to tell the first version? Who didn’t?\n\nT says we should do something else. Need to listen to her, even if I keep going.",
-  ],
-  [
-    "Karaoke constitution",
-    "1. No ironic singing. If you choose the song, mean it.\n2. Nobody has to be good.\n3. If Mom calls during the chorus, put her on speaker.\n4. Water. Always water.\n5. A bad week is not an excuse to cancel on people who like you.\n\nAmendment from Sam: rule 1 is unenforceable. Amendment rejected.",
-  ],
+  ...retired(3),
   [
     "Recipe I will definitely make",
     "Roast chickpeas with lemon and herbs. Actual dinner. Future Wren is a domestic goddess.\n\n1 can chickpeas, drained and DRIED (important apparently). Olive oil. Paprika. Salt. Roast until crunchy.\n\nServe with yogurt and cucumber.\n\nUpdate: ate chickpeas cold over sink. Future Wren remains uncontactable.",
@@ -41,22 +28,12 @@ const notesData = [
     "Sponsor call",
     "Things to tell Lena: I am angry and I think anger is useful until it isn’t. I want to finish an episode before sleeping. I need to stop calling that work ethic.\n\nThings Lena will say: have you eaten? have you told anyone? is the thing urgent or does it only feel urgent?\n\nPreemptive answers: yes, now; yes, Tess; no idea.",
   ],
-  [
-    "Interview etiquette",
-    "Ask the person what name they want used. Explain what “on the record” means. Explain they can ask to stop.\n\nDon’t mistake a pause for permission to fill the silence. People need time.\n\nNobody owes the microphone their worst day. Not even when it would make a really good episode. Especially then.",
-  ],
+  ...retired(1),
   [
     "Harrow Street follow-up",
     "Season 1 is finished but Mrs. Vale wrote again. Send the fire records to her grandson in a normal format, not the monstrous archive I sent last time.\n\nHer porch was repaired. She wanted us to know.\n\nMaybe the point of the show is not the show. Maybe it’s the repaired porch.",
   ],
-  [
-    "Budget, horrifying",
-    "Rent, utilities, groceries, production hosting. We can afford Jules for six hours a week if I stop treating takeout as a personality.\n\nNo gambling on a sponsor who wants approval over the script. Tess is right about that.\n\nBuy Jules decent headphones before buying another decorative mug.",
-  ],
-  [
-    "Sound notes",
-    "The fridge adds a 60 Hz hum. Turn it off while recording and TURN IT BACK ON AFTER.\n\nWaveline’s spectrogram is good for finding hum and hiss. Look at the sound instead of just listening to it. Things become shapes.\n\nThe outro feels too clean. Put the room back in. A little noise makes it human.",
-  ],
+  ...retired(2),
   [
     "Meeting chair checklist",
     "Key. Tea. Decaf coffee. Open the windows. Put the chairs in a circle. Don’t count people before they arrive; don’t count them after they leave.\n\nIf someone is new, say hello. If someone is back, say hello. Same hello.\n\nNobody needs to earn the chair.",
@@ -81,34 +58,17 @@ const notesData = [
     "The rules of being scared",
     "First: eat something. Second: call somebody. Third: write down what happened without deciding what it means.\n\nA webcam light is a light. A process is a process. If there is a pattern, it will still be a pattern tomorrow.\n\nI wish I was better at following my own advice.",
   ],
-  [
-    "Things to do when this season is over",
-    "Take Mom to the coast. Make the chickpeas. Sleep somewhere without a blinking charger.\n\nHelp Tess move the green chair she insists is vintage and I insist is mold.\n\nGo on a date and do not interview the person.\n\nAdopt another cat, maybe. Not a replacement. Just another cat.",
-  ],
+  ...retired(1),
   [
     "Lanterns",
     "Lantern Night isn’t just a spooky name. Every Oct 17 since 1902, people float lanterns off Wharf Row.\n\nListen to the old union tape before the memorial material. Tomás was a person while he was alive. Don’t let his death be the first thing the listener knows.\n\nHe gave the kids little flashlights at the strike. Need to find someone who remembers that.",
   ],
-  [
-    "A very normal date",
-    "He said “I don’t really listen to women’s podcasts” and then asked for the Wi-Fi password.\n\nTess says at least I got a story out of it. I would prefer to get a second date out of a date, but fine.\n\nSam wants a rating system. Refused on ethical grounds. Privately: two out of five wet socks.",
-  ],
-  [
-    "Gratitude: winter",
-    "The little sound the radiator makes after it finally works. A text from Mom with no question mark. Tess laughing hard enough that she can’t finish the sentence.\n\nNobody is required to turn surviving into an inspirational story. But I get to be proud. I do.\n\nStill here. Still making the coffee.",
-  ],
+  ...retired(2),
   [
     "Archive naming rules",
     "Use dates first. Use the name someone gave you, not the name an old newspaper gave them. Keep original filenames on source recordings.\n\nIf there’s an edited version, keep the original somewhere offline. It is embarrassing that I need to tell myself this.\n\nJules: please stop naming things FINAL_final_actuallyfinal.wav.",
   ],
-  [
-    "For Jules",
-    "Your mix is good. Stop apologizing before you play it.\n\nYou can cut forty seconds from the opening without losing any meaning. The silence after the question stays. The silence is the point.\n\nInvoice all the hours, not just the ones you think were efficient. We pay for work, not for looking effortless.",
-  ],
-  [
-    "Day count",
-    "People keep asking if it gets easier. Some bits do. Some days are just days.\n\nI put a heart beside each row because a number looked too much like a grade. It’s not a grade. You don’t fail a life.\n\nIf I have a bad day I can still write down that I made it through the day.",
-  ],
+  ...retired(2),
   [
     "Ep 9 — promise",
     "The Lantern. Not “the missing girl.” Not “the cold case.” The Lantern.\n\nSomeone should get to tell her own story at least once.\n\nI told her she could stop any time. I meant it. I need to keep meaning it if she changes her mind.\n\nAsk Owen to listen first. Before the station. Before the town. Before anyone gets to say what it means.",
@@ -120,55 +80,38 @@ const noteSchedule: Record<number, { date: string; chapter: number }> = {
   16: { date: "2026-01-31", chapter: 3 },
   24: { date: "2025-11-10", chapter: 5 },
 };
-export const notes: ContentItem[] = notesData.map(([title, body], i) =>
-  item(
-    "note_" + i,
-    title,
-    "Notes",
-    body,
-    "Wren’s notes",
-    noteSchedule[i]?.date ??
-      `2025-${String(6 + (i % 7)).padStart(2, "0")}-${String(2 + (i % 25)).padStart(2, "0")}`,
-    noteSchedule[i]?.chapter ?? (i >= 16 ? 3 : 0),
-  ),
+// A retired note (retired.ts) keeps its number, date and chapter slot.
+export const notes: ContentItem[] = notesData.flatMap((note, i) =>
+  note
+    ? [
+        item(
+          "note_" + i,
+          note[0],
+          "Notes",
+          note[1],
+          "Wren’s notes",
+          noteSchedule[i]?.date ??
+            `2025-${String(6 + (i % 7)).padStart(2, "0")}-${String(2 + (i % 25)).padStart(2, "0")}`,
+          noteSchedule[i]?.chapter ?? (i >= 16 ? 3 : 0),
+        ),
+      ]
+    : [],
 );
 // More of Wren's ordinary notes, each with the day she wrote it.
-const moreNotes: [title: string, date: string, body: string][] = [
-  [
-    "Tucson packing",
-    "2025-07-08",
-    "Sunscreen (Mom will have sunscreen, bring sunscreen anyway, it's a ritual).\nThe hat. Not the cute hat. The hat that works.\nSandals for the pool at Mom's complex that nobody swims in.\nRecorder? NO. It's a visit, not a field trip.\nBooks: one I'll read, one I'll carry around to feel intelligent.\n\nThings to do there: let Mom drive. Eat the potatoes. Sit on the patio at 9 PM when it's finally only 95 degrees. Meet Pam and the lemon tree. Be polite to the lemon tree.\n\nThings NOT to do there: answer work email at the kitchen table. Explain the season to Pam. Fall asleep on the couch at 4 PM and wake up confused about what year it is.\n\n(I will do the last one.)",
-  ],
+const moreNotes: ([title: string, date: string, body: string] | null)[] = [
+  ...retired(1),
   [
     "Moon Rabbit songs (aspirational)",
     "2025-07-17",
     "Songs I will sing one day when I am brave:\n- the long one with the key change that Sam says \"belongs to the professionals\"\n- the duet, if Tess will do it (she won't)\n- anything by a woman with a guitar and a grudge\n\nSongs I actually sing:\n- the one with the spoken bit, because the spoken bit is all acting and I can act\n- the cowboy one, badly, with my whole heart\n\nRules for me: pick a song with a short intro. Long intros are where courage goes to die. Drink the water. Clap for the man who sings the same ballad every single Thursday, because he means it every single time and that's the whole point of karaoke.",
   ],
-  [
-    "Breakup, kindly",
-    "2025-09-08",
-    "Things that are true at the same time:\nHe's a good person. I'm a good person. We were good at Sundays and bad at Tuesdays.\nI got narrow. He noticed before I did. That's not his fault and it's not entirely mine either.\nIt was a good bench.\n\nThings I'm going to do this week: go to both meetings. Eat breakfast. Not make this into a project. (Lena's words, but she's right.)\n\nThings I'm not going to do: re-read old messages at midnight. Listen to the sad playlist. Okay, listen to the sad playlist once.\n\nThe blue mug with the chip is coming home. That's something.",
-  ],
-  [
-    "Words I say too much on mic",
-    "2025-10-10",
-    'According to a listener with a spreadsheet (bless him):\n- okay (52 in episode 3, a personal best)\n- anyway\n- "which is wild"\n- "I want to be careful here" (fine, but not four times)\n- "so" at the start of every sentence, like I\'m about to tell a joke\n\nReplacements: silence. Silence is free and nobody can count it.\n\nTess says the okays are how listeners know I\'m thinking. Jules says he\'s started hearing them in his sleep. Both of these are reasons to keep two or three and lose the rest.',
-  ],
-  [
-    "Panel notes: Small Shows, Big Archives",
-    "2025-10-10",
-    "Ten minutes, max. They'll ask about process. Don't say \"vibes.\"\n\n1. Libraries first. The librarian knows where everything is and has been waiting for you to ask.\n2. Ordinary details are evidence. Who sold the boots. What the band played. What people ate.\n3. Date everything. Label the copies. Never trust a file called final.\n4. Ask people what name they want used. Ask them again before you publish.\n5. You are not the main character in anyone else's story. You're the person holding the recorder.\n\nIf someone asks about money: we have none and it's fine. If someone asks about the green microphone: change the subject.",
-  ],
+  ...retired(3),
   [
     "Gratitude: autumn",
     "2025-10-26",
     "Leaves on the bus floor that people brought in on their shoes. Apples from the market that were actually crisp. A cat in Ingrid's photo sitting on a speaker like a little producer.\n\nThe new person at Thursday's meeting stayed for the whole hour and took a second biscuit, which is how you know.\n\nSam reading on the other end of the couch and not needing anything from me.\n\nMom learning the word \"podcast\" and using it in sentences that don't need it.\n\nAnd, fine: the radiator coming on for the first time and clanking like it's apologizing. I forgive you, radiator.",
   ],
-  [
-    "Mailbag episode ideas",
-    "2025-10-30",
-    "Questions people have actually sent us:\n- What's your favorite sandwich? (reuben, obviously)\n- Is the green microphone real? (yes)\n- How do you find people to interview? (libraries, letters, waiting)\n- Is the dog at 14:02 real? (yes, it's the neighbor's, it barked once)\n- How do you stay calm doing this? (I don't, I make soup)\n- Can you do an episode about my neighbor's lemon tree? (that was my mom)\n\nFormat: twenty minutes, both of us, no music under it. Record it on a Sunday when nobody is allowed to work, which is technically breaking my own rule, which is the joke.",
-  ],
+  ...retired(1),
   [
     "Things Sam has baked, ranked",
     "2025-11-09",
@@ -179,26 +122,13 @@ const moreNotes: [title: string, date: string, body: string][] = [
     "2025-11-12",
     "Exhibit A: it was hand-painted by someone who loved it.\nExhibit B: it has survived three apartments, two falls and one attempted return.\nExhibit C: it sounds green. I know that isn't a measurement. Jules agrees it has \"a little hum around 120 Hz,\" which is basically the sound of green.\n\nCounterarguments from Tess: it's an old dynamic mic and it's not as good as the other one. True. Irrelevant.\n\nRuling: the green microphone stays. It may not be used for anything important. It may be used for voice memos, karaoke rehearsals and saying hello to the room before we start.",
   ],
-  [
-    "JOUR 340 talk",
-    "2025-11-19",
-    "Room 214. Bring HDMI adapter. Projector is hostile.\n\nOpening: the porch. Start with Mrs. Vale sitting outside, then go backward.\n\nThree things:\n- Ask what name people want used.\n- Let silence be silence. Count to ten in your head before you say anything.\n- Nobody owes the microphone their worst day.\n\nOne practical thing they'll actually remember: label your files with the date first. Show them my old folder as a cautionary tale (FINAL_final_actuallyfinal.wav).\n\nIf they ask how to get started: borrow a recorder from the library. Interview your grandmother about her first job. That's a real episode.",
-  ],
-  [
-    "Thanksgiving: assignments",
-    "2025-11-20",
-    "Tess: pie (lidded, apparently).\nSam: \"a bread situation.\"\nMe: potatoes, Mom's recipe, with a fork, NOT the mixer.\nAlso me: roasted carrots, so there's something orange that isn't the pie.\nThe fancy ginger drinks. Two bottles. Put them in the fridge the night before.\n\nVideo call with Mom at 4. Clean the bit of kitchen that shows up on the call. Move the dish rack. Pam will be there, so have one interesting thing to say that isn't about work. (The terrier? The terrier is good material.)\n\nRemember to say one true thing out loud at dinner. Not a speech. Just one.",
-  ],
+  ...retired(2),
   [
     "Books for after the season",
     "2025-11-15",
     "The Peregrine (bought it, haven't opened it, it looks at me).\nA Field Guide to Getting Lost (Tess recommended, said it's \"good on a bus\").\nSomething with a murder in it that I don't have to solve. A cozy one. A vicar. A village.\nA cookbook I'll read like a novel and never cook from.\nThe Sea Around Us, again, for the third time, because some books are a place you go back to.\n\nRule: no reading anything for work in bed. Bed books are for joy only.",
   ],
-  [
-    "Christmas list (for other people)",
-    "2025-12-06",
-    "Mom: a nice photo of Professor, framed, the router one. And the good hand cream.\nTess: NOT a mug. She has my mug. A real scarf of her own so she stops wearing the one Mom sent until it's see-through.\nSam: an apron that says something better than KISS THE BAKER. Maybe just BAKER. Let him have it.\nJules: a label maker (done, for his birthday, Tess's idea).\nMarjorie: something for the dog.\nLena: a card. A real one. Write it properly.\n\nBudget: modest. Feelings: enormous. Wrapping paper: buy tape. There is never tape.",
-  ],
+  ...retired(1),
   [
     "Window draft, a war diary",
     "2025-12-11",
@@ -211,16 +141,20 @@ const moreNotes: [title: string, date: string, body: string][] = [
   ],
 ];
 notes.push(
-  ...moreNotes.map(([title, date, body], i) =>
-    item(
-      "note_" + (notesData.length + i),
-      title,
-      "Notes",
-      body,
-      "Wren’s notes",
-      date,
-      0,
-    ),
+  ...moreNotes.flatMap((note, i) =>
+    note
+      ? [
+          item(
+            "note_" + (notesData.length + i),
+            note[0],
+            "Notes",
+            note[2],
+            "Wren’s notes",
+            note[1],
+            0,
+          ),
+        ]
+      : [],
   ),
 );
 export const browserPages: ContentItem[] = [
@@ -262,13 +196,6 @@ export const browserPages: ContentItem[] = [
     "Driftwood",
     "AFTERWORD\nEveryone deserves a gentle goodbye.\n\nWe help families close digital accounts, preserve memories, and securely remove what should stay private. Our trained executors treat every device with care.\n\nComplimentary grief services are available through selected partners. Your memories are in safe hands.",
     "Bookmarks",
-  ),
-  item(
-    "web_pricing",
-    "afterword.com/pricing",
-    "Driftwood",
-    "Simple care. Transparent pricing.\n\nMemories: photograph export and account inventory.\nClosure: subscriptions, recurring billing, and account requests.\nComplete: device review and certified wipe.\n\nA family liaison confirms permissions before an executor is assigned. Complimentary packages include the same standard of care.",
-    "History",
   ),
   item(
     "web_team",
@@ -354,43 +281,6 @@ export const browserPages: ContentItem[] = [
     4,
   ),
   item(
-    "web_s1",
-    "lowtidepod.com/harrow-street",
-    "Driftwood",
-    "SEASON ONE · THE HARROW STREET FIRE\n\nSix episodes about a fire, a compensation fund, and the neighbors who kept showing up. Recorded by Wren Castellano and Tess Albright.\n\nThe tenants’ records are now held by the neighborhood association. Repairs to the final porch were completed this summer.\n\nThanks to every resident who trusted us with a story.",
-    "History",
-  ),
-  item(
-    "web_weather",
-    "portlandweather.local/week",
-    "Driftwood",
-    "PORTLAND WEEKLY FORECAST\n\nRain in the morning, clearing briefly in the afternoon. Carry a coat even if the window makes promises.\n\nSaturday: showers. Sunday: showers. Monday: a responsible amount of showers.\n\nSaved by Wren: “they could publish this once and go home.”",
-    "History",
-  ),
-  item(
-    "web_library",
-    "multcolib.org/holds",
-    "Driftwood",
-    "YOUR HOLDS\n\nOral History and the Public Record — ready for pickup.\nThe Sea Around Us — due in seven days.\nA Beginner’s Guide to Balcony Gardening — returned.\n\nAccount note: library materials cannot be renewed indefinitely, even if the book has “become part of the room.”",
-    "History",
-  ),
-  item(
-    "web_audioforum",
-    "audioforum.net/t/fridge-hum-help",
-    "Driftwood",
-    "AUDIOFORUM · Recording & Production\nThread: fridge hum in every take, help??\n\nlowtide_w: My fridge is in every recording. I've moved the mic, the chair, and my entire sense of self. Any tips?\nhumhunter: 60 Hz plus harmonics. Turn the fridge off while recording.\nlowtide_w: And then what, eat the milk?\nhumhunter: Put your car keys in the fridge. You can't leave without turning it back on.\nlowtide_w: This is the most useful thing anyone has ever told me.\ngrumpy_engineer: Or buy a better room.\nlowtide_w: I live in Portland. The rooms are spoken for.",
-    "History",
-    "2025-06-12",
-  ),
-  item(
-    "web_chair",
-    "pdxlistings.com/vintage-green-armchair",
-    "Driftwood",
-    'PDX LISTINGS · Furniture\nVintage armchair, green velvet, 1970s. Solid frame. Some fading on left arm. Smoke-free, pet-free home. Very comfortable for reading or "listening to records." Heavy, bring a friend.\n\n$60 or best offer. Cash only. Pickup in Sellwood.\n\nAlso available: brass floor lamp, works, shade has character.\n\nStatus: SOLD',
-    "History",
-    "2025-09-17",
-  ),
-  item(
     "web_panel",
     "nwaudiogathering.org/schedule",
     "Driftwood",
@@ -421,14 +311,6 @@ export const browserPages: ContentItem[] = [
     "PDX CAT RESCUE · Meet our adults\n\nBiscuit (9): gray tabby, white chest. Prefers quiet homes and warm electronics. Will supervise your work.\nMarigold (4): orange, opinions about breakfast.\nOld Tom (12): has seen everything and is unimpressed by all of it. Loves laps.\n\nAdopting an older cat is a gift for both of you. Visiting hours Saturday and Sunday, 11–3. You don't have to decide today.",
     "History",
     "2026-01-21",
-  ),
-  item(
-    "web_motel",
-    "gullpointmotorinn.com",
-    "Driftwood",
-    "GULL POINT MOTOR INN · Route 1\nTwelve clean rooms. Free coffee from 6 AM. Ice machine (works). Cable TV (some channels).\n\nLate arrivals: your key will be in an envelope taped to the office door.\nPets welcome. Please meet our office dog, Admiral, who is very old and very friendly and will not get up.\n\nNearby: lobster pound, hardware store, two churches, a beach that is mostly rocks.",
-    "History",
-    "2025-07-27",
   ),
   item(
     "web_transit",
@@ -527,24 +409,8 @@ export const specialFiles: ContentItem[] = [
   ),
 ];
 export const documents: ContentItem[] = [
-  item(
-    "lease",
-    "Apartment lease.pdf",
-    "My Files",
-    "RESIDENTIAL TENANCY\nTenant: Wren Castellano. Portland, Oregon. Rent due on the first of each month.\nLandlord retains a master key for emergency access. Advance notice is required for routine entry.\n\nWren’s note: ask about window seal before winter. No pets currently registered. Professor’s addendum is still attached. I can’t bring myself to remove it.",
-    "Documents",
-    "2025-06-01",
-    0,
-    { kind: "pdf" },
-  ),
-  item(
-    "taxes",
-    "Tax notes.txt",
-    "My Files",
-    "Income: Low Tide listener support, two editing contracts, archive transcription.\nExpenses: hosting, recorder batteries, travel, headphones for Jules.\n\nAsk accountant whether “a catastrophic number of coffees” is a line item.\n\nTess has receipts in the blue envelope. Do not throw away the blue envelope because it looks like junk mail again.",
-    "Taxes",
-  ),
-  ...Array.from({ length: 6 }, (_, i) =>
+  // The content cut keeps these statements; the numbering is the bank's.
+  ...[1, 2, 3, 4].map((i) =>
     item(
       "bank_" + i,
       `Bank statement ${i + 1}.pdf`,
@@ -555,16 +421,6 @@ export const documents: ContentItem[] = [
       1,
       { kind: "pdf" },
     ),
-  ),
-  item(
-    "s1_script",
-    "Harrow Street — closing script.pdf",
-    "My Files",
-    "WREN: The house is still there. That seems like a strange thing to say after six episodes about a fire. But there it is: new boards on the porch, a little patch of paint that doesn’t match, Mrs. Vale’s chair turned toward the road.\n\nWe started with a question about what happened. We ended with a question about who gets helped afterward.\n\nThis has been Low Tide. We’ll be back when there’s something worth listening to.",
-    "S1 - Harrow Street Fire",
-    "2025-05-30",
-    0,
-    { kind: "pdf" },
   ),
   item(
     "reyes_obit",
@@ -600,14 +456,6 @@ export const documents: ContentItem[] = [
 // anyone's half-finished outbox.
 export const drafts: ContentItem[] = [
   item(
-    "draft_landlord",
-    "Radiator",
-    "Postbox",
-    "To: Building Manager\nSubject: Radiator\n\nHi,\n\nThe bedroom radiator has started knocking around 6 AM, three times, like it wants to be let in. Not an emergency. Mostly a personality.\n\nIs bleeding it something I'm allowed to do myself, or does the lease consider me a danger to valves? I'm home most weekdays if someone needs to look. I will move the recording gear so nobody trips over",
-    "Drafts",
-    "2025-11-21T08:14:00",
-  ),
-  item(
     "draft_jules",
     "ep 4 stems + invoice",
     "Postbox",
@@ -631,50 +479,10 @@ export const drafts: ContentItem[] = [
     "Drafts",
     "2026-01-29T19:52:00",
   ),
-  item(
-    "draft_airline",
-    "Bag (a love story)",
-    "Postbox",
-    "To: Cascade Air Baggage Services\nSubject: Bag (a love story)\n\nHello,\n\nOn my flight home from Bangor on August 19 my bag went to a different city without me. It came back three days later smelling faintly of someone else's cologne, which I'm choosing to believe was the airport and not a personal journey.\n\nI'm not asking for much. Maybe a voucher. Maybe an apology. Maybe just the name of the city, so I know where it",
-    "Drafts",
-    "2025-08-24T11:37:00",
-  ),
-  item(
-    "draft_grandson",
-    "files, smaller",
-    "Postbox",
-    "To: Theo Vale\nSubject: files, smaller\n\nHi Theo,\n\nYour grandmother says the episode files still won't open on your phone, and I believe her, because she described the error message to me word for word, including the punctuation.\n\nI've made a version for phones (attached) and one for the computer at the library. If neither works, tell me what phone you've got and I'll stop guessing.\n\nAlso she says you fixed her porch light. She is very",
-    "Drafts",
-    "2025-06-13T16:02:00",
-  ),
-  item(
-    "draft_panel_bio",
-    "bio (too long, again)",
-    "Postbox",
-    "To: Priscilla Mendez\nSubject: bio (too long, again)\n\nWren Castellano is a reporter in Portland, Oregon, and the host of Low Tide, an independent podcast about what happens after the news crews leave. She has spent an embarrassing amount of her life in library basements. She owns one green microphone, which she will not discuss. She makes her producer, Tess Albright, read everything first, which is why",
-    "Drafts",
-    "2025-09-29T21:40:00",
-  ),
-  item(
-    "draft_pam",
-    "re: lemon tree episode",
-    "Postbox",
-    "To: Mom\nSubject: re: lemon tree episode\n\nMom, please print this and give it to Pam.\n\nDear Pam,\nThank you for your pitch. The Low Tide team has reviewed \"Episode: My Lemon Tree\" with great interest. While the story has drama (fourteen lemons), conflict (the branches on Mom's side), and a strong central character (the tree), we feel it isn't quite",
-    "Drafts",
-    "2025-11-13T20:26:00",
-  ),
 ];
 
 // Ordinary mail rules, so the Rules page looks like anyone's settings.
 export const mailRules: ContentItem[] = [
-  item(
-    "rule_hosting",
-    "Mail rule · Hosting notices",
-    "Postbox",
-    "Rule: Move messages from Low Tide Hosting to Archive after reading\nEnabled: Yes\nCreated Jun 19, 2025 · 10:09 AM\nCreated from WREN-MBP.\nNotify on matching mail.",
-    "Rules",
-    "2025-06-19T10:09:00",
-  ),
   item(
     "rule_tess",
     "Mail rule · Flag Tess",

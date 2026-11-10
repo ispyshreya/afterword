@@ -17,6 +17,7 @@ import { detailCards, tallyRowItem } from "../src/content/pins";
 import { DeductionSlot } from "../src/content/types";
 import { chapterStartState } from "../src/engine/state/startAtChapter";
 import { initialData, useGame } from "../src/engine/state/store";
+import { isRetiredId } from "../src/engine/state/retiredIds";
 import { nodeItem, nodeProperties } from "../src/engine/os/openFile";
 import { visibleFiles } from "../src/content/filesystem";
 import { viewOf } from "../src/content/visibility";
@@ -272,7 +273,11 @@ describe("cards pinned in an existing save still count", () => {
         expect(state().load(save), name).toBe(true);
         const s = state();
         expect(s.chapter).toBe(save.state.chapter);
-        expect(s.evidence).toEqual(save.state.evidence);
+        // Pins of items the content cut removed are dropped on load
+        // (tests/content-cut.test.ts); every other pin is kept, in order.
+        expect(s.evidence).toEqual(
+          save.state.evidence.filter((id: string) => !isRetiredId(id)),
+        );
         for (const d of deductions.filter((x) =>
           s.deductionsSolved.includes(x.id),
         ))

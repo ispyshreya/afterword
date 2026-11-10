@@ -81,10 +81,12 @@ async function run() {
       join(privateDir, "visual-metrics.json"),
       JSON.stringify({ metrics, performance, errors }, null, 2),
     );
-    if (metrics.uniqueImages !== 137)
+    // Every ordinary photograph kept after the content cut paints uniquely.
+    const ordinaryCount = metrics.pixelHashes.length;
+    if (ordinaryCount < 10 || metrics.uniqueImages !== ordinaryCount)
       throw new Error("Duplicate ordinary rendered photographs");
     if (
-      performance.coldPaints !== 137 ||
+      performance.coldPaints !== ordinaryCount ||
       performance.warmPaints !== 0 ||
       performance.updatePaints !== 0 ||
       performance.cachedCanvases > performance.cacheLimit
@@ -93,7 +95,7 @@ async function run() {
     if (errors.length)
       throw new Error("Preview renderer errors; inspect private log");
     console.log(
-      "PASS 137 unique rendered photographs and deterministic cache reuse",
+      `PASS ${ordinaryCount} unique rendered photographs and deterministic cache reuse`,
     );
     console.log(
       JSON.stringify({

@@ -10,6 +10,7 @@ import Scene, {
   sceneCacheStats,
 } from "../src/engine/procedural/Scene";
 import { photoArt } from "../src/content/media";
+import { screenshotKinds } from "../src/content/photoCollection";
 
 const ordinary = photos.filter(
   (p) =>
@@ -32,13 +33,31 @@ function canvas(w = 160, h = 120) {
 export function contactSheet(index: number) {
   const pair = pairs[index];
   if (!pair) throw new Error("Unknown sheet");
+  // Each scene's kept photographs first, then painter samples, so every
+  // procedural scene is still audited after the content cut.
   const selected = pair.flatMap((scene) => {
     const pool = ordinary.filter((p) => p.scene === scene);
     const count =
       scene === "screenshot" ? 9 : scene === "sunset" && index === 5 ? 7 : 8;
-    return Array.from(
-      { length: count },
-      (_, i) => pool[Math.round((i * (pool.length - 1)) / (count - 1))],
+    return Array.from({ length: count }, (_, i) =>
+      i < pool.length
+        ? {
+            art: photoArt(pool[i]),
+            caption: pool[i].body,
+            label: `${pool[i].title} / ${scene} / ${pool[i].meta?.Time?.slice(0, 5)}`,
+          }
+        : {
+            art: {
+              scene,
+              seed: `${scene}-sample-${i}`,
+              variant:
+                scene === "screenshot"
+                  ? screenshotKinds[i % screenshotKinds.length]
+                  : "photo",
+            },
+            caption: "painter sample",
+            label: `sample ${i + 1} / ${scene}`,
+          },
     );
   });
   const out = canvas(1280, 1240),
@@ -49,18 +68,17 @@ export function contactSheet(index: number) {
   ctx.font = "22px monospace";
   ctx.fillText(`AFTERWORD / ordinary photos / ${pair.join(" + ")}`, 20, 32);
   ctx.imageSmoothingEnabled = false;
-  selected.forEach((photo, i) => {
+  selected.forEach(({ art, caption, label }, i) => {
     const x = 20 + (i % 4) * 315,
       y = 52 + Math.floor(i / 4) * 295;
-    const image = canvas(),
-      art = photoArt(photo);
+    const image = canvas();
     paintScene(image.getContext("2d")!, art.scene, art.seed, art.variant);
     ctx.fillStyle = "#fffdfa";
     ctx.fillRect(x, y, 302, 282);
     ctx.drawImage(image, x + 10, y + 8, 280, 210);
     ctx.fillStyle = "#40384e";
     ctx.font = "14px monospace";
-    const words = photo.body.split(" ");
+    const words = caption.split(" ");
     let line = "",
       row = 0;
     for (const word of words) {
@@ -73,11 +91,7 @@ export function contactSheet(index: number) {
     ctx.fillText(line.trim(), x + 10, y + 239 + row * 16);
     ctx.font = "10px monospace";
     ctx.fillStyle = "#766a7b";
-    ctx.fillText(
-      `${photo.title} / ${photo.scene} / ${photo.meta?.Time?.slice(0, 5)}`,
-      x + 10,
-      y + 274,
-    );
+    ctx.fillText(label, x + 10, y + 274);
   });
   return {
     image: out.toDataURL("image/png"),

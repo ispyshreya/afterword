@@ -1,3 +1,4 @@
+import { retired } from "./retired";
 import { canon } from "./canon";
 import { item } from "./library";
 import { ContentItem } from "./types";
@@ -91,37 +92,8 @@ export const episodes: ContentItem[] = reports.map((parts, i) =>
     { kind: "audio", duration: i < 4 ? 300 : 210 },
   ),
 );
-const memoTexts = [
-  [
-    "2025-06-04",
-    "A note for future me",
-    "WREN: If this sounds like I am recording in a cupboard, it is because I am recording in a cupboard. The neighbor is learning the trumpet. I support art in principle. In practice I would like art to learn a second note.\nWREN: Season Two. A girl. A bicycle. I need to ask whether I am doing this because it matters or because I want the next thing to be bigger than the last thing. Both, probably. Need to be honest about the both.",
-  ],
-  [
-    "2025-07-11",
-    "The mug problem",
-    "WREN: Tess has stolen the green mug. She says it is borrowed, but it has acquired a permanent position by her window and I think that constitutes adverse possession.\nWREN: Note: look up whether mugs can be adversely possessed before saying that on the show.\nWREN: Also note: buy her a mug. She works too hard and she makes me eat actual food. A mug seems cheaper than the value of that service.",
-  ],
-  [
-    "2025-08-21",
-    "After the archive",
-    "WREN: It was the homework that got me. Not the missing-person appeal. The homework. She had crossed out an answer and written another one underneath, and I kept thinking there was a whole afternoon where the important thing was whether the arithmetic was right.\nWREN: I do not want to make her into a symbol. I want to leave the homework in. Not publish it. Just remember it is there.",
-  ],
-  [
-    "2025-09-08",
-    "Before release",
-    "WREN: The trailer is scheduled. I have checked the spelling of every name so many times the letters no longer look like letters. Tess says it is ready. Jules says the mix is ready. The part of my brain that does not believe anything is ready has not replied to the email.\nWREN: I am going to a meeting. The episode can be an episode without me watching its progress bar all night.",
-  ],
-  [
-    "2025-10-05",
-    "Room tone",
-    "WREN: Lena asked what I do when I am not working. I made the mistake of answering honestly and there was a silence. A very professional silence. I would have left it in an interview.\nWREN: So I went for a walk with no recorder. It turns out the city keeps making sounds even if I do not capture them. Remarkable. Could save a lot of storage.",
-  ],
-  [
-    "2025-11-10",
-    "Permission",
-    "WREN: A person told me something yesterday. I am not recording the thing here. I am recording that I have to be better about asking what happens to her after I have my story.\nWREN: She can stop any time. That cannot just be the nice sentence I say before I turn the recorder on. It has to stay true after I know how good the tape is.",
-  ],
+const memoTexts: ([date: string, title: string, body: string] | null)[] = [
+  ...retired(6),
   [
     "2025-12-01",
     "Professor’s bowl",
@@ -138,18 +110,22 @@ const memoTexts = [
     "WREN: Rough week. Didn’t drink. Proud of me.\nWREN: That is the whole entry. I do not need to turn it into a speech.\nWREN: If this season gets finished, I am taking Mom to the sea. A bench out of the wind. No microphone. I have put it in the calendar so it counts as something I am allowed to do.\n[The recorder clicks off.]",
   ],
 ];
-export const voiceMemos: ContentItem[] = memoTexts.map(
-  ([date, title, body], i) =>
-    item(
-      "memo_" + i,
-      `memo_${date}.m4a — ${title}`,
-      "Waveline",
-      body,
-      "Voice memos",
-      date,
-      0,
-      { kind: "audio", duration: 75 + (i % 3) * 20 },
-    ),
+// A retired memo (retired.ts) keeps its number and its length.
+export const voiceMemos: ContentItem[] = memoTexts.flatMap((memo, i) =>
+  memo
+    ? [
+        item(
+          "memo_" + i,
+          `memo_${memo[0]}.m4a — ${memo[1]}`,
+          "Waveline",
+          memo[2],
+          "Voice memos",
+          memo[0],
+          0,
+          { kind: "audio", duration: 75 + (i % 3) * 20 },
+        ),
+      ]
+    : [],
 );
 export const scripts: ContentItem[] = episodes.map((e, i) => ({
   ...e,

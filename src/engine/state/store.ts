@@ -56,6 +56,7 @@ import { runRules, RuleHost } from "../systems/rules";
 import { readSaves, writeSave, decodeSave } from "./saves";
 import { chapterStartState } from "./startAtChapter";
 import { chapterHeld, readyToAdvance, repairMissingLines } from "./progression";
+import { withoutRetiredIds } from "./retiredIds";
 import {
   appNewsFrom,
   clearApp,
@@ -263,7 +264,8 @@ const withDefaults = (saved: unknown): GameData => ({
  * puts back into history count as read too.
  */
 export function restoredData(saved: unknown): GameData {
-  const before = withDefaults(saved),
+  // Content removed in the Round 14 cut: its ids are dropped or mapped.
+  const before = withoutRetiredIds(withDefaults(saved)),
     after = repairMissingLines(before);
   const recorded = (saved as Partial<GameData> | null)?.chatSeen;
   const inserted = after.chatLog.length - before.chatLog.length;

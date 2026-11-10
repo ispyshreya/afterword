@@ -143,7 +143,7 @@ export type RuleState = {
 
 /**
  * Something countable in the game state, for task counters such as
- * "Catalog 40 photographs 12/40".
+ * "Catalog 10 photographs 4/10".
  */
 export type Counter =
   /** How many of these items have been opened. */

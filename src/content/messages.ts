@@ -1,6 +1,6 @@
 import { addSeconds } from "./dates";
 import { item } from "./library";
-import { relaySpeakers, relayThreads } from "./relayThreads";
+import { relayHistory, relaySpeakers } from "./relayThreads";
 import { ContentItem } from "./types";
 
 const MONTHS = [
@@ -54,11 +54,19 @@ export function voiceMessageSeconds(text: string) {
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 }
 
-export const messages: ContentItem[] = Object.entries(relayThreads).flatMap(
+export const messages: ContentItem[] = Object.entries(relayHistory).flatMap(
   ([contact, bursts]) => {
     const names = relaySpeakers[contact];
     const out: ContentItem[] = [];
-    for (const [start, lines] of bursts) {
+    // Message numbers count every line ever written in the thread, including
+    // removed ones (see relayThreads.ts), so ids stay stable.
+    let number = 0;
+    for (const burst of bursts) {
+      if (typeof burst === "number") {
+        number += burst;
+        continue;
+      }
+      const [start, lines] = burst;
       let at = start.replace(" ", "T") + ":00",
         previous = "";
       lines.forEach((line, i) => {
@@ -73,7 +81,7 @@ export const messages: ContentItem[] = Object.entries(relayThreads).flatMap(
         previous = speaker;
         out.push(
           item(
-            "message_" + contact.replace(/\W/g, "") + "_" + out.length,
+            "message_" + contact.replace(/\W/g, "") + "_" + number++,
             contact + " · " + messageLabel(at),
             "Relay",
             `${speaker}: ${text}`,

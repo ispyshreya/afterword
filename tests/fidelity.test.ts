@@ -278,14 +278,14 @@ describe("Marcus's queue (roadmap 2.5)", () => {
   });
 
   test("the photo task counts live", () => {
-    const task = chapterTasks(1).find((t) => t.text.includes("40"))!;
-    const photos = content.filter((c) => c.app === "Snapshots").slice(0, 12);
+    const task = chapterTasks(1).find((t) => t.text.includes("photographs"))!;
+    const photos = content.filter((c) => c.app === "Snapshots").slice(0, 4);
     const s = {
       ...baseState(),
       openedFiles: Object.fromEntries(photos.map((p) => [p.id, 1])),
     };
-    expect(objectiveProgress(task, s).label).toBe("12/40");
-    expect(countOf(task.counter.of, s)).toBe(12);
+    expect(objectiveProgress(task, s).label).toBe("4/10");
+    expect(countOf(task.counter.of, s)).toBe(4);
   });
 
   test("the store's queue carries the counter for the console", async () => {

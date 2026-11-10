@@ -89,7 +89,7 @@ describe(`dates are zone-independent (running in ${zone})`, () => {
 
   test("weekly calendar events fall on their weekdays", () => {
     const meetings = content.filter((i) => i.id.startsWith("meeting_"));
-    expect(meetings.length).toBeGreaterThan(50);
+    expect(meetings.length).toBeGreaterThanOrEqual(15);
     for (const m of meetings) {
       expect(m.id).toBe("meeting_" + m.date);
       expect([2, 4]).toContain(weekday(m.date));

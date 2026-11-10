@@ -41,10 +41,13 @@ describe("camera-roll quality (AW-015, AW-048)", () => {
       expect(sizeOf(photo, "image")).toBeGreaterThan(0);
     }
   });
-  test("the established collection and every existing photograph remain accessible", () => {
-    expect(photos).toHaveLength(140);
-    expect(ordinary).toHaveLength(137);
-    expect(photos.map((p) => p.id)).toEqual(baseline.photoIds);
+  test("the kept collection is a subset of the established one and every photograph is accessible", () => {
+    // Round 14 content cut: 11 ordinary photographs around the clues plus
+    // the three special ones. Kept photographs keep their ids and order.
+    expect(photos).toHaveLength(14);
+    expect(ordinary).toHaveLength(11);
+    const ids = photos.map((p) => p.id);
+    expect(baseline.photoIds.filter((id) => ids.includes(id))).toEqual(ids);
     const available = new Set(
       visibleContent("Snapshots", 7, []).map((p) => p.id),
     );
@@ -60,34 +63,32 @@ describe("camera-roll quality (AW-015, AW-048)", () => {
       ordinary.every((p) => !p.evidenceId && !p.event && p.chapter === 0),
     ).toBe(true);
   });
-  test("every requested scene has multiple photographs and a real painter", () => {
+  test("every scene keeps a real painter and the kept photographs vary", () => {
     expect(PHOTO_SCENES.length).toBeGreaterThanOrEqual(10);
+    for (const p of ordinary) expect(PHOTO_SCENES).toContain(p.scene);
+    expect(new Set(ordinary.map((p) => p.scene)).size).toBeGreaterThanOrEqual(
+      6,
+    );
+    // No scene dominates the small roll.
     for (const scene of PHOTO_SCENES)
       expect(
         ordinary.filter((p) => p.scene === scene).length,
-      ).toBeGreaterThanOrEqual(6);
-    const screens = ordinary.filter((p) => p.folder === "Screenshots");
-    expect(screens.length).toBeGreaterThanOrEqual(8);
-    expect(new Set(screens.map((p) => p.sceneVariant)).size).toBe(
-      screens.length,
-    );
-    expect(screens.every((p) => photoArt(p).variant === p.sceneVariant)).toBe(
-      true,
-    );
+      ).toBeLessThanOrEqual(3);
+    expect(ordinary.every((p) => photoArt(p).variant)).toBe(true);
   });
   test("metadata has varied capture information and plausible lighting", () => {
     expect(
       new Set(ordinary.map((p) => p.meta?.Camera)).size,
     ).toBeGreaterThanOrEqual(3);
-    expect(new Set(ordinary.map((p) => p.meta?.Time)).size).toBeGreaterThan(
-      100,
+    expect(new Set(ordinary.map((p) => p.meta?.Time)).size).toBe(
+      ordinary.length,
+    );
+    expect(new Set(ordinary.map((p) => p.meta?.["File size"])).size).toBe(
+      ordinary.length,
     );
     expect(
-      new Set(ordinary.map((p) => p.meta?.["File size"])).size,
-    ).toBeGreaterThan(100);
-    expect(
       new Set(ordinary.map((p) => p.meta?.Dimensions)).size,
-    ).toBeGreaterThanOrEqual(3);
+    ).toBeGreaterThanOrEqual(2);
     for (const p of ordinary) {
       expect(p.meta?.Date).toBe(p.date);
       expect(p.meta?.Album).toBe(p.folder);
@@ -114,12 +115,12 @@ describe("camera-roll quality (AW-015, AW-048)", () => {
 });
 
 describe("calendar variety (AW-018)", () => {
-  test("the calendar retains its size with at least ninety distinct titles", () => {
-    expect(calendar).toHaveLength(120);
+  test("the cut calendar keeps its shared layer and never repeats a title", () => {
+    expect(calendar).toHaveLength(31);
     expect(sharedCalendar).toHaveLength(14);
-    expect(
-      new Set(calendar.map((e) => normalize(e.title))).size,
-    ).toBeGreaterThanOrEqual(90);
+    expect(new Set(calendar.map((e) => normalize(e.title))).size).toBe(
+      calendar.length,
+    );
     expect(new Set(calendar.map((e) => e.id)).size).toBe(calendar.length);
   });
   test("ordinary titles have a repetition budget and recurring entries are explicit", () => {
@@ -153,7 +154,7 @@ describe("calendar variety (AW-018)", () => {
     }
     expect(
       new Set(timed.map((e) => e.schedule!.category)).size,
-    ).toBeGreaterThanOrEqual(12);
+    ).toBeGreaterThanOrEqual(8);
     const dates = calendar
       .filter((e) => e.id.startsWith("event_") && e.schedule)
       .map((e) => e.date);
@@ -206,7 +207,9 @@ describe("protected content preservation", () => {
   test("canonical data and authored evidence are byte-equivalent to the verified baseline", () => {
     expect(digest(canon)).toBe(baseline.canon);
     expect(digest(content.filter((i) => i.evidenceId))).toBe(baseline.evidence);
-    expect(digest(photos.slice(137))).toBe(baseline.specialPhotos);
+    expect(digest(photos.filter((p) => !/^photo_\d+$/.test(p.id)))).toBe(
+      baseline.specialPhotos,
+    );
     expect(digest(sharedCalendar)).toBe(baseline.sharedCalendar);
     expect(digest(calendar.find((e) => e.id === "event_ep9_release"))).toBe(
       baseline.release,
@@ -333,12 +336,13 @@ describe("correspondence and browsing variety (AW-016, AW-017)", () => {
     for (const c of dated)
       counts.set(minuteOf(c.date)!, (counts.get(minuteOf(c.date)!) || 0) + 1);
     // Not dominated by any single minute value, and spread across the hour.
-    expect(Math.max(...counts.values()) / dated.length).toBeLessThan(0.06);
-    expect(counts.size).toBeGreaterThanOrEqual(55);
+    expect(Math.max(...counts.values())).toBeLessThanOrEqual(4);
+    expect(counts.size).toBeGreaterThanOrEqual(30);
     const hours = new Set(dated.map((c) => c.date.slice(11, 13)));
-    expect(hours.size).toBeGreaterThanOrEqual(18);
+    expect(hours.size).toBeGreaterThanOrEqual(12);
     // Replies are not spaced on a fixed clock: no single gap between
-    // consecutive texts accounts for a large share of a thread.
+    // consecutive texts accounts for half of a thread's gaps (threads with
+    // at least four gaps; the cut left some threads a single exchange).
     for (const thread of Object.keys(relayThreads)) {
       const gaps = new Map<number, number>();
       const times = messages
@@ -349,25 +353,24 @@ describe("correspondence and browsing variety (AW-016, AW-017)", () => {
           times[i] - times[i - 1],
           (gaps.get(times[i] - times[i - 1]) || 0) + 1,
         );
-      expect(gaps.size, thread).toBeGreaterThanOrEqual(
-        Math.min(10, times.length - 1),
-      );
+      if (times.length - 1 < 4) continue;
+      expect(gaps.size, thread).toBeGreaterThanOrEqual(3);
       expect(
-        Math.max(...gaps.values()) / Math.max(1, times.length - 1),
+        Math.max(...gaps.values()) / (times.length - 1),
         thread,
-      ).toBeLessThan(0.35);
+      ).toBeLessThan(0.5);
     }
   });
   test("mail threads vary in length, sender and folder", () => {
     const lengths = mailThreads.map((t) => t.mail.length);
     expect(Math.min(...lengths)).toBe(1);
-    expect(Math.max(...lengths)).toBeGreaterThanOrEqual(10);
-    expect(Math.max(...lengths)).toBeLessThanOrEqual(12);
-    expect(new Set(lengths).size).toBeGreaterThanOrEqual(8);
+    expect(Math.max(...lengths)).toBe(3);
+    expect(new Set(lengths).size).toBe(3);
     expect(new Set(mailThreads.map((t) => t.with)).size).toBeGreaterThanOrEqual(
-      45,
+      10,
     );
     const postbox = ordinaryIn("Postbox");
+    // Every folder keeps ordinary mail, so none holds only a clue.
     for (const folder of [
       "Inbox",
       "Sent",
@@ -379,7 +382,7 @@ describe("correspondence and browsing variety (AW-016, AW-017)", () => {
       expect(
         postbox.filter((m) => m.folder === folder).length,
         folder,
-      ).toBeGreaterThanOrEqual(3);
+      ).toBeGreaterThanOrEqual(2);
     // Wren writes like herself: contractions in nearly every reply.
     const replies = mailThreads.flatMap((t) =>
       t.mail.filter(([, who]) => who === "W").map(([, , body]) => body),
@@ -389,12 +392,12 @@ describe("correspondence and browsing variety (AW-016, AW-017)", () => {
     );
     expect(casual.length / replies.length).toBeGreaterThan(0.7);
   });
-  test("notes and browsing history are distinct and plentiful", () => {
-    expect(notes.length).toBeGreaterThanOrEqual(35);
+  test("notes and browsing history are distinct and kept to the cut", () => {
+    expect(notes.length).toBe(20);
     expect(new Set(notes.map((n) => normalize(n.title))).size).toBe(
       notes.length,
     );
-    expect(browserHistory.length).toBeGreaterThanOrEqual(150);
+    expect(browserHistory.length).toBe(36);
     expect(new Set(browserHistory.map((v) => v.url)).size).toBe(
       browserHistory.length,
     );
@@ -447,9 +450,8 @@ describe("correspondence and browsing variety (AW-016, AW-017)", () => {
     const everyday = ["Relay", "Postbox", "Notes", "Driftwood"]
       .flatMap(ordinaryIn)
       .filter((c) => !research.has(c.id));
-    expect(everyday.length).toBeGreaterThan(900);
-    for (const c of everyday)
-      expect(c.body, c.id).not.toMatch(reserved);
+    expect(everyday.length).toBeGreaterThan(70);
+    for (const c of everyday) expect(c.body, c.id).not.toMatch(reserved);
     // The source threads themselves, including subjects and correspondents.
     for (const t of mailThreads)
       for (const [, , body] of t.mail)
@@ -467,7 +469,7 @@ describe("correspondence and browsing variety (AW-016, AW-017)", () => {
           reserved,
         );
   });
-  test("readable ordinary-life text is roughly double the original archive", () => {
+  test("readable ordinary-life text stays within the one-hour cut", () => {
     const unique = (app: string) => {
       const seen = new Set<string>();
       let total = 0;
@@ -485,11 +487,13 @@ describe("correspondence and browsing variety (AW-016, AW-017)", () => {
       postbox = unique("Postbox"),
       notesWords = unique("Notes"),
       web = unique("Driftwood");
-    expect(relay).toBeGreaterThan(6000);
-    expect(postbox).toBeGreaterThan(10000);
-    expect(notesWords).toBeGreaterThan(2700);
-    expect(web).toBeGreaterThan(1600);
-    // The pre-rewrite archive held about 10,700 distinct words in these apps.
-    expect(relay + postbox + notesWords + web).toBeGreaterThan(20000);
+    // Enough ordinary life around each clue to read as a real laptop...
+    expect(relay).toBeGreaterThan(200);
+    expect(postbox).toBeGreaterThan(900);
+    expect(notesWords).toBeGreaterThan(1000);
+    expect(web).toBeGreaterThan(800);
+    // ...and no more: before the Round 14 cut these apps held about 23,000
+    // distinct words; the cut keeps them under 5,000.
+    expect(relay + postbox + notesWords + web).toBeLessThan(5000);
   });
 });

@@ -7,8 +7,8 @@ export const tasks: ObjectiveDef[] = [
   {
     // A photograph counts once it has been opened or tagged.
     id: "ch1.photos",
-    text: "Catalog 40 photographs",
-    counter: { of: { seen: photographIds }, target: 40 },
+    text: "Catalog 10 photographs",
+    counter: { of: { seen: photographIds }, target: 10 },
   },
   {
     id: "ch1.accounts",
@@ -25,10 +25,10 @@ export const tasks: ObjectiveDef[] = [
   },
   {
     id: "ch1.statements",
-    text: "Tag 6 bank statements Financial",
+    text: "Tag 3 bank statements Financial",
     counter: {
       of: { tagged: bankStatementIds, tag: "Financial" },
-      target: 6,
+      target: 3,
     },
   },
 ];

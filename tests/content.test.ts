@@ -7,17 +7,19 @@ import { notes } from "../src/content/library";
 import { calendar } from "../src/content/calendar";
 import { episodes, voiceMemos } from "../src/content/audio";
 test("the ordinary-life archive meets its collection sizes", () => {
-  expect(emails).toHaveLength(306);
-  expect(messages).toHaveLength(633);
-  expect(photos).toHaveLength(140);
-  expect(notes).toHaveLength(40);
-  expect(calendar).toHaveLength(120);
+  // Round 14 content cut: what the story needs plus a few ordinary items
+  // around each clue (tests/content-cut.test.ts proves which and why).
+  expect(emails).toHaveLength(23);
+  expect(messages).toHaveLength(23);
+  expect(photos).toHaveLength(14);
+  expect(notes).toHaveLength(20);
+  expect(calendar).toHaveLength(31);
   expect(episodes).toHaveLength(8);
-  // Ten voice memos in Waveline: the ordinary ones plus the one that is evidence.
-  expect(voiceMemos).toHaveLength(9);
+  // Four voice memos in Waveline: the ordinary ones plus the one that is evidence.
+  expect(voiceMemos).toHaveLength(3);
   expect(
     content.filter((c) => c.app === "Waveline" && c.folder === "Voice memos"),
-  ).toHaveLength(10);
+  ).toHaveLength(4);
 });
 test("every item has real content and a unique identifier", () => {
   expect(new Set(content.map((c) => c.id)).size).toBe(content.length);
@@ -83,6 +85,9 @@ test("threads read in order and mail stays in its folders", () => {
     expect(mail.folder === "Sent", mail.id).toBe(fromWren);
     expect(["Inbox", "Sent", "Archive", "Junk"]).toContain(mail.folder);
   }
-  // Spam reaches Junk; Wren never replies from it.
-  expect(emails.filter((m) => m.folder === "Junk").length).toBeGreaterThan(5);
+  // Spam reaches Junk, so the folder never holds only one message; Wren
+  // never replies from it.
+  expect(
+    emails.filter((m) => m.folder === "Junk").length,
+  ).toBeGreaterThanOrEqual(2);
 });

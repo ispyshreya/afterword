@@ -19,8 +19,11 @@ const locations: Record<string, string[]> = {
   sunset: ["45.89203, -123.96115", "45.53302, -122.67410"],
   group: ["45.51421, -122.65471", "45.54101, -122.66638"],
 };
-export const photos: ContentItem[] = entries.map(
+// A retired photograph (photoCollection.ts) keeps its number, so every later
+// photograph keeps its id, date and metadata.
+export const photos: ContentItem[] = entries.flatMap(
   ({ scene, caption, variant }, i) => {
+    if (caption === null) return [];
     const screenshot = scene === "screenshot";
     let date =
       scene === "cat"
@@ -84,22 +87,24 @@ export const photos: ContentItem[] = entries.map(
             : "1/125 s · f/2.8 · ISO 320";
     if (outdoor.has(scene) && variant % 3 !== 1)
       meta.GPS = locations[scene][variant % locations[scene].length];
-    return item(
-      "photo_" + i,
-      `IMG_${2300 + i}.png`,
-      "Snapshots",
-      caption,
-      folder,
-      date,
-      0,
-      {
-        kind: "image",
-        sizeBytes: sizeKB * 1024,
-        scene,
-        meta,
-        ...(screenshot ? { sceneVariant: screenshotKinds[variant] } : {}),
-      },
-    );
+    return [
+      item(
+        "photo_" + i,
+        `IMG_${2300 + i}.png`,
+        "Snapshots",
+        caption,
+        folder,
+        date,
+        0,
+        {
+          kind: "image",
+          sizeBytes: sizeKB * 1024,
+          scene,
+          meta,
+          ...(screenshot ? { sceneVariant: screenshotKinds[variant] } : {}),
+        },
+      ),
+    ];
   },
 );
 photos.push(

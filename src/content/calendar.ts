@@ -3,10 +3,33 @@ import { item } from "./library";
 import { ContentItem } from "./types";
 import { everydayEvents, meetingNotes } from "./calendarCollection";
 const events: ContentItem[] = [];
+/**
+ * The weekly group met every Tuesday and Thursday; after the content cut the
+ * calendar keeps the evenings near the rest of the story. Every other
+ * evening still advances the note rotation, so a kept evening keeps its note.
+ */
+const keptMeetings = new Set([
+  "2025-06-12",
+  "2025-07-24",
+  "2025-08-12",
+  "2025-08-14",
+  "2025-08-28",
+  "2025-09-16",
+  "2025-10-02",
+  "2025-10-21",
+  "2025-10-23",
+  "2025-11-18",
+  "2026-01-08",
+  "2026-01-27",
+  "2026-01-29",
+  "2026-02-03",
+  "2026-02-05",
+]);
 let meetingIndex = 0;
 for (const date of dateRange("2025-06-01", "2026-02-06")) {
   if (weekday(date) !== 2 && weekday(date) !== 4) continue;
   const edition = (meetingIndex++ * 29) % 72;
+  if (!keptMeetings.has(date)) continue;
   const [title, note] = meetingNotes[edition] ?? [
     "Recovery meeting",
     "Community room, east entrance. Coffee on. You can just sit.",
@@ -41,24 +64,23 @@ events.push(
     "2026-02-10",
   ),
 );
-everydayEvents.forEach(
-  ([date, start, durationMinutes, category, title, note], i) => {
-    events.push(
-      item(
-        "event_" + i,
-        title,
-        "Calendar",
-        `${note}\nScheduled ${start}, ${durationMinutes} minutes.`,
-        "Wren",
-        date,
-        0,
-        {
-          schedule: { start, durationMinutes, category },
-        },
-      ),
-    );
-  },
-);
+// A retired appointment (retired.ts) keeps its number.
+everydayEvents.forEach((entry, i) => {
+  if (!entry) return;
+  const [date, start, durationMinutes, category, title, note] = entry;
+  events.push(
+    item(
+      "event_" + i,
+      title,
+      "Calendar",
+      `${note}\nScheduled ${start}, ${durationMinutes} minutes.`,
+      "Wren",
+      date,
+      0,
+      { schedule: { start, durationMinutes, category } },
+    ),
+  );
+});
 export const calendar = events;
 
 // Tess's calendar, shared with Wren. Ordinary production life; the layer is

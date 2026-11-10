@@ -113,7 +113,9 @@ export async function verifyGameEnvironment() {
     const opened = performance.now();
     await open("Snapshots");
     await page.waitForFunction(
-      () => document.querySelectorAll(".photo-grid canvas").length >= 137,
+      // The camera roll after the content cut: every photograph a new
+      // assignment can see.
+      () => document.querySelectorAll(".photo-grid canvas").length >= 12,
     );
     await readyCanvas(".photo-grid canvas");
     const galleryOpenMs = performance.now() - opened;
@@ -140,33 +142,33 @@ export async function verifyGameEnvironment() {
     });
     await page
       .locator(".app-sidebar")
-      .getByRole("button", { name: "Screenshots", exact: true })
+      .getByRole("button", { name: "Professor", exact: true })
       .click();
-    assert.equal(await page.locator(".photo-grid .polaroid").count(), 9);
-    console.log("PASS Screenshots album displays nine ordinary captures");
+    assert.equal(await page.locator(".photo-grid .polaroid").count(), 3);
+    console.log("PASS Professor album displays its three photographs");
     await page.locator(".photo-open").first().click();
     await page
       .getByRole("button", { name: "Info / EXIF", exact: true })
       .click();
     assert.match(
       await page.locator(".photo-info").innerText(),
-      /Screen capture/,
+      /BramblePhone 6/,
     );
     console.log("PASS photograph selection and metadata display");
     await page
       .locator('.os-window[data-window-id="Snapshots"]')
-      .screenshot({ path: join(privateDir, "screenshots-album.png") });
+      .screenshot({ path: join(privateDir, "professor-album.png") });
 
     await open("My Files");
     await page
       .getByRole("textbox", { name: "Folder address", exact: true })
-      .fill("C:\\Users\\wren\\Pictures\\Screenshots");
+      .fill("C:\\Users\\wren\\Pictures\\Professor");
     await page
       .getByRole("textbox", { name: "Folder address", exact: true })
       .press("Enter");
-    assert.equal(await page.locator(".file-grid .file-icon").count(), 9);
+    assert.equal(await page.locator(".file-grid .file-icon").count(), 3);
     console.log(
-      "PASS Screenshots files are navigable through the canonical filesystem",
+      "PASS album files are navigable through the canonical filesystem",
     );
 
     await open("Calendar");
