@@ -78,3 +78,50 @@ Reports: `audit/v2/`; exact targeted reruns: `audit/v2/AFTERWORD_IMPROVEMENT_ROA
    - Optional: decide on code signing.
    - The six screenshots above were restored to their committed versions at the start of this round, so that decision is closed.
    - You may notice one small visual change: hidden files are now less faded and slanted, because the old fade failed contrast.
+
+## Round 14
+
+**Every Round 14 item is done, and so are the changes you asked for while it ran.** Seven helpers ran one at a time (14a-14g). Each was checked independently on the final build, then pushed, and CI was green after each one. Your save files were never opened by any test, and the read-only backup still matches. The game has not been re-audited since these changes; you asked for that to wait.
+
+1. **Items done**
+
+| Helper | Items | What changed |
+|---|---|---|
+| 14a | A1, A2, A6 | The Recycle Bin's batch row stays after Restore All, and any file from the batch counts. Email and headers are always two separate cards, with Pin in Properties. Every blank accepts each card a reasonable player could pin. A new check solves every page with real right-click, drag and keyboard pins. |
+| 14b | A3, G1-G4 | Hidden must-do list per chapter, so no chapter can end with something missing. The Ch6 softlock was the optional small-talk reply, not the listener-tips line. Old saves get any missing required line put back in place when they load. The Notebook shows a handwritten pointer to the app. |
+| 14c | A4, A5, N1-N3 | Drafts Send is greyed out with a plain note and a toast when it opens. Chat button on the taskbar, tray ghost, Start menu and Console. Marcus toasts and unread counts. Red dots for new things only, with a test that proves they ignore clues. |
+| 14d | B1-B5 | Open questions at the top and cards newest first. Every sentence shows from its chapter start, with typed blanks. Solved pages fold into plain facts, so the Questions tab reads as a case summary. Professor's first hint names an app. "Pin here" spot on the taskbar. |
+| 14e | P1 | Opt-in offline playtest log with "Copy my playtest report" (numbers and question IDs only). Also fixed a bug where a closing window could stay marked active. |
+| 14f | C1 | Content cut to 252 items / 18,678 words (from 1,700 / 61,360). All 117 required items are kept unchanged, each with 2-3 decoys from the same week. The bin shows the 312-file batch as 8 folders. |
+| 14g | Your follow-ups | Episode listening is optional (reading counts). Bin check. 3-minute idle limit. Marcus's queue-clear lines plus the Notebook's "...but what about the things that don't fit?". A visible "Just finishing my notes" pause of at most 4 s. Ctrl+F waits for an app that is still opening. |
+| H1 | Housekeeping | `npm run dist:win` rebuilt the installer and the portable exe, and `release/SHA256SUMS.txt` was regenerated and verified. |
+
+   Your decisions applied this round:
+   - Marcus offers the west-coast line himself, as a passing excuse.
+   - The headers card is renamed "Received headers · a tape from 2009".
+   - The deductions check stays in CI.
+   - The tray ghost opens the chat.
+   - App dots clear when the app is opened, while items keep their own markers.
+   - About 2 hours of play, with no further cuts.
+   - The Recycle Bin keeps 8 folders.
+   - Chapter 1 tasks are 10 photos and 3 bank statements.
+   - Two queue-clear lines reworded.
+
+2. **Tests: 624 before, 791 after, all passing (yes).** Final check on `e59978c`, the last code commit, with the package rebuilt:
+   - Unit tests, build, IPC, environment, accessibility, audio, probe and the new deductions check pass. All five routes (E0, A, B, C, D) reach their ending with zero renderer errors.
+   - Dragging with eight windows open runs at 56.8 fps (needed 55).
+   - Shell check: 5 of the last 7 runs passed fully. One failed only on the clipboard checks, while the Windows clipboard was broken on this PC. One failed two playtest checks while you were using the desktop (that feature counts only focused time). After that, 3 runs in a row passed in full.
+   - Offline check on the new package, full 10-minute run: 624 samples with the game running (needed 480) and 0 connections to anything outside this computer. It ran locally, not in CI.
+   - CI: Tests, UI routes (including the new Deductions job) and Windows builds succeeded after every helper, last on `3ee3a20`.
+   - Two helpers needed one continuation each: 14e for the two-active-windows race, 14g for the Ctrl+F race. Both were fixed in the game, not by loosening checks.
+
+3. **Not finished**
+   - A2: the "same card twice" symptom never reproduced. It is made impossible by design and checked on every run.
+   - The full playthrough is estimated at about 2 h 20 min, not 1 hour. Reading and listening is now about an hour; the rest is puzzles and tasks. You accepted this.
+   - Not re-audited (as you asked). Not tested on a clean PC or a standard account. No screen reader or physical-keyboard pass. The offline proof is socket sampling, not a packet capture.
+   - Not scheduled: a bare `--debug` launch exits silently. Use `-- --debug`.
+
+4. **What Shreya needs to do**
+   - Play from a new assignment, and say if any new in-game wording should change: Marcus's west-coast excuse, the six queue-clear lines, the solved-page facts, the "Just finishing my notes" pause and the Drafts Send notes.
+   - Your current save loads. In the Chapter 5 checkpoint, the missing west-coast line is added when it loads, one pin of a removed text is dropped, and history of removed items is dropped.
+   - Optional: install from `release/` and check `SHA256SUMS.txt`, decide on code signing, and say when you want the re-audit and Round 15.

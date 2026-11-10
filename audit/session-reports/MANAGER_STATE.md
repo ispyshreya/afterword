@@ -7,8 +7,8 @@
 - Owner save: never touched. Read-only backup and hashes in .scratch/owner-save-backup-2026-11-09/ (git-ignored); live save hashes must still match SHA256SUMS.txt there after every helper (unless the owner plays in between). Every change must keep that save loading (migration if needed).
 - Per-helper manager verification on the final build: npm test, build, test:shell, test:windows (drag fps >= 55), test:environment, test:a11y, test:audio, test:probe, routes E0/A/B/C/D, git status clean afterwards, diff scan (placeholders/TODO/emoji; story terms in commit messages and public text), owner-save load check. Max 2 continuations per helper; root-cause any timeout. Push after pass; all workflows green. Before stopping a verification run, kill its whole process tree.
 - Owner-reported issue outside the item list (not scheduled unless the owner asks): launching the installed game with a bare --debug flag exits silently; only "-- --debug" works.
-- Current helper: none (H1 by manager)
-- Current step: H1 installer build
+- Current helper: none (Round 14 complete)
+- Current step: Round 14 complete; awaiting owner (playthrough, re-audit and Round 15 timing)
 - Continuations used (current helper): 0 of 2
 
 ### Round 14 log
@@ -50,7 +50,8 @@
 - 14g owner follow-up: afa179f (two reworded lines), 3211bc5 (timer-only settle: visible "Just finishing my notes" status, wait capped at 4 s), b3169f9 (report). Manager verification: all pass except test:shell: clipboard checks failed (Windows clipboard broken machine-wide, confirmed in PowerShell/WinForms; environmental) and "Ctrl+F focuses the active app's search" failed once in 4 runs. Sent back. Continuations used: 1 of 2.
 - 14g continuation 1: root cause: first open of an app shows its window before its lazily loaded code arrives; Ctrl+F looked for the search box once. Fix 7c7484b (Ctrl+F waits up to 5 s for the box in the same window, keeps typed text; cancels on other input), verify-shell now forces the slow load every run, diagnostics on failure; e59978c report. Manager verification of e59978c: unit 791/791 (51 files), build, ipc, windows (drag fps 56.8), environment, a11y, audio, probe, deductions, routes E0/A/B/C/D pass with zero renderer errors; git status clean. test:shell over 7 runs: 5 fully green (clipboard back), 1 clipboard-only failure while the clipboard was still broken, 1 failure of two playtest live checks (active seconds after restore 0) at 10:12 while the owner was using the desktop; the feature counts only focused time, so focus taken by another window explains it; not reproduced in 3 further runs (7/7 each). Owner's save: the live autosave changed at 09:51 when the owner quit her own debug game (PID 52800, no longer running); autosave.previous now equals the backed-up autosave; no test process used %APPDATA%. Read-only backup unchanged. Continuations used: 1 of 2. PASS.
 - Housekeeping: stopped one orphaned Playwright Electron tree (temp profile, from an earlier helper run). Never touched the owner's game.
-- H1 (manager): started.
+- H1 (manager): npm run dist:win built release/Afterword Setup 1.0.0.exe and Afterword-1.0.0-portable.exe from 3ee3a20 (code e59978c); release/SHA256SUMS.txt regenerated (7a1729e2..., 878df8f6...) and verified with sha256sum -c. test:offline on the rebuilt package: 628 samples, 624 active (needed 480), 0 outbound. First attempt pointed AFTERWORD_APP_EXE at the portable exe, which self-extracts and relaunches so the driver timed out; rerun on win-unpacked (the default) passed. 14g CI on 3ee3a20: UI routes, Windows builds, Tests all success.
+- Round 14 complete. Round 14 section appended to SUMMARY.md.
 
 ## Round 13 (fix round from the Session 12 re-audit, audit/v2/)
 
