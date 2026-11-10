@@ -44,6 +44,9 @@
   - D9. Playtest idle cutoff 3 minutes; audio playback and scrolling count as activity. Assigned to 14g.
   - D10. Queue-clear nudge: no system toast; Marcus says a line like "that's everything for today, take a breather :)", then the Notebook adds a handwritten line "...but what about the things that don't fit?". Assigned to 14g.
 - 14g (owner follow-ups D6, D7, D9, D10): helper started. Continuations used: 0 of 2.
+- 14f CI on 258f22d: Windows builds, Tests, UI routes all success.
+- 14g: helper commits f263481, f741cf6 (D9), 5561386 (D7 check), 76f1d20 (D6 reading route), 6e98597, b2083d3 (D10), 590e889 (report); 783 tests reported. Commit messages spoiler-free; diff scan clean. Manager verification of 590e889: unit 783/783 (51 files), build, ipc, shell, windows (drag fps 60.0), environment, a11y, audio, probe, deductions, routes E0/A/B/C/D pass with zero renderer errors; git status clean; owner save hashes unchanged. Continuations used: 0 of 2. PASS.
+- Owner (2026-11-10): queue-clear lines approved with two rewordings (Ch2 "queue's empty! go stretch, grab a snack, that's it for today :)", Ch6 "That's everything for today. Step away from the screen for a while."); others as written. The chapter-complete moment must visibly hold while a required line is still pending (e.g. the 35 s listener-tips wait), so it never looks stuck. Sent to the 14g helper as an owner follow-up (not a failure continuation).
 
 ## Round 13 (fix round from the Session 12 re-audit, audit/v2/)
 
