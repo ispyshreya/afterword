@@ -42,8 +42,10 @@ import {
 import { chapterStartState } from "../src/engine/state/startAtChapter";
 import {
   chapterHeld,
+  chapterSettling,
   heldNotes,
   repairMissingLines,
+  SETTLE_SECONDS,
 } from "../src/engine/state/progression";
 import { toolsForChapter } from "../src/engine/systems/tools";
 import { QuestionsTab } from "../src/apps/Notebook/Notebook";
@@ -258,9 +260,13 @@ describe("a chapter cannot end while something on its list is missing", () => {
     test(`opening trigger file #${n + 1} sends the line, then the chapter ends by itself`, () => {
       held();
       state().openEvidence(file);
-      // On its way: no pointer line while it is coming.
+      // On its way: no pointer line while it is coming. Nothing is left
+      // for the player, so the chapter settles: a short rest, not its
+      // full delay.
       expect(heldNotes(state())).toEqual([]);
-      tick((d.delay ?? 0) - 1);
+      expect(chapterSettling(state())).toBe(true);
+      expect(SETTLE_SECONDS).toBeLessThan(d.delay ?? 0);
+      tick(SETTLE_SECONDS - 1);
       expect(state().chapter).toBe(timed.chapter);
       tick(1);
       expect(said(line)).toBe(true);
@@ -269,6 +275,65 @@ describe("a chapter cannot end while something on its list is missing", () => {
       expect(m.chapter).toBe(timed.chapter);
     }),
   );
+
+  test("solving the last page with the line already on its way settles instead of holding", () => {
+    startAt(timed.chapter);
+    const pages = deductions.filter((x) => x.chapter === timed.chapter);
+    pages.slice(0, -1).forEach((x) => solvePage(x.id));
+    state().openEvidence(d.onOpen![0]);
+    tick(2);
+    solvePage(pages[pages.length - 1].id);
+    // No "something is missing" toast and no pointer line: only the rest.
+    expect(state().toastText).not.toBe(CHAPTER_HELD_TOAST);
+    expect(chapterSettling(state())).toBe(true);
+    expect(heldNotes(state())).toEqual([]);
+    const solvedAt = state().playtimeSeconds;
+    const due = state().pendingChats.find((p) => p.id === line)!.due;
+    expect(due - solvedAt).toBeLessThanOrEqual(SETTLE_SECONDS);
+    tick(SETTLE_SECONDS + 1);
+    expect(said(line)).toBe(true);
+    expect(state().chapter).toBe(timed.chapter + 1);
+    // The line closes its chapter: said after the last page, nothing of
+    // that chapter after it.
+    const log = state().chatLog;
+    const i = log.findIndex((x) => x.evidenceId === line);
+    expect(log[i].chapter).toBe(timed.chapter);
+    expect(log[i].at).toBeGreaterThanOrEqual(solvedAt);
+    expect(log.slice(i + 1).every((x) => x.chapter > timed.chapter)).toBe(true);
+  });
+
+  test("a line whose own delay is shorter than the rest keeps its delay", () => {
+    startAt(timed.chapter);
+    solveChapter(timed.chapter);
+    const at = state().playtimeSeconds;
+    useGame.setState({ pendingChats: [{ id: line, due: at + 2 }] });
+    tick(1);
+    expect(said(line)).toBe(false);
+    expect(state().pendingChats).toEqual([{ id: line, due: at + 2 }]);
+    tick(1);
+    expect(said(line)).toBe(true);
+    expect(state().chapter).toBe(timed.chapter + 1);
+  });
+
+  test("a held chapter where the player still has something to do does not settle", () => {
+    held();
+    expect(chapterHeld(state())).toBe(true);
+    expect(chapterSettling(state())).toBe(false);
+    expect(heldNotes(state())).toEqual([timed.item.note]);
+  });
+
+  test("the Notebook shows the settling state as a status, not a pointer line", () => {
+    held();
+    state().openEvidence(d.onOpen![0]);
+    Object.assign(useGame.getInitialState(), useGame.getState());
+    const html = renderToStaticMarkup(createElement(QuestionsTab));
+    expect(html).toContain("data-settling");
+    expect(html).toMatch(
+      /role="status"[^>]*aria-live="polite"[^>]*data-settling|data-settling[^>]*role="status"/,
+    );
+    expect(html).not.toContain("data-held-note");
+    expect(html).toContain('class="pen-dots" aria-hidden="true"');
+  });
 
   test("listening past the mark sends the line at once", () => {
     held();

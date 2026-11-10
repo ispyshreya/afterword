@@ -946,3 +946,9 @@
     opacity: 1;
   }
 }
+
+/* Reduce Motion: the settling note's dots hold still, fully drawn. */
+[data-reduce-motion="true"] .pen-dots i {
+  animation: none;
+  opacity: 1;
+}

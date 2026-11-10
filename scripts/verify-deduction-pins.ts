@@ -17,7 +17,9 @@
 // After the last page of a chapter with a hidden must-do item still missing
 // (a supervisor line not yet triggered), the chapter must stay put with a
 // handwritten pointer line in the Notebook, then end by itself once the
-// player reads (pass 1) or listens to (pass 2) the recording.
+// player reads (pass 1) or listens to (pass 2) the recording. Reading leaves
+// only a timer: the chapter settles with a status and moving pen dots and
+// ends within seconds, not the line's full delay.
 //
 // Two focused checks run on the way:
 //   - Recycle Bin: before Restore All the deleted batch is listed as its
@@ -55,7 +57,7 @@ import { captureDir } from "./capture-dirs";
 type Gesture = "menu" | "drag" | "keys" | "properties";
 type Surface = "reader" | "row";
 const GESTURES: Gesture[] = ["menu", "drag", "keys", "properties"];
-const NOTEBOOK_TAB = '.taskbar .pin-drop';
+const NOTEBOOK_TAB = ".taskbar .pin-drop";
 /** The deleted batch as the bin lists it: one row per top-level folder. */
 const BATCH_FOLDER_IDS = deletedFolders(deletedBatch).map((d) => d.id);
 const BATCH_FILE_IDS = new Set(deletedBatch.map((f) => f.id));
@@ -463,9 +465,7 @@ async function solve(d: Deduction, cards: Map<number, string>) {
         .locator(`.slot-picker [data-card="${CSS_ESCAPE(id)}"]`)
         .click();
     }
-    await pageEl
-      .locator(`.card-slot.filled[aria-label="${label}"]`)
-      .waitFor();
+    await pageEl.locator(`.card-slot.filled[aria-label="${label}"]`).waitFor();
   }
   await pageEl
     .getByRole("button", { name: "Solve deduction", exact: true })
@@ -528,7 +528,9 @@ async function expectBatchRow(w: Locator, view: string, when: string) {
   if (!(await row.isVisible()))
     throw new Error(`batch summary row missing ${when} (${view} view)`);
   if (!/1:47 AM/.test(await row.innerText()))
-    throw new Error(`batch summary row lost its deletion time ${when} (${view} view)`);
+    throw new Error(
+      `batch summary row lost its deletion time ${when} (${view} view)`,
+    );
 }
 
 /** Ids of the bin rows on screen (inside `scope`). */
@@ -553,7 +555,9 @@ async function expectBatchFolders(w: Locator, view: "Icons" | "Details") {
       `bin lists ${folders.length} of the batch's ${BATCH_FOLDER_IDS.length} folders (${view} view)`,
     );
   if (ids.some((id) => BATCH_FILE_IDS.has(id)))
-    throw new Error(`bin lists batch files outside their folders (${view} view)`);
+    throw new Error(
+      `bin lists batch files outside their folders (${view} view)`,
+    );
 }
 
 /**
@@ -580,7 +584,9 @@ async function restoreAllAndCheckBin() {
     await binView(w, view);
     await expectBatchRow(w, view, "after Restore All");
     if (!/all restored/.test(await w.locator(".bin-batch").innerText()))
-      throw new Error(`batch summary row does not say all restored (${view} view)`);
+      throw new Error(
+        `batch summary row does not say all restored (${view} view)`,
+      );
     const left = (await binRowIds(w)).filter((id) =>
       BATCH_FOLDER_IDS.includes(id),
     );
@@ -654,6 +660,46 @@ function cardFor(slot: DeductionSlot, pass: number) {
  * the recording (wait for the delay) or listening past its mark sends the
  * line, and the chapter ends by itself.
  */
+/**
+ * Reading sends the line after its delay, but the player has nothing left
+ * to do: the chapter settles. The Notebook shows a status with pen dots
+ * (moving, or held still under Reduce Motion), no pointer line, and it ends
+ * by itself within a few seconds rather than the line's full delay.
+ */
+async function settles(chapter: number, delay: number) {
+  const opened = Date.now();
+  await openApp("Notebook");
+  const note = page.locator(".os-window.active [data-settling]");
+  await note.waitFor({ timeout: 5000 });
+  if ((await note.getAttribute("role")) !== "status")
+    throw new Error(`chapter ${chapter}: settling note is not a status`);
+  if (await page.locator(".os-window.active [data-held-note]").count())
+    throw new Error(`chapter ${chapter}: settling shows a pointer line`);
+  const dots = note.locator(".pen-dots i").first();
+  const still = await dots.evaluate((el) => getComputedStyle(el).animationName);
+  if (still !== "none")
+    throw new Error(`chapter ${chapter}: pen dots move under Reduce Motion`);
+  // Without Reduce Motion the dots move, so it never looks frozen.
+  const moving = await page.evaluate(() => {
+    const root = document.querySelector<HTMLElement>("[data-reduce-motion]");
+    const was = root?.dataset.reduceMotion;
+    if (root) root.dataset.reduceMotion = "false";
+    const el = document.querySelector(".pen-dots i");
+    const name = el ? getComputedStyle(el).animationName : "";
+    if (root && was !== undefined) root.dataset.reduceMotion = was;
+    return name;
+  });
+  if (moving !== "pen-dot")
+    throw new Error(`chapter ${chapter}: pen dots do not move (${moving})`);
+  await note.waitFor({ state: "detached", timeout: 15000 });
+  const rested = (Date.now() - opened) / 1000;
+  if (rested >= delay)
+    throw new Error(`chapter ${chapter}: settled for the full delay`);
+  log(
+    `  must-do: settled ${Math.round(rested)} s (status, pen dots), then ended`,
+  );
+}
+
 async function finishChapter(chapter: number, pass: number) {
   const timed = mustDoFor(chapter).flatMap((m) => {
     const d = chatDeliveries.find((x) => x.evidenceId === m.line);
@@ -681,7 +727,7 @@ async function finishChapter(chapter: number, pass: number) {
       .locator(".audio-sidebar")
       .getByRole("button", { name: contentById[file].title, exact: true })
       .click();
-    if (pass === 0) await page.waitForTimeout(((d.delay ?? 0) + 2) * 1000);
+    if (pass === 0) await settles(chapter, d.delay ?? 0);
     else {
       await w
         .getByLabel("Audio position", { exact: true })

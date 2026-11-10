@@ -31,6 +31,12 @@ export const chapterTitle = (chapter: number) =>
 
 export const corruptionLevels = [0, 0, 1, 2, 3, 3, 4, 5];
 
+/**
+ * The Notebook while a solved chapter rests a moment before it ends (it only
+ * waits for something already on its way; see engine/state/progression).
+ */
+export const SETTLING_NOTE = "Just finishing my notes";
+
 /** Chapters where an emptied work queue can leave a Notebook page open. */
 export const QUEUE_CLEAR_CHAPTERS = [1, 2, 3, 4, 5, 6];
 /** The chat beat Marcus sends when the queue empties (content/chat/chN.ts). */

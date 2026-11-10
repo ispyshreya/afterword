@@ -1,7 +1,15 @@
 import { KeyboardEvent, useEffect, useRef, useState } from "react";
-import { chapterTitle, notebookIntro } from "../../content/chapters";
+import {
+  chapterTitle,
+  notebookIntro,
+  SETTLING_NOTE,
+} from "../../content/chapters";
 import { useGame } from "../../engine/state/store";
-import { heldNotes, queueClearNote } from "../../engine/state/progression";
+import {
+  chapterSettling,
+  heldNotes,
+  queueClearNote,
+} from "../../engine/state/progression";
 import {
   askHint,
   hintCounter,
@@ -115,6 +123,23 @@ export function QuestionsTab() {
             {n}
           </p>
         ))}
+        {chapterSettling(g) && (
+          // The last page is solved and the chapter only waits a moment for
+          // something already on its way: the pen is still moving.
+          <p
+            className="handwriting settling-note"
+            role="status"
+            aria-live="polite"
+            data-settling
+          >
+            {SETTLING_NOTE}
+            <span className="pen-dots" aria-hidden="true">
+              <i>.</i>
+              <i>.</i>
+              <i>.</i>
+            </span>
+          </p>
+        )}
         {queueNote && (
           <p className="handwriting held-note" data-queue-note>
             {queueNote}

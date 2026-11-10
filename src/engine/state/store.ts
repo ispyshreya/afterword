@@ -55,7 +55,13 @@ import { gameClock, WIPE_TOTAL_SECONDS } from "../systems/clock";
 import { runRules, RuleHost } from "../systems/rules";
 import { readSaves, writeSave, decodeSave } from "./saves";
 import { chapterStartState } from "./startAtChapter";
-import { chapterHeld, readyToAdvance, repairMissingLines } from "./progression";
+import {
+  chapterHeld,
+  chapterSettling,
+  readyToAdvance,
+  repairMissingLines,
+  settledPending,
+} from "./progression";
 import { withoutRetiredIds } from "./retiredIds";
 import {
   appNewsFrom,
@@ -743,7 +749,13 @@ const gameStore = create<Game>()(
           // something is missing, the Notebook says where to look and the
           // chapter ends by itself as soon as it is done.
           if (readyToAdvance(get())) get().advance(s.chapter + 1);
-          else if (chapterHeld(get())) {
+          else if (chapterSettling(get())) {
+            // Nothing left for the player: the chapter rests a moment while
+            // the line on its way arrives (the Notebook shows it settling).
+            const pendingChats = settledPending(get(), get().playtimeSeconds);
+            if (pendingChats) set({ pendingChats });
+            triggers.emit("chapterSettling", String(s.chapter));
+          } else if (chapterHeld(get())) {
             triggers.emit("chapterHeld", String(s.chapter));
             get().toast(CHAPTER_HELD_TOAST);
           }
@@ -803,7 +815,11 @@ const gameStore = create<Game>()(
             inGameClock: gameClock(seconds),
             mountSeconds: s.mounted ? s.mountSeconds + 1 : 0,
           });
-          for (const p of s.pendingChats)
+          // A settling chapter (last page solved, only a line on its way)
+          // rests a few seconds at most, however long the line's own delay.
+          const settled = settledPending(get(), s.playtimeSeconds);
+          if (settled) set({ pendingChats: settled });
+          for (const p of get().pendingChats)
             if (p.due <= seconds) get().sayEvidence(p.id);
           // A held chapter ends as soon as its last must-do item is done.
           if (readyToAdvance(get())) get().advance(get().chapter + 1);

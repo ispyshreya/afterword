@@ -54,6 +54,48 @@ export const readyToAdvance = (s: ProgressState) =>
 export const chapterHeld = (s: ProgressState) =>
   workDone(s) && missingMustDo(s).length > 0;
 
+/** A missing must-do item that is a supervisor line already on its way. */
+const onItsWay = (s: ProgressState, m: MustDo) =>
+  !!m.line && s.pendingChats.some((p) => p.id === m.line);
+
+/**
+ * Seconds a chapter rests after its last page when all it still waits for
+ * is a supervisor line already on its way (a timer, not the player).
+ */
+export const SETTLE_SECONDS = 4;
+
+/**
+ * The last page is solved and everything still missing is already on its
+ * way: the chapter is settling, not held. The player has nothing left to
+ * do; the chapter ends by itself the moment the line arrives.
+ */
+export function chapterSettling(s: ProgressState) {
+  const missing = missingMustDo(s);
+  return (
+    pagesDone(s) && missing.length > 0 && missing.every((m) => onItsWay(s, m))
+  );
+}
+
+/**
+ * While a chapter settles, its pending lines are brought forward so the
+ * rest lasts at most SETTLE_SECONDS from `now`, never longer than their
+ * own delay. Returns the new pending list, or null when nothing changes.
+ */
+export function settledPending(
+  s: ProgressState,
+  now: number,
+): { id: string; due: number }[] | null {
+  if (!chapterSettling(s)) return null;
+  const lines = new Set(missingMustDo(s).map((m) => m.line));
+  let changed = false;
+  const next = s.pendingChats.map((p) => {
+    if (!lines.has(p.id) || p.due <= now + SETTLE_SECONDS) return p;
+    changed = true;
+    return { ...p, due: now + SETTLE_SECONDS };
+  });
+  return changed ? next : null;
+}
+
 /**
  * The Notebook's handwritten lines while a chapter is held: one per missing
  * item, except supervisor lines already on their way.
