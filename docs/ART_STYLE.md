@@ -227,3 +227,29 @@ native grids rather than treating that approximation as a game screenshot.
 Before connecting these assets later, run the project's normal build, tests,
 routes, accessibility and performance checks in the integration checkout. Those
 checks are explicitly excluded from this parallel art session.
+
+## Camera-roll photographs
+
+Photos use a 160 x 120 logical canvas with integer pixel runs. Keep outlines and
+material highlights crisp; use quiet clustered texture, contact shadows and
+small top-left highlights instead of noise. Food gets a glazed rim and utensil
+glints; recording equipment gets grilles, cables, meters and rack lights.
+
+`photoTreatment` passes the existing camera hour and a caption detail to the
+painter. Never change a caption, timestamp or file record to fit the picture.
+Morning window light stretches across the floor; afternoon light is shorter;
+evening windows use plum/bruise glass and the room cools. Night streets use
+small local lamp pools. Screenshots keep their authored variants and no light
+tint. Ordinary pictures and important pictures obey the same material rules.
+
+The recurring apartment has its window at (16,12), sofa at (65,56), reading
+lamp at (36,45), low table at (49,92) and plant on the right. Camera seeds may
+vary leaves and surface details, never move the furniture. The cat keeps the
+gray coat, darker forehead/body stripes, cream bib, pink ears/nose and quiet
+mint eyes in every pose. Poses can change to match the caption.
+
+Coastal pictures share a horizon at y=46 and the small tower on the left
+headland. Keep diagonal wet sand, reflective pools and sparse foreground grass.
+The jetty uses the same coast, with timber planks and reflected post shadows;
+dusk lanterns are warm points with short reflections. Do not imply corruption
+merely because a picture shows a jetty. Its light follows the photograph.

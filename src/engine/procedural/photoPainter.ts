@@ -5,6 +5,7 @@ export { seededRandom as photoRandom } from "./random";
 
 /** Actual composed scenes, not alternate names for the same room. */
 export const PHOTO_SCENES = [
+  "jetty",
   "apartment",
   "rain",
   "beach",
@@ -28,9 +29,15 @@ export function paintPhoto(
   if (!(PHOTO_SCENES as readonly string[]).includes(scene)) return false;
   const random = seededRandom(seed),
     pick = (n: number) => Math.floor(random() * n);
-  const layout = pick(3),
-    offset = pick(12),
-    warm = pick(2) === 0;
+  const recurringRoom = scene === "apartment" || scene === "cat";
+  const layout = recurringRoom ? 0 : pick(3),
+    offset = recurringRoom ? 4 : pick(12),
+    warm = recurringRoom || pick(2) === 0;
+  const [, time, detail = "quiet"] = variant.split(":");
+  const hour = Number(
+    time ?? (scene === "night" ? 22 : scene === "sunset" ? 20 : 14),
+  );
+  const evening = hour >= 18 || hour < 6;
   const ink = "#40384e",
     cream = "#fff2da",
     mint = "#99b6a4";
@@ -63,9 +70,9 @@ export function paintPhoto(
   };
   const window = (x: number, y: number, w: number, h: number) => {
     r("#e9d7bb", x - 3, y - 3, w + 6, h + 7);
-    r("#a8c6ce", x, y, w, h);
-    r("#dce0d2", x, y, w, h / 3);
-    r("#829d9d", x, y + h - 10, w, 10);
+    r(evening ? "#5c3f6b" : "#a8c6ce", x, y, w, h);
+    r(evening ? "#3b2e4a" : "#dce0d2", x, y, w, h / 3);
+    r(evening ? "#2a1b33" : "#829d9d", x, y + h - 10, w, 10);
     r(cream, x + w / 2, y, 2, h);
     r(cream, x, y + h / 2, w, 2);
     r("#b39189", x - 7, y - 5, 4, h + 12);
@@ -87,7 +94,7 @@ export function paintPhoto(
     ctx.restore();
   };
   const coast = (dusk: boolean) => {
-    const horizon = 42 + offset;
+    const horizon = 46;
     r(dusk ? "#847693" : "#b0cbd1", 0, 0, 160, horizon);
     r(dusk ? "#c58c9b" : "#d6ded2", 0, horizon - 17, 160, 17);
     r(dusk ? "#edb9a3" : "#e8e6cf", 0, horizon - 6, 160, 6);
@@ -108,6 +115,27 @@ export function paintPhoto(
       );
     for (let i = 0; i < 6; i++)
       oval("#938d88", 6 + pick(100), 99 + pick(18), 3 + pick(4), 2);
+    // The same headland and tower appear in every coast photograph.
+    r(dusk ? "#5c3f6b" : "#9ca9bc", 0, horizon - 3, 39, 4);
+    r("#5c3f6b", 21, horizon - 19, 5, 17);
+    r("#cdb8f0", 22, horizon - 18, 2, 16);
+    r("#5c3f6b", 19, horizon - 22, 9, 4);
+    r(dusk ? "#ffe7a3" : "#fff6ec", 22, horizon - 21, 3, 2);
+    for (let y = horizon + 5; y < 88; y += 5) {
+      const span = 2 + Math.floor((y - horizon) / 5);
+      r(dusk ? "#edb9a3" : "#d6ded2", 104 - span, y, span * 2, 1);
+    }
+    for (let i = 0; i < 3; i++) {
+      const x = 12 + i * 29,
+        y = 101 + i * 5;
+      oval("#938d88", x, y, 16, 5);
+      oval("#b9ddf5", x + 2, y + 1, 11, 2);
+      r(cream, x + 3, y, 5, 1);
+    }
+    for (let i = 0; i < 8; i++) {
+      const x = 5 + i * 3;
+      r(i % 2 ? "#99b6a4" : "#678d78", x, 113 - (i % 3) * 2, 1, 7);
+    }
     r("#f1ede0", 33, 77, 5, 2);
     r("#f1ede0", 35, 75, 2, 4);
     r("#596872", 14, 23, 4, 1);
@@ -115,33 +143,57 @@ export function paintPhoto(
     r("#596872", 18, 24, 2, 1);
   };
 
+  const apartment = () => {
+    r("#d9c8bd", 0, 0, 160, 82);
+    r("#cdb8b0", 0, 68, 160, 14);
+    r("#fff2da", 0, 80, 160, 2);
+    r("#a38a78", 0, 82, 160, 38);
+    for (let y = 90; y < 120; y += 12) {
+      r("#897465", 0, y, 160, 1);
+      for (let x = (y % 24) * 3; x < 160; x += 46)
+        r("#897465", x, y - 11, 1, 11);
+    }
+    window(16, 12, 36, 45);
+    oval("#897465", 32, 94, 109, 21);
+    oval("#d5b6b1", 31, 91, 105, 21);
+    oval("#b39189", 63, 86, 76, 10);
+    r("#7c8c88", 65, 56, 72, 35);
+    r("#a4b2a4", 70, 52, 62, 23);
+    r("#bde8d4", 71, 52, 59, 2);
+    r("#677f79", 62, 64, 9, 29);
+    r("#677f79", 131, 64, 9, 29);
+    r("#677f79", 74, 78, 53, 2);
+    r("#dfb1b5", 78, 55, 17, 17);
+    r("#f7c6d0", 79, 55, 14, 2);
+    r("#d7bd8c", 108, 59, 17, 13);
+    r(ink, 36, 45, 2, 36);
+    r("#f0dcba", 24, 31, 26, 15);
+    r("#f8eacc", 28, 26, 18, 5);
+    r("#aa7f67", 49, 92, 36, 6);
+    r("#e0bea0", 49, 92, 36, 1);
+    r("#aa7f67", 54, 98, 3, 16);
+    r("#aa7f67", 78, 98, 3, 16);
+    r("#6e7f98", 56, 87, 20, 4);
+    r("#fff2da", 57, 87, 17, 1);
+    r("#c7a28b", 58, 83, 18, 4);
+    plant(143, 83);
+  };
+
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   r(cream, 0, 0, 160, 120);
   switch (scene) {
     case "apartment": {
-      r(warm ? "#d9c8bd" : "#c8cbd0", 0, 0, 160, 82);
-      r("#a38a78", 0, 82, 160, 38);
-      for (let y = 90; y < 120; y += 12) r("#897465", 0, y, 160, 1);
-      window(layout === 1 ? 94 : 12 + offset, 12, 32 + offset, 45);
-      oval("#d5b6b1", 31, 91, 105, 21);
-      const sx = layout === 1 ? 8 + offset : 61 + offset;
-      r("#7c8c88", sx, 56, 72, 35);
-      r("#a4b2a4", sx + 5, 52, 62, 23);
-      r("#677f79", sx - 3, 64, 9, 29);
-      r("#677f79", sx + 66, 64, 9, 29);
-      r("#dfb1b5", sx + 13, 55, 17, 17);
-      r("#d7bd8c", sx + 43, 59, 17, 13);
-      const lx = layout === 1 ? 104 : 36;
-      r(ink, lx, 45, 2, 36);
-      r("#f0dcba", lx - 12, 31, 26, 15);
-      r("#f8eacc", lx - 8, 26, 18, 5);
-      r("#aa7f67", 49, 92, 36, 6);
-      r("#aa7f67", 54, 98, 3, 16);
-      r("#aa7f67", 78, 98, 3, 16);
-      r("#6e7f98", 56, 87, 20, 4);
-      r("#c7a28b", 58, 83, 18, 4);
-      plant(143, 83);
+      apartment();
+      if (detail === "laundry") {
+        oval("#897465", 6, 107, 33, 7);
+        r("#b39189", 8, 90, 28, 20);
+        r("#fff2da", 6, 88, 32, 3);
+        for (let x = 11; x < 35; x += 5) r("#d7bd8c", x, 94, 2, 13);
+        r("#cdb8f0", 12, 82, 17, 7);
+        r("#bde8d4", 20, 78, 13, 10);
+        r("#fff6ec", 13, 82, 11, 2);
+      }
       break;
     }
     case "coffee": {
@@ -218,6 +270,17 @@ export function paintPhoto(
           4 + pick(12),
           1,
         );
+      if (detail === "stop") {
+        r("#3b2e4a", 79, 61, 65, 3);
+        r("#b9ddf5", 81, 64, 2, 30);
+        r("#b9ddf5", 140, 64, 2, 30);
+        r("#454055", 85, 65, 52, 25);
+        r("#737582", 89, 85, 42, 3);
+        r("#737582", 93, 88, 2, 7);
+        r("#737582", 125, 88, 2, 7);
+        r("#fff6ec", 126, 68, 8, 12);
+        for (let y = 71; y < 78; y += 3) r("#5c3f6b", 128, y, 4, 1);
+      }
       const lamp = 26 + layout * 42;
       r("#bab0a3", lamp, 34, 2, 63);
       r("#e6c894", lamp - 9, 33, 19, 3);
@@ -232,8 +295,32 @@ export function paintPhoto(
       }
       break;
     }
+    case "jetty": {
+      coast(evening);
+      for (let x = 45; x < 160; x += 9) {
+        r("#5c3f6b", x, 74, 8, 7);
+        r("#b39189", x, 74, 8, 2);
+        r("#3b2e4a", x + 2, 79, 3, 29);
+        r("#938d88", x + 2, 83, 1, 21);
+      }
+      if (detail === "lantern")
+        for (let x = 52; x < 154; x += 25) {
+          r(ink, x, 61, 1, 14);
+          r("#5c3f6b", x - 3, 60, 7, 8);
+          r("#ffe7a3", x - 2, 61, 5, 5);
+          r("#fff6ec", x - 1, 61, 2, 3);
+          r("#c58c9b", x - 2, 88, 5, 1);
+        }
+      break;
+    }
     case "beach":
-      coast(false);
+      coast(evening);
+      if (detail === "cold") {
+        r("#5c3f6b", 118, 104, 23, 9);
+        r("#cdb8f0", 119, 104, 20, 6);
+        r("#fff6ec", 121, 105, 6, 1);
+        r("#bde8d4", 130, 102, 10, 4);
+      }
       break;
     case "sunset":
       coast(true);
@@ -326,6 +413,17 @@ export function paintPhoto(
       r(ink, 30, 84, 4, 13);
       for (let x = 40; x < 98; x++)
         r(ink, x, 106 + Math.round(Math.sin(x / 8) * 3), 1, 1);
+      // Rack LEDs and meter are ordinary equipment detail, never clue markers.
+      r(ink, 12, 20, 24, 24);
+      for (let i = 0; i < 3; i++) {
+        r("#aab2b6", 14, 23 + i * 6, 20, 1);
+        r(detail === "lights" ? "#bde8d4" : "#677f79", 29, 25 + i * 6, 2, 2);
+      }
+      if (detail === "check") {
+        r(cream, 51, 90, 29, 11);
+        for (let i = 0; i < 3; i++) r("#b79487", 54, 93 + i * 2, 18 - i * 3, 1);
+      }
+      r("#fff6ec", mx - 7, 27, 2, 22);
       r("#e7dfcb", 121, 96, 23, 17);
       r("#b79487", 125, 100, 16, 1);
       break;
@@ -360,7 +458,15 @@ export function paintPhoto(
           oval(i % 3 ? "#758b61" : "#c9876e", x, y, 7, 5);
         }
       }
+      // Glazed plate rim, cutlery glints and clustered herbs describe materials.
+      r("#fff6ec", 54, 29, 33, 1);
+      r("#e8dfce", 100, 75, 8, 2);
+      for (let i = 0; i < 5; i++) {
+        r("#99b6a4", 61 + i * 7, 48 + (i % 3) * 8, 3, 1);
+        r("#ffe7a3", 60 + i * 7, 46 + (i % 3) * 8, 2, 1);
+      }
       r("#7d716a", 15, 29, 3, 62);
+      r("#fff6ec", 15, 42, 1, 35);
       for (let i = 0; i < 3; i++) r("#7d716a", 12 + i * 3, 24, 1, 15);
       r("#7d716a", 139, 34, 3, 59);
       oval("#8e837c", 134, 22, 13, 21);
@@ -370,20 +476,10 @@ export function paintPhoto(
       break;
     }
     case "cat": {
-      if (layout === 2) {
-        ctx.translate(-32, -20);
-        ctx.scale(1.3, 1.3);
-      }
-      r("#d6cbbc", 0, 0, 160, 120);
-      window(89 + offset, 7, 40 + layout * 3, 52);
-      r("#a7afa3", 0, 76, 160, 44);
-      r("#c3b2ab", 0, 78, 160, 3);
-      oval("#d8bfc1", 12, 89, 132, 24);
-      r("#b49577", 14, 61, 38, 30);
-      r("#d3b18a", 10, 58, 46, 5);
-      r("#8e745e", 19, 62, 28, 4);
-      const x = layout === 0 ? 24 : 65 + offset,
-        y = layout === 0 ? 52 : 74;
+      apartment();
+      const x = detail === "plans" ? 53 : 89,
+        y = detail === "plans" ? 66 : 50;
+      oval("#677f79", x + 3, y + 23, 48, 7);
       oval("#8d8992", x + 7, y + 5, 38, 23);
       r("#716f7c", x + 39, y - 3, 5, 24);
       r("#716f7c", x + 42, y - 7, 9, 5);
@@ -404,7 +500,22 @@ export function paintPhoto(
         r(ink, x + 5, y - 4, 3, 1);
         r(ink, x + 19, y - 4, 3, 1);
       }
-      plant(146, 91);
+      r("#bde8d4", x + 5, y - 5, 2, 1);
+      r("#bde8d4", x + 19, y - 5, 2, 1);
+      for (let i = 0; i < 2; i++) {
+        r(cream, x - 5, y + 1 + i * 3, 8, 1);
+        r(cream, x + 25, y + 1 + i * 3, 8, 1);
+      }
+      for (let i = 0; i < 3; i++) r("#716f7c", x + 29 + i * 5, y + 8, 2, 10);
+      if (detail === "fed") {
+        oval("#897465", 16, 109, 24, 5);
+        oval("#bde8d4", 16, 105, 24, 6);
+        oval("#677f79", 19, 105, 18, 3);
+      }
+      if (detail === "plans") {
+        r(cream, 42, 87, 38, 5);
+        r("#cdb8f0", 46, 88, 29, 1);
+      }
       break;
     }
     case "group": {
@@ -524,5 +635,24 @@ export function paintPhoto(
     }
   }
   ctx.restore();
+  if (
+    !["screenshot", "night", "sunset", "jetty", "beach", "karaoke"].includes(
+      scene,
+    )
+  ) {
+    ctx.save();
+    if (evening) {
+      ctx.fillStyle = "#2a1b3340";
+      ctx.fillRect(0, 0, 160, 120);
+    } else if (recurringRoom) {
+      // Soft window light is time-dependent; outlines and cat markings stay intact.
+      ctx.fillStyle = hour < 12 ? "#ffe7a31a" : "#fff6ec10";
+      for (let y = 57; y < 120; y++) {
+        const k = (y - 57) / 63;
+        r(ctx.fillStyle, 16 + k * 27, y, 36 + k * (hour < 12 ? 48 : 15), 1);
+      }
+    }
+    ctx.restore();
+  }
   return true;
 }

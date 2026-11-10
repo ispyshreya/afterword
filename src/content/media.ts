@@ -37,6 +37,39 @@ export function readerIllustration(
   return null;
 }
 
+/** Presentation only: caption details and camera light never affect file metadata. */
+export function photoTreatment(item: ContentItem): string | undefined {
+  if (
+    !/^photo_/.test(item.id) ||
+    !item.scene ||
+    ["portrait", "chip", "doodle"].includes(item.scene)
+  )
+    return undefined;
+  const caption = item.body.toLowerCase();
+  const hour = Number(
+    item.meta?.Time?.split(":")[0] ??
+      (/dusk|lantern/i.test(item.title + " " + caption) ? 20 : 14),
+  );
+  const detail = /laundry/.test(caption)
+    ? "laundry"
+    : /little lights/.test(caption)
+      ? "lights"
+      : /sound check/.test(caption)
+        ? "check"
+        : /already been fed/.test(caption)
+          ? "fed"
+          : /other plans/.test(caption)
+            ? "plans"
+            : /last stop/.test(caption)
+              ? "stop"
+              : /cold hands/.test(caption)
+                ? "cold"
+                : /lantern/.test(caption)
+                  ? "lantern"
+                  : "quiet";
+  return `photo:${hour}:${detail}`;
+}
+
 /** How Snapshots paints a photo. */
 export function photoArt(item: ContentItem): {
   scene: string;
@@ -52,8 +85,7 @@ export function photoArt(item: ContentItem): {
         : /DOODLE/.test(item.id)
           ? "doodle"
           : "coffee");
-  const variant =
-    item.sceneVariant ?? (/^photo_\d+$/.test(item.id) ? "photo" : undefined);
+  const variant = item.sceneVariant ?? photoTreatment(item);
   return {
     scene,
     seed: item.id === "E_TESS_PHOTO" ? "Tess" : item.id,
