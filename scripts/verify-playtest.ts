@@ -121,10 +121,7 @@ async function idleLimitChecks() {
     return true;
   });
   const afterScroll = await counted(at);
-  check(
-    "scrolling a window counts as activity",
-    scrolled && afterScroll >= 2,
-  );
+  check("scrolling a window counts as activity", scrolled && afterScroll >= 2);
   console.log(
     `active seconds at 179 s / 181 s / after a scroll: ${at179}/${at181}/${afterScroll}`,
   );
