@@ -20,8 +20,10 @@
 // player reads (pass 1) or listens to (pass 2) the recording.
 //
 // Two focused checks run on the way:
-//   - Recycle Bin: after Restore All, the batch summary row is still on screen
-//     in the Icons view and pins; restored files pin from Properties.
+//   - Recycle Bin: before Restore All the deleted batch is listed as its
+//     folders (no loose batch files) with its summary row, in both the Icons
+//     and Details views; after Restore All the summary row is still on
+//     screen in both views and pins; restored files pin from Properties.
 //   - Postbox: a message and its received-headers card pin in both orders
 //     from the list row, the open message and Properties, and always land as
 //     two different cards.
@@ -43,7 +45,7 @@ import {
 } from "../src/content/deductions";
 import { chatDeliveries, detailCards, tallyRowItem } from "../src/content/pins";
 import { mustDoFor } from "../src/content/chapters";
-import { deletedBatch } from "../src/content/recycle";
+import { deletedBatch, deletedFolders } from "../src/content/recycle";
 import { ContentItem, Deduction, DeductionSlot } from "../src/content/types";
 import { chapterStartState } from "../src/engine/state/startAtChapter";
 import { GameData, initialData, pickData } from "../src/engine/state/store";
@@ -54,6 +56,9 @@ type Gesture = "menu" | "drag" | "keys" | "properties";
 type Surface = "reader" | "row";
 const GESTURES: Gesture[] = ["menu", "drag", "keys", "properties"];
 const NOTEBOOK_TAB = '.taskbar .pin-drop';
+/** The deleted batch as the bin lists it: one row per top-level folder. */
+const BATCH_FOLDER_IDS = deletedFolders(deletedBatch).map((d) => d.id);
+const BATCH_FILE_IDS = new Set(deletedBatch.map((f) => f.id));
 /** The batch file restored and pinned from My Files in the second pass. */
 const BATCH_FILE = deletedBatch.find(
   (f) => f.contentRef === f.id && f.name.endsWith("_transcript.txt"),
@@ -509,27 +514,79 @@ async function beforePage(d: Deduction) {
 /** Chapters where a tool arrives between pages: pins cannot all come first. */
 const MID_CHAPTER_TOOL = new Set([5]);
 
-/** Restore everything; the batch summary row must stay on screen and say so. */
+/** The bin's view: "Icons" (the default) or "Details". */
+async function binView(w: Locator, view: "Icons" | "Details") {
+  await w
+    .getByRole("group", { name: "View" })
+    .getByRole("button", { name: view, exact: true })
+    .click();
+}
+
+/** The batch summary row is on screen with its deletion time. */
+async function expectBatchRow(w: Locator, view: string, when: string) {
+  const row = w.locator(".bin-batch");
+  if (!(await row.isVisible()))
+    throw new Error(`batch summary row missing ${when} (${view} view)`);
+  if (!/1:47 AM/.test(await row.innerText()))
+    throw new Error(`batch summary row lost its deletion time ${when} (${view} view)`);
+}
+
+/** Ids of the bin rows on screen (inside `scope`). */
+const binRowIds = (scope: Locator) =>
+  scope
+    .locator("[data-bin-id]")
+    .evaluateAll((els) => els.map((el) => el.getAttribute("data-bin-id")!));
+
+/**
+ * Before restoring, the batch is listed as its folders, not as files, in
+ * both views; in Details they sit under the batch's own summary row.
+ */
+async function expectBatchFolders(w: Locator, view: "Icons" | "Details") {
+  const scope =
+    view === "Details"
+      ? w.locator(".bin-group", { has: page.locator(".bin-batch") })
+      : w;
+  const ids = await binRowIds(scope);
+  const folders = ids.filter((id) => BATCH_FOLDER_IDS.includes(id));
+  if (folders.length !== BATCH_FOLDER_IDS.length)
+    throw new Error(
+      `bin lists ${folders.length} of the batch's ${BATCH_FOLDER_IDS.length} folders (${view} view)`,
+    );
+  if (ids.some((id) => BATCH_FILE_IDS.has(id)))
+    throw new Error(`bin lists batch files outside their folders (${view} view)`);
+}
+
+/**
+ * The batch shows as its folders with its summary row in both views; after
+ * Restore All the summary row stays on screen in both views and says so.
+ */
 async function restoreAllAndCheckBin() {
   const w = await openApp("Recovery");
+  for (const view of ["Icons", "Details"] as const) {
+    await binView(w, view);
+    await expectBatchRow(w, view, "before Restore All");
+    await expectBatchFolders(w, view);
+  }
+  log(
+    `  bin: batch listed as ${BATCH_FOLDER_IDS.length} folders under its summary row, both views`,
+  );
+  await binView(w, "Icons");
   await w.getByRole("button", { name: "Restore All", exact: true }).click();
   await w
     .locator(".file-summary")
     .getByText(/\b[89] restored/)
     .waitFor();
-  const row = w.locator(".bin-batch");
-  if (!(await row.isVisible()))
-    throw new Error("batch summary row missing after Restore All (Icons view)");
-  if (!/1:47 AM/.test(await row.innerText()))
-    throw new Error("batch summary row lost its deletion time");
-  await w
-    .getByRole("group", { name: "View" })
-    .getByRole("button", { name: "Details", exact: true })
-    .click();
-  if (!(await w.locator(".bin-batch").isVisible()))
-    throw new Error(
-      "batch summary row missing after Restore All (Details view)",
+  for (const view of ["Icons", "Details"] as const) {
+    await binView(w, view);
+    await expectBatchRow(w, view, "after Restore All");
+    if (!/all restored/.test(await w.locator(".bin-batch").innerText()))
+      throw new Error(`batch summary row does not say all restored (${view} view)`);
+    const left = (await binRowIds(w)).filter((id) =>
+      BATCH_FOLDER_IDS.includes(id),
     );
+    if (left.length)
+      throw new Error(`restored batch folders still listed (${view} view)`);
+  }
   log("  bin: batch summary row kept after Restore All, both views");
   await closeAll();
 }
