@@ -1,0 +1,136 @@
+/* Material finishing; the shell geometry and corruption palette stay authored. */
+.os-window {
+  box-shadow:
+    inset 1px 1px 0 var(--cream),
+    4px 4px 0 #6b4e7a59;
+}
+.titlebar {
+  box-shadow:
+    inset 0 1px 0 #fff6ecaa,
+    inset 0 -1px 0 #5c3f6b24;
+}
+.window-controls button {
+  box-shadow:
+    inset 1px 1px 0 #fff6ec99,
+    inset -1px -1px 0 #5c3f6b33;
+}
+.window-controls button:active {
+  box-shadow: inset 1px 1px 0 #5c3f6b55;
+}
+.window-status {
+  box-shadow: inset 0 1px 0 #fff6ecaa;
+}
+.case-mini {
+  border-top: 1px solid #fff6ec88;
+  box-shadow: inset 0 -1px 0 #5c3f6b24;
+}
+.tools-grid button {
+  box-shadow:
+    inset 1px 1px 0 #fff6ecbb,
+    inset -1px -1px 0 #5c3f6b24,
+    0 1px 0 #5c3f6b20;
+}
+.tools-grid button:not(:disabled):hover {
+  border-color: var(--plum);
+}
+.tools-grid button:disabled {
+  box-shadow: inset 1px 1px 0 #5c3f6b14;
+}
+.tool-dot {
+  display: inline-flex;
+  align-items: center;
+}
+.notebook {
+  background: linear-gradient(90deg, #5c3f6b12, transparent 12px),
+    linear-gradient(
+      90deg,
+      transparent 18px,
+      #f7c6d088 18px,
+      #f7c6d088 19px,
+      transparent 19px
+    ),
+    repeating-linear-gradient(
+      transparent 0px,
+      transparent 27px,
+      #cdb8f047 28px
+    ),
+    #fff9ee;
+}
+.deduction-page {
+  box-shadow:
+    inset 0 1px 0 var(--cream),
+    1px 2px 0 #5c3f6b12;
+  background-image: linear-gradient(135deg, #fff6ec00 94%, #cdb8f024 94%);
+}
+.notebook .handwriting {
+  line-height: 1.25;
+  text-decoration-skip-ink: auto;
+}
+.notebook-head {
+  box-shadow: 0 1px 0 #fff6ecaa;
+}
+.toast {
+  box-shadow:
+    inset 1px 1px 0 #fff6ec,
+    inset -1px -1px 0 #cdb8f088,
+    3px 3px 0 #6b4e7a45;
+}
+.toast-avatar {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+}
+.toast-avatar > img {
+  position: absolute;
+  inset: 0;
+  image-rendering: pixelated;
+}
+.toast-avatar > span {
+  position: absolute !important;
+  left: 8px;
+  top: 8px;
+}
+.chat-toast-face {
+  width: 50px;
+  height: 50px;
+  border-radius: 4px;
+  box-shadow: 1px 1px 0 #cdb8f0;
+}
+.chat-toast-face canvas {
+  width: 48px;
+  height: 48px;
+}
+.news-dot,
+.desktop-icon span.news-dot.corner,
+.tree-label .news-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 0;
+  background: var(--news-sprite) center / 8px 8px no-repeat;
+  image-rendering: pixelated;
+  box-shadow: none;
+}
+.tree-label .news-dot.within {
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--news);
+}
+.item-list .item.is-new strong::before,
+.file-pane .is-new > span:first-of-type::before {
+  width: 8px;
+  height: 8px;
+  background: var(--news-sprite) center / 8px 8px no-repeat;
+  image-rendering: pixelated;
+  border-radius: 0;
+}
+
+/* Larger corner markers use their separately drawn master; dense rows keep 8px. */
+.news-dot.corner,
+.desktop-icon span.news-dot.corner {
+  width: 16px;
+  height: 16px;
+  background-image: var(--news-sprite-large);
+  background-size: 16px 16px;
+}

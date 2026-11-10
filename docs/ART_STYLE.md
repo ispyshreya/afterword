@@ -253,3 +253,20 @@ headland. Keep diagonal wet sand, reflective pools and sparse foreground grass.
 The jetty uses the same coast, with timber planks and reflected post shadows;
 dusk lanterns are warm points with short reflections. Do not imply corruption
 merely because a picture shows a jetty. Its light follows the photograph.
+
+## Shell materials
+
+Chrome uses one cream top-left inset highlight and a quiet plum lower edge.
+Console cards use the same bevel with shallow shadows; locked cards have a
+recessed face. Use the existing utility icons for card state, with a lock for
+unavailable tools. Keep text and focus rings clear of the bevel.
+
+Notebook paper has stationary 28px ruling, a blush left margin, quiet binding
+shadow and a small page fold. Keep Caveat handwriting unobscured and preserve
+its reading contrast. Never apply grain or random rotation to reading areas.
+
+System toasts place the 24px mascot inside the supplied native 40px frame.
+Chat portraits use their native 48px grid with a separate thin surround.
+New-item corner markers use the native 16px dot; dense rows use the native 8px
+dot. An ancestor's hollow marker remains hollow. Counts stay text, and the
+existing accessible descriptions continue to explain every mark.

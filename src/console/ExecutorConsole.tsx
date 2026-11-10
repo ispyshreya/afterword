@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AFTIE_LOOK, PixelSprite } from "../art-next/PixelSprite";
+import { AFTIE_LOOK, Icon, PixelSprite } from "../art-next/PixelSprite";
 import { aftieMood, useFx } from "../engine/vfx/fxStore";
 import { audio } from "../engine/audio/AudioEngine";
 import { currentObjectives, useGame } from "../engine/state/store";

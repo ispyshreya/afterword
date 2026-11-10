@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { create } from "zustand";
+import { spriteSvg } from "../../art-next/core";
+import { TOAST_AVATAR_FRAME } from "../../art-next/notifications";
 import { PixelSprite } from "../../art-next/PixelSprite";
 import { audio } from "../audio/AudioEngine";
 import { ChatMessage, useGame } from "../state/store";
@@ -9,11 +11,16 @@ import { triggers } from "../systems/triggers";
 import { persona } from "../../content/chat";
 import { Portrait } from "../procedural/Scene";
 
+const toastFrame = `data:image/svg+xml,${encodeURIComponent(spriteSvg(TOAST_AVATAR_FRAME))}`;
+
 /** The single toast line shown above the taskbar. */
 export function ToastCard({ text }: { text: string }) {
   return (
     <div className="toast">
-      <PixelSprite size={30} />
+      <span className="toast-avatar" aria-hidden="true">
+        <img src={toastFrame} width={40} height={40} alt="" />
+        <PixelSprite size={24} />
+      </span>
       <span>{text}</span>
     </div>
   );
@@ -52,7 +59,7 @@ export function Toast() {
   useEffect(() => {
     if (text) audio.sfx("notification");
   }, [text]);
-  return text ? <ToastCard text={text} /> : null;
+  return text ? <ToastCard key={text} text={text} /> : null;
 }
 
 // --- Chat notifications (Marcus writes while his window is closed) ----------
@@ -210,7 +217,7 @@ export function ChatToastCard({
       onClick={onOpen}
     >
       <span className="chat-toast-face" aria-hidden="true">
-        <Portrait name={portrait} size={34} />
+        <Portrait name={portrait} size={48} />
       </span>
       <span className="chat-toast-text">
         <strong>
