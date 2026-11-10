@@ -7,8 +7,8 @@
 - Owner save: never touched. Read-only backup and hashes in .scratch/owner-save-backup-2026-11-09/ (git-ignored); live save hashes must still match SHA256SUMS.txt there after every helper (unless the owner plays in between). Every change must keep that save loading (migration if needed).
 - Per-helper manager verification on the final build: npm test, build, test:shell, test:windows (drag fps >= 55), test:environment, test:a11y, test:audio, test:probe, routes E0/A/B/C/D, git status clean afterwards, diff scan (placeholders/TODO/emoji; story terms in commit messages and public text), owner-save load check. Max 2 continuations per helper; root-cause any timeout. Push after pass; all workflows green. Before stopping a verification run, kill its whole process tree.
 - Owner-reported issue outside the item list (not scheduled unless the owner asks): launching the installed game with a bare --debug flag exits silently; only "-- --debug" works.
-- Current helper: 14f
-- Current step: 14f helper running
+- Current helper: 14g
+- Current step: 14g helper running
 - Continuations used (current helper): 0 of 2
 
 ### Round 14 log
@@ -34,7 +34,16 @@
 - 14e: helper started (P1). Continuations used: 0 of 2.
 - 14e: helper commits 9553d52 (opt-in playtest log, test:playtest inside test:shell), 42e3841 (report); 732 tests reported. README/CHANGELOG additions spoiler-free. Manager verification of 42e3841: all checks pass (unit 732/732, ipc added to manager list) EXCEPT test:shell failed once (two windows .active at once; Ctrl+F missed Postbox search), then passed twice on rerun: intermittent. Sent back. Continuations used: 1 of 2.
 - 14e continuation 1: root cause confirmed: exiting window frames under AnimatePresence kept stale active prop/focus. Fix 2e04bba (single live active id, exiting frames inert and never active, focus handed on) plus deterministic regression check; efdf5cd report. Manager verification of efdf5cd: unit 736/736 (48 files), build, ipc, shell (4 consecutive passes), windows (drag fps 59.7), environment, a11y, audio, probe, deductions, routes E0/A/B/C/D pass with zero renderer errors; git status clean; owner save hashes unchanged. test:offline deferred to H1 (needs packaged exe). Continuations used: 1 of 2. PASS. Owner decisions pending: 2-minute idle cutoff; queue-clear nudge toast vs Marcus line.
+- 14e CI on 26c8e9c: UI routes, Windows builds, Tests all success.
 - 14f: helper started (C1). Continuations used: 0 of 2.
+- 14f: helper commits 3940705 (archive cut, task targets, old-save loading), 16411cc (bin by folder), 85f55f9 (proof tests, volume report), 76a9110 (report); 750 tests reported. Content 1,700 items / 61,360 words -> 252 / 18,678; all 117 required items byte-identical; removals-only proven. Owner checkpoint loads (1 removed pin and 652 removed opened entries dropped), still solves to Ch7. Manager verification of 76a9110: first unit run counted 11 failing files, all helper leftovers copied under git-ignored .scratch/final (moved to manager scratchpad); rerun unit 750/750 (49 files); build, ipc, shell, windows (drag fps 60.0), environment, a11y, audio, probe, deductions, routes E0/A/B/C/D pass with zero renderer errors; git status clean; owner save hashes unchanged. Continuations used: 0 of 2. PASS.
+- Owner decisions (2026-11-09, second set):
+  - D6. Accept about 2 h of play; no further cuts. Make episode listening optional (transcripts readable or listening skippable) so nothing forces a wait. Assigned to 14g.
+  - D7. Keep the 8 Recycle Bin folders; the batch summary row must stay visible. 14g to confirm in a UI check.
+  - D8. Chapter 1 tasks 10 photos / 3 bank statements approved.
+  - D9. Playtest idle cutoff 3 minutes; audio playback and scrolling count as activity. Assigned to 14g.
+  - D10. Queue-clear nudge: no system toast; Marcus says a line like "that's everything for today, take a breather :)", then the Notebook adds a handwritten line "...but what about the things that don't fit?". Assigned to 14g.
+- 14g (owner follow-ups D6, D7, D9, D10): helper started. Continuations used: 0 of 2.
 
 ## Round 13 (fix round from the Session 12 re-audit, audit/v2/)
 
