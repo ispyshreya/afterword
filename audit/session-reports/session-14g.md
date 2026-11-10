@@ -337,3 +337,97 @@ Started at 3d8dec0. Commits:
 - Her checkpoint is in Chapter 5, which has no timed line. The settling
   rule only changes how soon an already scheduled line arrives, so her
   saves load exactly as before.
+
+## Continuation 1 (manager verification: intermittent Ctrl+F check in test:shell)
+
+Fix commit: 7c7484b. Report update: this section.
+
+### Root cause
+
+- **An app's code loads on its first open.** Before the idle-time preload
+  has run (1.5 s after the desktop appears), the first window of an app
+  shows only its loading note for a moment. Its title bar is already
+  there, so the window looks open.
+- **Ctrl+F looked for the search box once.** If it was pressed in that
+  moment, there was no search box yet, so nothing was focused and focus
+  stayed on the window frame. The window was the only `.active` one, which
+  matches what the manager saw.
+- **test:shell hits that moment.** It opens Postbox about 0.8 s after the
+  Chapter Select boot, so on a loaded machine that first Postbox open can
+  land before its code has arrived.
+- **The later timeout most likely follows from it.** Without a focused
+  text field, the "hello" and Esc typed next are not caught by a search
+  box, and the rest of the window steps run in a different state.
+- **What I could not reproduce.** CDP CPU throttling (4x to 20x) and a
+  24-thread busy loop alone never made Postbox's code late enough: it is a
+  small local file.
+
+**Deterministic reproduction**
+
+- I delayed only the Postbox code file by 2.5 s with a main-process file
+  protocol handler, set from the test.
+- Before the fix the check failed every time. The new diagnostics said:
+  "focus on section.os-window.active; active window Postbox".
+- After the fix it passed every time.
+- I checked the other candidates and they did not explain it:
+  - the 14e two-active-windows race: one active window, as you saw;
+  - the 14c chat toast and unread updates;
+  - the settling status and Notebook lines: neither takes focus;
+  - a stale active window in the Ctrl+F handler.
+
+### Fix (product)
+
+- `src/engine/os/searchFocus.ts`, used by App's Ctrl+F.
+- When the window in front has no search box yet, Ctrl+F waits up to 5 s
+  for one to appear in that same window, then focuses it.
+- Anything typed while it waits is kept and put into the box. Backspace
+  works; modifier keys alone change nothing.
+- The wait is dropped by any other key or shortcut, a click, another
+  window coming to the front, or the window closing.
+- When the box is already there, Ctrl+F behaves exactly as before.
+
+### Checks
+
+- **verify-shell:**
+  - It now delays the first Postbox code load by 2.5 s on every run, so
+    the race is exercised each time instead of by chance.
+  - It waits for focus instead of sampling it once.
+  - New check: "Ctrl+F while an app is still opening waits for its search
+    box and keeps what was typed".
+  - A failure prints where focus is (element, class, label), which window
+    is active, and whether the app is still loading.
+- **Unit tests** (tests/shortcuts.test.ts, 4 new):
+  - printable keys and Backspace are kept;
+  - modifier keys alone change nothing;
+  - other keys and shortcuts drop the wait;
+  - the wait is bounded.
+
+### Runs
+
+- **test:shell 8 times in a row** on 7c7484b. Each run ran verify-shell,
+  verify-notifications and verify-playtest separately, so a clipboard
+  failure could not stop the chain.
+  - Every run: 74 checks passed.
+  - The only failures were the two clipboard checks you accepted as
+    environmental: the error log Copy log check and the playtest report
+    copy check.
+  - The new Ctrl+F checks passed 8 of 8 with the slowed load.
+- **Full check list on 7c7484b (rebuilt):**
+  - npm test: **787 before, 791 after, all passing**
+  - build: pass
+  - test:ipc: pass
+  - test:windows: pass, **drag fps with 8 windows 57.0**
+  - test:environment, test:audio, test:probe: pass
+  - test:deductions: pass (140 s, settled 3 s, renderer errors 0)
+  - test:ui E0, A, B, C, D: each ending reached, renderer errors []
+  - test:a11y: pass. 0 contrast failures, 0 keyboard issues (708
+    controls), 0 clipped surfaces, keyboard pinning 43/43.
+  - test:shell inside this batch: the same clipboard check only.
+- **Processes.** I never touched the owner's packaged game or anything
+  using %APPDATA%\afterword. The only processes I stopped were my own: the
+  busy-loop stress script and the Playwright Electron processes from my
+  repro runs (temp profiles under %TEMP%\afterword-*).
+- git status is clean. Diff scan: no placeholders, TODO/FIXME or emoji.
+  The repro scripts lived in the session scratchpad, not the repo.
+- **Owner's save:** untouched. This change only affects Ctrl+F in the
+  shell.
