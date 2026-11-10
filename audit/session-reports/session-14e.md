@@ -178,3 +178,94 @@ None.
 - To use it: Settings > Playtest log > tick "Record a playtest log". After
   playing, press "Copy my playtest report" and paste it wherever you like.
 - Nothing to install.
+
+## Continuation 1 (manager verification: intermittent test:shell failure)
+
+Fix commit: 2e04bba. Report update: this section.
+
+### Root cause (confirmed)
+
+- The manager's hypothesis is right.
+- `Windows` passed `active` to each frame as a prop, under
+  AnimatePresence.
+- A frame that is closing or minimizing stays in the DOM during its exit
+  animation. AnimatePresence renders it from its last element, so it keeps
+  the props it had at that moment, including `active=true`.
+- The window behind it becomes active at the same time. For the length of
+  the exit there were two `.active` frames.
+- The exit lasts 0.26 s for a minimize and 0.14 s for a close. It can last
+  much longer if animation frames stall, for example when the game window
+  is covered on a busy desktop.
+- The stale frame also kept its old focus behaviour. The new front
+  window's focus step skips when focus sits in a text field, so a text
+  field in the leaving window could keep the keyboard.
+
+**Evidence**
+- A new shell check minimizes the chat while it is in front of Postbox,
+  then inspects the frames one animation frame later.
+- On the old build it fails deterministically: `actives: ["Chat",
+  "Postbox"]`.
+- On the fixed build it passes every time.
+
+**Not identified:** what minimized or closed the chat in the manager's
+run. No code path does it on its own in that flow, and an earlier probe
+with 6 rounds of the same Chapter Select, Postbox and Ctrl+F sequence
+never hit it. Whatever started that exit, the fix removes the whole class
+of problem.
+
+### Fix (product, not the script)
+
+- **One active window.** `activeWindowId()` picks the highest window on
+  screen; a tie goes to the newest, so there is never more than one.
+  `Windows` publishes that id to a small shared store before paint.
+- **Frames read it live.** Each frame reads the store instead of a prop, so
+  a frame rendered from an old element still reads the current value.
+- **Exiting frames step aside.** A frame that is animating out
+  (`useIsPresent()` is false) is never active. It gets the `exiting` class
+  (no pointer events), `inert` and `aria-hidden`.
+- **Focus moves on.** If the exiting frame held focus, the focus is
+  dropped and handed to the window in front. The front window's focus step
+  also no longer defers to a text field inside an exiting window.
+- **Ctrl+F** finds the right search box, because only the real front
+  window carries `.active`.
+
+### Regression checks
+
+- tests/window-active.test.ts (4 tests):
+  - the active window is the highest one on screen, and minimized windows
+    never count;
+  - a tie goes to the newest window;
+  - 500 random window lists always give exactly one active window;
+  - the frame source reads the active id live (not as a prop) and marks
+    exiting frames inert.
+- scripts/verify-shell.ts, new check: "a window animating out is not
+  active, takes no focus, and Ctrl+F finds the window in front".
+  1. With the chat in front of Postbox and holding focus, minimize the chat.
+  2. One frame later, assert:
+     - the chat frame is mid-exit and inert;
+     - exactly one `.active` window, and it is Postbox;
+     - focus is in Postbox.
+  3. Fire Ctrl+F and assert focus lands in "Search Postbox".
+
+### Tests and runs on 2e04bba (rebuilt)
+
+- npm test: **732 before, 736 after, all passing.**
+- npm run build: pass
+- **test:shell, 5 runs in a row: all pass** (shell, notification and
+  playtest checks, including the new race check)
+- test:ipc: pass
+- test:windows: pass, **drag fps with 8 windows 59.7**
+- test:environment: pass
+- test:audio: pass
+- test:probe: pass
+- test:deductions: pass
+- test:a11y: pass.
+  - 0 contrast failures at every corruption level.
+  - 0 keyboard issues (1,268 controls).
+  - 0 clipped surfaces and 0 missing states.
+  - Keyboard pinning 43/43.
+- test:ui E0, A, B, C, D: all pass. Each ending was reached, the epilogue
+  verified, and renderer errors were [].
+- git status clean afterwards, apart from this report. Diff scan: no
+  placeholders, TODO/FIXME or emoji. The commit message is spoiler-free.
+- Your save is unaffected. This change touches only the window frames.
