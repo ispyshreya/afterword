@@ -145,7 +145,16 @@ export default function ExecutorConsole({
                 }}
               >
                 <span className="tool-dot">
-                  {g.toolAvailable(tool) ? "◇" : "▣"}
+                  <Icon
+                    name={
+                      g.toolAvailable(tool)
+                        ? tool === "Vault Hint Reader"
+                          ? "Decryptor"
+                          : tool
+                        : "Lockbox"
+                    }
+                    size={16}
+                  />
                 </span>
                 {tool}
                 {toolIsNew(tool) && <NewsDot corner />}

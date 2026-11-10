@@ -1,9 +1,11 @@
 # art-next: standalone replacement artwork
 
 All assets are code-drawn and use `{ palette: Record<string, string | null>,
-rows: string[] }`. A dot is transparent. No game module imports this directory.
-No photos, Notebook UI or window chrome were changed. No external images or
-downloaded artwork are used.
+rows: string[] }`. A dot is transparent. Game modules now import these assets;
+the original procedural sources remain available for comparison previews.
+This library supplies the replacement masters. Photo and shell finishing live
+in the game painters and styles, documented in `docs/ART_STYLE.md`. No external
+images or downloaded artwork are used.
 
 Read `docs/ART_STYLE.md` for grid, lighting, palette and motion rules. Keep
 portrait code/visual comparisons private: they can disclose visual connections.
@@ -14,7 +16,7 @@ Named seed IDs remain in source for compatibility; they are not listed here.
 | New file | Replaces / exports |
 |---|---|
 | `core.ts` | Shared Sprite type, token ramps, integer raster helpers and SVG serialization; no existing game dependency |
-| `icons.ts` | 57 exact/compatible app, file, tray, folder and tool IDs at native16 and32; ICONS_16, ICONS_32, ICON_IDS, icon, appNames, fileIconName |
+| `icons.ts` | 58 exact/compatible app, file, tray, folder and tool IDs at native16 and32; ICONS_16, ICONS_32, ICON_IDS, icon, appNames, fileIconName |
 | `Icon.tsx` | Existing Icon name/size API; integer-scaled SVG with centered padding for intermediate box sizes |
 | `aftie.ts` | AFTIE/AFTIE_LOOK and AFTIE_24/AFTIE_64; eight poses at each size in clean, hollow and red-lantern banks; explicit timing metadata |
 | `PixelSprite.tsx` | Existing PixelSprite props and icon/mascot exports, with integer-fit rendering; no animation scheduling |
@@ -24,9 +26,10 @@ Named seed IDs remain in source for compatibility; they are not listed here.
 | `Wallpaper.tsx` | Existing default Wallpaper and named DawnWallpaper props/exports; six-fps compositing, paused/motion support |
 | `notifications.ts` | TOAST_AVATAR_FRAME, NEW_ITEM_DOT_8, NEW_ITEM_DOT_16 and NEW_ITEM_DOT artwork only |
 
-## Exact integration steps for later
+## Integration map (applied on master)
 
-These examples are instructions; this branch does not make any of these edits.
+These steps are applied on master. Keep game scheduling, accessibility state
+and reveal rules with their existing owners when changing an asset.
 
 **Icons and mascot renderer:** for an importing module directly inside `src/`,
 replace its import source `./engine/sprites/PixelSprite` with

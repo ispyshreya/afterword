@@ -224,9 +224,9 @@ palette keys, ID coverage and cursor hotspots. Existing cursor SVGs are sampled
 by the Node preview rasterizer, not browser antialiasing; judge the new artwork's
 native grids rather than treating that approximation as a game screenshot.
 
-Before connecting these assets later, run the project's normal build, tests,
-routes, accessibility and performance checks in the integration checkout. Those
-checks are explicitly excluded from this parallel art session.
+After changing connected assets, run the project's normal build, tests, routes,
+accessibility and performance checks. The standalone preview remains separate
+from game validation.
 
 ## Camera-roll photographs
 
@@ -270,3 +270,23 @@ Chat portraits use their native 48px grid with a separate thin surround.
 New-item corner markers use the native 16px dot; dense rows use the native 8px
 dot. An ancestor's hollow marker remains hollow. Counts stay text, and the
 existing accessible descriptions continue to explain every mark.
+
+## Feedback integration
+
+Use the animation timing table above. Window geometry keeps its existing spring
+and taskbar flight. Focus crossfades a separate title-bar gradient in 100ms,
+including the existing late-level colour ramps and temporary grey state.
+
+Menus ease in over 140ms, with 20ms spacing for their first few items; dialogs
+settle over 220ms. A new dot has one small arrival, never a repeating pulse.
+Toast text changes restart its 250ms entrance. Tool cards anticipate before
+turning and retain readable labels throughout; mint is a solid material tint,
+not the terminal's static-green glow. Solves compress and settle once; retries
+keep a rose border as well as a diminishing shake.
+
+Boot shell motion anticipates its hinge and settles at its existing final
+angle; the progress bar follows existing progress updates. Illustration
+entrances have one small overshoot. Do not extend holds, change triggers or
+advance story stages for the sake of an animation. Reduce Motion uses still
+fades or the existing final pose with no travel/stagger; Reduce Flashing also
+holds the boot caret and keeps tool feedback free of brightness cycling.

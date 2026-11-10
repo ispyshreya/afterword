@@ -14,6 +14,7 @@ import "./styles/tokens.css";
 import "./styles/global.css";
 import "./styles/effects.css";
 import "./styles/art-finish.css";
+import "./styles/art-motion.css";
 import { spriteSvg } from "./art-next/core";
 import { NEW_ITEM_DOT_8, NEW_ITEM_DOT_16 } from "./art-next/notifications";
 import { cursorCss } from "./art-next/cursors";

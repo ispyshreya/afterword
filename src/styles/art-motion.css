@@ -1,0 +1,315 @@
+﻿/* Motion finish: transform/opacity only, and one response per state change. */
+.titlebar {
+  position: relative;
+  --chrome-focus: linear-gradient(90deg, var(--blush), var(--lilac));
+}
+.active > .titlebar {
+  background: #e9e1ee;
+}
+.titlebar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--chrome-focus);
+  opacity: 0;
+  transition: opacity 100ms ease-out;
+}
+.active > .titlebar::before {
+  opacity: 1;
+}
+.titlebar > * {
+  position: relative;
+}
+[data-corruption="4"] .titlebar,
+[data-corruption="5"] .titlebar {
+  --chrome-focus: linear-gradient(90deg, #bdabbc, #a999b6);
+}
+[data-corruption="4"] .active > .titlebar,
+[data-corruption="5"] .active > .titlebar {
+  background: #e9e1ee;
+}
+.os-window.title-grey > .titlebar::before {
+  opacity: 0;
+}
+button {
+  transition-timing-function: ease-out;
+}
+.progress-track > i {
+  transition: width 180ms ease-out;
+}
+.objectives p {
+  transition:
+    color 160ms ease-out,
+    opacity 160ms ease-out;
+}
+.dialog {
+  animation: soft-pop 220ms cubic-bezier(0.2, 0.8, 0.3, 1.15) both;
+  transform-origin: 50% 60%;
+}
+.context-menu,
+.start-menu,
+.attach-panel {
+  animation: menu-arrive 140ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.context-menu > button,
+.start-menu > button {
+  animation: menu-arrive 120ms ease-out both;
+}
+:is(.context-menu, .start-menu) > button:nth-child(2) {
+  animation-delay: 20ms;
+}
+:is(.context-menu, .start-menu) > button:nth-child(3) {
+  animation-delay: 40ms;
+}
+:is(.context-menu, .start-menu) > button:nth-child(4) {
+  animation-delay: 60ms;
+}
+:is(.context-menu, .start-menu) > button:nth-child(n + 5) {
+  animation-delay: 80ms;
+}
+@keyframes menu-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes soft-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.news-dot {
+  animation: status-arrive 240ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+}
+@keyframes status-arrive {
+  0% {
+    transform: scale(0.75);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: none;
+  }
+}
+.toast {
+  animation:
+    toast-in 250ms cubic-bezier(0.2, 0.8, 0.3, 1) both,
+    toast-wobble 340ms ease-out 250ms;
+}
+@keyframes toast-wobble {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  35% {
+    rotate: -1deg;
+  }
+  70% {
+    rotate: 0.5deg;
+  }
+}
+@keyframes bubble-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.035);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* The tile never turns its label backwards, and mint is a material, not a neon halo. */
+.tools-grid button.flipping {
+  background-color: var(--mint);
+  backface-visibility: hidden;
+}
+@keyframes tile-flip {
+  0% {
+    transform: perspective(320px) rotateY(0) scale(1);
+  }
+  14% {
+    transform: perspective(320px) rotateY(-12deg) scale(0.96);
+  }
+  40% {
+    transform: perspective(320px) rotateY(-85deg) scale(0.98);
+  }
+  76% {
+    transform: perspective(320px) rotateY(8deg) scale(1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes stamp-land {
+  0% {
+    transform: translateY(-6px) rotate(-12deg) scale(1.65);
+    opacity: 0;
+  }
+  68% {
+    transform: translateY(1px) rotate(-12deg) scale(0.94);
+    opacity: 1;
+  }
+  86% {
+    transform: translateY(-1px) rotate(-12deg) scale(1.025);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-12deg);
+    opacity: 1;
+  }
+}
+.deduction-page.wrong-shake {
+  box-shadow: inset 0 0 0 2px #e8a0a8;
+}
+@keyframes page-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  10% {
+    transform: translateX(2px);
+  }
+  25% {
+    transform: translateX(-6px);
+  }
+  42% {
+    transform: translateX(5px);
+  }
+  59% {
+    transform: translateX(-4px);
+  }
+  76% {
+    transform: translateX(2px);
+  }
+  90% {
+    transform: translateX(-1px);
+  }
+}
+@keyframes shell-open {
+  0% {
+    transform: none;
+  }
+  18% {
+    transform: translateY(1px) rotate(2deg);
+  }
+  76% {
+    transform: translateY(-7px) rotate(-18deg);
+  }
+  100% {
+    transform: translateY(-6px) rotate(-16deg);
+  }
+}
+.boot-bar {
+  box-shadow:
+    inset 0 2px 0 #0f0a1655,
+    0 1px 0 #fff6ec33;
+}
+.boot-bar > i {
+  transition: width 80ms linear;
+  box-shadow: inset 0 2px 0 #fff6ec55;
+}
+.boot-login {
+  animation: soft-pop 600ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes boot-leave {
+  0% {
+    transform: none;
+  }
+  12% {
+    transform: translateY(3px);
+  }
+  100% {
+    transform: translateY(-100%);
+  }
+}
+@keyframes photo-slide {
+  0% {
+    transform: translateX(140px) rotate(6deg);
+    opacity: 0;
+  }
+  76% {
+    transform: translateX(-4px) rotate(-4deg);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-3deg);
+    opacity: 1;
+  }
+}
+/* No travel, bounce, stagger or repeated blink survives the settings. */
+[data-reduce-motion="true"]
+  :is(
+    .dialog,
+    .context-menu,
+    .start-menu,
+    .attach-panel,
+    .news-dot,
+    .toast,
+    .boot-login
+  ),
+[data-reduce-motion="true"] :is(.context-menu, .start-menu) > button {
+  animation: art-still 80ms linear both;
+  transform: none;
+  rotate: none;
+}
+[data-reduce-motion="true"]
+  :is(
+    .chat-photo-in,
+    .stamp.stamp-land,
+    .tools-grid button.flipping,
+    .deduction-page.wrong-shake
+  ) {
+  animation: none;
+}
+[data-reduce-motion="true"] .chat-photo-in {
+  transform: rotate(-3deg);
+}
+[data-reduce-motion="true"] .shell-top {
+  animation: none;
+  transform: translateY(-6px) rotate(-16deg);
+}
+[data-reduce-motion="true"] .boot-sequence.leaving {
+  animation: art-still-exit 80ms linear both;
+}
+[data-reduce-flashing="true"] .boot-caret {
+  animation: none;
+  opacity: 0.8;
+}
+[data-reduce-flashing="true"] .tools-grid button.flipping {
+  box-shadow: inset 0 0 0 2px var(--mint);
+}
+@keyframes art-still {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes art-still-exit {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
