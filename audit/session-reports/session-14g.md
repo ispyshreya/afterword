@@ -210,3 +210,130 @@ None.
 - **The final video:** without "Finish video" the wipe starts 3 minutes
   after mounting. That is the existing design and I kept it.
 - Nothing to install.
+
+## Owner follow-up
+
+Started at 3d8dec0. Commits:
+
+- afa179f: the two reworded queue-clear lines.
+- 3211bc5: the settling state for a chapter waiting only on a timer.
+- This report section.
+
+### 1. Two queue-clear lines reworded
+
+- Ch2 is now exactly: "queue's empty! go stretch, grab a snack, that's it
+  for today :)"
+- Ch6 is now exactly: "That's everything for today. Step away from the
+  screen for a while."
+- Ch1, Ch3, Ch4 (with "send it my way first") and Ch5 are unchanged.
+- The additions-only digests (every earlier beat and rule, required lines,
+  must-do lists) still match. The voice tests still pass: Ch2 is
+  lowercase with ":)", and Ch6 has capitals with no emoticon.
+
+### 2. A solved chapter that waits only on a timer
+
+**What I chose: both a visible rest and a shorter wait.**
+
+- **When it applies.** The last page is solved, and every missing must-do
+  item is a supervisor line already on its way. Today that is the
+  listener-tips line after opening episode 2 or its script. I call this
+  the chapter *settling*. It is not the 14b *held* case:
+  - The "Something still doesn't add up" toast does not show.
+  - No handwritten pointer line shows.
+- **The wait is shorter.** The pending line is brought forward to arrive
+  at most 4 seconds later (`SETTLE_SECONDS`). A line whose own remaining
+  delay is shorter keeps it. The chapter ends by itself the moment the
+  line arrives.
+  - The wait is not zero, so the moment reads as the solved page resting,
+    not an instant cut. It is short enough never to look stuck.
+  - The same cap applies if the player opens the episode only after
+    solving the last page, while the chapter is held.
+- **The Notebook while settling:**
+  - A handwritten status line, "Just finishing my notes", in the
+    held-note colour, with three pen dots that rise and fade in turn.
+  - Under Reduce Motion the dots stay still and fully drawn.
+  - It is a polite live region (`role="status"`), so screen readers
+    announce it.
+  - The pages above stay as they were (solved).
+  - A frozen game would show neither the new line nor the moving dots.
+- **The 14b held case is unchanged.** If the player still has to do
+  something (nothing is on its way), the toast and the pointer line show
+  as before.
+- **History.** The line is logged when it actually arrives: in its
+  chapter, after the last page was solved, and before anything of the
+  next chapter. The 14b load-time repair is unchanged. It only applies to
+  saves already past the chapter, and it still places a missing line at
+  "last opened + delay". That is a sensible position for a line that
+  arrived during play, so the two stay consistent. The save format is
+  unchanged (it only changes a pending line's due time).
+
+**Tests**
+
+- tests/progression-gates.test.ts, updated and new:
+  - Opening any trigger file after the last page settles the chapter.
+    The line arrives after 4 s, not 35 s, and the chapter moves on.
+  - Solving the last page with the line already on its way settles.
+    There is no held toast and no pointer line. The line arrives within
+    4 s, in its chapter, after the solve, and nothing of that chapter
+    comes after it.
+  - A line with less than 4 s left keeps its own timing.
+  - A held chapter where the player still has something to do does not
+    settle.
+  - The Notebook markup shows the settling status (status role, live
+    region, decorative dots) and no pointer line.
+- Real UI (`test:deductions`, Chapter 2 pass 1, the reading pass): after
+  reading episode 2 the Notebook must show the settling status as a
+  `status`, with no pointer line. The check also asserts:
+  - the pen dots are still under Reduce Motion (the script's setting);
+  - the dots animate (`pen-dot`) when Reduce Motion is off;
+  - the chapter ends by itself in less than the line's full delay.
+  - Measured: settled 3 to 4 s, then ended. Pass 2 (listening) still ends
+    at once.
+
+### Checks on the final code (3211bc5, rebuilt)
+
+- npm test: **783 before, 787 after, all passing.**
+- npm run build: pass.
+- test:environment, test:audio, test:probe, test:ipc: pass.
+- test:deductions: pass (143 s, renderer errors 0, including the settling
+  check).
+- test:ui E0, A, B, C, D: all pass. Each ending was reached, the epilogue
+  verified, and renderer errors were [].
+- test:a11y: pass. 0 contrast failures at every level, 0 keyboard issues
+  (708 controls), 0 clipped surfaces, 0 missing states, keyboard pinning
+  43/43.
+- test:windows: pass on the rerun, **drag fps with 8 windows 57.3**.
+  - The first run in the batch measured 38.5 fps.
+  - At the time another Afterword (packaged, running since Nov 9 11:36)
+    and a separate Electron instance (since Nov 9 12:04) were using a lot
+    of CPU.
+  - I did not start either of them and did not stop them.
+- test:shell: **not green on this machine right now, for an outside
+  reason.**
+  - All shell checks pass except "error log is written ... and copied by
+    Copy log". The log file is written; the clipboard read comes back
+    empty.
+  - test:playtest's clipboard check fails the same way, and only that
+    one.
+  - The Windows clipboard itself is unavailable to every process here:
+    PowerShell's Set-Clipboard/Get-Clipboard fail with "Requested
+    Clipboard operation did not succeed". A 10-minute retry loop never
+    got it back.
+  - No change in this follow-up touches the error log, the clipboard or
+    Settings.
+  - The same checks passed on 590e889 earlier, when the clipboard worked.
+  - test:notify passes in full (including the D10 queue-clear checks),
+    and so do all the other playtest checks.
+  - Please rerun test:shell once the clipboard is free again (for example
+    after closing the other Afterword and Electron windows).
+- git status is clean. Diff scan: no placeholders, TODO/FIXME or emoji.
+  No test or source copies were left in the repo; probes lived in the
+  session scratchpad and system temp.
+
+### Owner's save
+
+- %APPDATA% was never touched. Every launch used a temp profile.
+- The owner-save tests (14b, 14d, 14f, 14g) all pass on copies.
+- Her checkpoint is in Chapter 5, which has no timed line. The settling
+  rule only changes how soon an already scheduled line arrives, so her
+  saves load exactly as before.
