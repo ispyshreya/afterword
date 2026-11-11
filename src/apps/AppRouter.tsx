@@ -16,6 +16,8 @@ import { ContentItem } from "../content/types";
 import { reportablePeople } from "../content/people";
 import { pinnedCard } from "../content/pins";
 import { validatePassword } from "../engine/systems/passwords";
+import { ProfessorHint } from "./ProfessorHint";
+import { TIDEPOOL_HINT, tidepoolHints } from "../content/chapters";
 import { Icon, PixelSprite } from "../art-next/PixelSprite";
 import Settings from "./Settings/Settings";
 // Apps load on first open (or in idle time once the desktop is up), so the
@@ -133,7 +135,10 @@ export function EvidenceReader({
         </div>
       )}
       {item.kind === "sheet" && item.body.includes("\t") ? (
-        <SheetView body={item.body} fontSize={(13 * g.settings.textSize) / 100} />
+        <SheetView
+          body={item.body}
+          fontSize={(13 * g.settings.textSize) / 100}
+        />
       ) : item.kind === "pdf" || item.title.endsWith(".pdf") ? (
         <PdfDocument
           title={item.title}
@@ -377,15 +382,7 @@ export default memo(function AppRouter(props: {
     </Suspense>
   );
 });
-function Route({
-  app,
-  id,
-  open,
-}: {
-  app: string;
-  id: string;
-  open: OpenApp;
-}) {
+function Route({ app, id, open }: { app: string; id: string; open: OpenApp }) {
   const g = useGame();
   if (app === "Document") return <FileViewer windowId={id} />;
   if (app === "My Files" || app === "Recycle Bin")
@@ -417,7 +414,9 @@ function Route({
         <div className="eyebrow">AFTERWORD · COMPLIMENTARY GRIEF SERVICE</div>
         <h1>Every life leaves a little behind.</h1>
         <div className="case-person">
-          <div className="portrait-large"><Portrait name="Wren" size={96} /></div>
+          <div className="portrait-large">
+            <Portrait name="Wren" size={96} />
+          </div>
           <div>
             <h2>Wren Castellano</h2>
             <p>
@@ -466,8 +465,7 @@ function Route({
               <span>
                 {folder}
                 <small>
-                  {countUnder(fsView(viewOf(g)), `${HOME}\\${folder}`)}{" "}
-                  objects
+                  {countUnder(fsView(viewOf(g)), `${HOME}\\${folder}`)} objects
                 </small>
               </span>
               <button
@@ -578,7 +576,10 @@ function FileViewer({ windowId }: { windowId: string }) {
   return (
     <div className="file-viewer padded">
       <div className="file-placeholder">
-        <Icon name={node.kind === "audio" ? "Audio File" : "Text File"} size={64} />
+        <Icon
+          name={node.kind === "audio" ? "Audio File" : "Text File"}
+          size={64}
+        />
         <div>
           <h1>{node.name}</h1>
           <p>
@@ -708,6 +709,9 @@ function PasswordApp({ app }: { app: string }) {
             {app === "TIDEPOOL" ? "Mount volume" : "Unlock"}
           </button>
           <p className="error-message">{error}</p>
+          {app === "TIDEPOOL" && (
+            <ProfessorHint id={TIDEPOOL_HINT} hints={tidepoolHints} />
+          )}
         </form>
       )}
     </div>

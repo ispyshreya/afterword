@@ -162,7 +162,7 @@ export const browserPages: ContentItem[] = [
     "web_lowtide",
     "lowtidepod.com",
     "Driftwood",
-    `LOW TIDE\nIndependent reporting with Wren Castellano and Tess Albright.\n\nSEASON TWO: THE LANTERN GIRL\n${canon.episodes.map((e, i) => `${i + 1}. ${e.title} — ${e.date}`).join("\n")}\n\nEpisode 9 was scheduled for February 10. No release is available.\n\nCorrections are part of reporting. Send us what we got wrong.`,
+    `LOW TIDE\nIndependent reporting with Wren Castellano and Tess Albright.\n\nSEASON TWO: THE LANTERN GIRL\nEpisodes, in order:\n${canon.episodes.map((e, i) => `${i + 1}. ${e.title} — ${e.date}`).join("\n")}\n\nEpisode 9 was scheduled for February 10. No release is available.\n\nCorrections are part of reporting. Send us what we got wrong.`,
     "Bookmarks",
   ),
   item(

@@ -707,3 +707,24 @@ order and the "answer N" labels are unchanged. D4.2 now reads "The face in
 doodle in {4}. Tess Albright is {5}." D5.2 avoids naming Kessler before the
 word blank ("The vice president in {2} is the same man as the founder in
 {3}").
+
+### R1 TIDEPOOL piece 3
+- READ_ME_LISTENER line 3 (canon.texts.readme) now reads "the first letter
+  of each of my season's first seven episodes, in order." (owner request).
+  Key unchanged: REYES + 17 + LANTERN + 749. Preservation fixture: new
+  `canon` hash plus `canonBeforeRound15`; a test undoes the one line and
+  matches the old hash. Content-cut tests undo the two rewordings
+  (tests/round15-rewording.ts) before comparing pre-cut hashes.
+- lowtidepod.com (web_lowtide) already listed the season numbered; it now
+  has an "Episodes, in order:" line above the list. Waveline already showed
+  "ep0N.wav — Title" for every episode (rows contiguous, in order); no
+  change needed.
+- New Professor hints (ch7.ts `tidepoolHints`, saved as hintTiers.TIDEPOOL,
+  counted in hintsUsed): tier 1 points at the Season 2 episode list on the
+  Low Tide home page in Driftwood; tier 2 explains piece 3 and names where
+  the other three pieces are; tier 3 gives each step (spectrogram of
+  lowtide_outro.wav, last two GPS digits of IMG_0917, initials of episodes
+  1-7, last day in days.xlsx) without printing the key. Shown in the Ch7
+  Notebook intro until mounted, and under the TIDEPOOL password form.
+- tests/volume-key-clue.test.ts proves the initials of canon episodes 1-7
+  are the key's third piece in place (and episodes 2-8 are not).

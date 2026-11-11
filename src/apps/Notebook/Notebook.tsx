@@ -2,6 +2,8 @@ import { KeyboardEvent, useEffect, useRef, useState } from "react";
 import {
   chapterTitle,
   notebookIntro,
+  TIDEPOOL_HINT,
+  tidepoolHints,
   SETTLING_NOTE,
 } from "../../content/chapters";
 import { useGame } from "../../engine/state/store";
@@ -18,6 +20,7 @@ import {
   hintShouldPulse,
   NO_HINT,
 } from "../../engine/systems/hints";
+import { ProfessorHint } from "../ProfessorHint";
 import {
   cardShownFor,
   cardsUsedBy,
@@ -103,6 +106,9 @@ export function QuestionsTab() {
               <p key={line}>{line}</p>
             ))}
             {intro.note && <p className="handwriting">{intro.note}</p>}
+            {g.chapter === 7 && !g.mounted && (
+              <ProfessorHint id={TIDEPOOL_HINT} hints={tidepoolHints} />
+            )}
           </>
         )}
         {pages.map((d, i) => (

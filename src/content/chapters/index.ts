@@ -90,6 +90,7 @@ export const mustDoFor = (chapter: number): readonly MustDo[] => {
 export const surfaceTasks = chapters.map((c) => c.tasks.map((t) => t.text));
 
 /** The Notebook's page for chapters without deductions. */
+export { TIDEPOOL_HINT, tidepoolHints } from "./ch7";
 export type NotebookIntro = { title: string; lines: string[]; note?: string };
 export const notebookIntro = (chapter: number): NotebookIntro | null =>
   chapter === 0 ? ch0.notebookIntro : chapter === 7 ? ch7.notebookIntro : null;

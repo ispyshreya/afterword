@@ -27,6 +27,8 @@ import {
 import { acceptedCards, deductions } from "../src/content/deductions";
 import { pinnedCard } from "../src/content/pins";
 import { healthDayItem } from "../src/content/health";
+import { ContentItem } from "../src/content/types";
+import { reworded } from "./round15-rewording";
 import { isRetiredId } from "../src/engine/state/retiredIds";
 import { initialData, useGame } from "../src/engine/state/store";
 import { logicSources, requiredContent } from "./required-content";
@@ -42,6 +44,13 @@ type Meta = [
 const old = before.content as unknown as Record<string, Meta>;
 const hash = (v: unknown) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex").slice(0, 16);
+/** An item as it was at the cut: owner-requested rewordings undone. */
+const atCut = (c: ContentItem) => {
+  const change = reworded[c.id];
+  if (!change) return c;
+  expect(c.body, c.id).toContain(change[1]);
+  return { ...c, body: c.body.replace(change[1], change[0]) };
+};
 const day = (d: string) => Date.parse(d.slice(0, 10) + "T00:00:00Z") / 864e5;
 /** Monday of the item's week. */
 const week = (d: string) => {
@@ -104,7 +113,7 @@ describe("required content survives the cut", () => {
     expect(required.size).toBeGreaterThan(100);
     for (const id of required) {
       expect(contentById[id], id).toBeDefined();
-      expect(hash(contentById[id]), id).toBe(old[id][0]);
+      expect(hash(atCut(contentById[id])), id).toBe(old[id][0]);
     }
   });
 
@@ -140,7 +149,7 @@ describe("the cut only removes", () => {
   test("every kept item is byte-identical to its pre-cut self, and nothing is new", () => {
     for (const c of content) {
       expect(old[c.id], c.id).toBeDefined();
-      expect(hash(c), c.id).toBe(old[c.id][0]);
+      expect(hash(atCut(c)), c.id).toBe(old[c.id][0]);
     }
     const history = before.history as unknown as Record<
       string,

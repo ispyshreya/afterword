@@ -26,6 +26,7 @@ import { relayThreads } from "../src/content/relayThreads";
 import { notes } from "../src/content/library";
 import { browserHistory } from "../src/content/browser";
 import { reservedVocabulary } from "./reserved-vocabulary";
+import { REWORDED_PIECE } from "./round15-rewording";
 
 const digest = (v: unknown) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
@@ -214,6 +215,18 @@ describe("protected content preservation", () => {
     expect(digest(calendar.find((e) => e.id === "event_ep9_release"))).toBe(
       baseline.release,
     );
+  });
+  test("the owner-requested Round 15 rewording touched only one line of one canon text", () => {
+    const readme = canon.texts.readme;
+    expect(readme).toContain(REWORDED_PIECE[1]);
+    const before = {
+      ...canon,
+      texts: {
+        ...canon.texts,
+        readme: readme.replace(REWORDED_PIECE[1], REWORDED_PIECE[0]),
+      },
+    };
+    expect(digest(before)).toBe(baseline.canonBeforeRound15);
   });
   test("the owner-approved edits touched only their two fields", () => {
     const edited: Record<string, "body" | "title"> = {

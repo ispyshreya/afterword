@@ -19,6 +19,18 @@ export const notebookIntro = {
   ],
 };
 
+/**
+ * Professor's hints for the encrypted volume's key, saved under
+ * `TIDEPOOL_HINT` like a deduction page's. The first names where the third
+ * piece is listed; the last spells out each step without the key itself.
+ */
+export const TIDEPOOL_HINT = "TIDEPOOL";
+export const tidepoolHints: readonly [string, string, string] = [
+  "Professor naps on the Low Tide home page in Driftwood. Piece three is in its Season 2 episode list.",
+  "Piece three: the first letter of each of the first seven episode titles, in order. The others wait in Waveline (the outro, seen instead of heard), Snapshots (where the jetty is) and Tally (the day count).",
+  "In order, no spaces: the word lowtide_outro.wav shows in Waveline’s Spectrogram, the last two digits of the GPS in IMG_0917’s Info, the first letters of episodes 1 to 7, and the last day number in days.xlsx.",
+];
+
 /** Seconds after mounting before the wipe starts on its own. */
 export const WIPE_AFTER_MOUNT_SECONDS = 180;
 
