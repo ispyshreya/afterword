@@ -1,5 +1,20 @@
 # Manager state
 
+## Round 15 (owner's second playthrough feedback + new features)
+
+- Plan: audit/REPLAY_FEEDBACK.md (R1-R8) and audit/ROUND15_PLAN.md. Same spoiler rule as Round 14: owner reports may describe mechanics; commit messages and public text stay spoiler-free; story specifics in audit/SPOILERS_DEV_NOTES.md.
+- Phase A: 15-0 = R1-R4, R6-R8 (+ padlock overlay check; owner commit cb1a3aa redrew doodle art but did not remove the overlay); 15-1 = slice S1-S3, S8, D2, D6. Then CHECKPOINT (manager full suite, dist:win, SHA256SUMS, push) and STOP for the owner's verdict.
+- Phase B (only after owner go): E1-E4 (+R5), D1, D3, D4, D5, D7, S4-S7 (if slice proved), M1, O1-O2, T1, H1, SUMMARY.md Round 15 section.
+- Token rules: helpers search with rg, never read whole folders/big content files; all check output piped to files, read tail only. Helper runs full check list before its final commit. Manager runs the full suite only at the checkpoint(s) and at the end; between those, reviews helper summary, git diff --stat, diff scan and CI.
+- Owner save: fresh read-only backup with hashes in .scratch/owner-save-backup-2026-11-11/ (owner replayed since the 11-09 backup). Never touch; every change must keep it loading.
+- Current helper: 15-0
+- Current step: 15-0 helper running
+- Continuations used (current helper): 0 of 2
+
+### Round 15 log
+- Setup: REPLAY_FEEDBACK.md and ROUND15_PLAN.md committed and pushed (24d1700, on top of owner commit cb1a3aa). Owner save backed up 2026-11-11.
+- 15-0: helper started (R1-R4, R6-R8). Continuations used: 0 of 2.
+
 ## Round 14 (fix round from the owner's first blind playthrough)
 
 - Plan: audit/ROUND14_PLAN.md (owner's items A1-A6, G1-G4, N1-N3, B1-B5, P1, C1, H1). Spoiler rule for this round: reports to the owner may describe story mechanics; commit messages, README, CHANGELOG and public text stay spoiler-free.
