@@ -99,3 +99,22 @@ modified and %APPDATA% was not touched.
   if you would rather fold them into your seven.
 - The one-pixel portrait detail is now a darker colour so it can be seen;
   check it looks right to you on your next play.
+
+## R9 (owner follow-up)
+
+1. Done. One line of a voicemail now uses the owner's exact replacement
+   wording; the rest of that voicemail is unchanged (captions and voice
+   timing are derived from the same text). One supporting Corkboard card
+   arrives in the voicemail's chapter. The board got a fourth row so the
+   card does not sit under the board photograph. Baselines: the canon hash
+   is updated; scoped tests undo exactly this one line and match the
+   earlier canon, evidence and content-cut hashes; a leak-table entry and a
+   test keep the card to its chapter. The design doc still quotes the old
+   line (not edited); placement reasoning is in the dev notes.
+2. Tests: 820 before R9, 821 after, all passing. Checks run after R9, all
+   passing: npm test, build, test:audio, test:deductions, test:probe,
+   test:environment (Corkboard), test:a11y (0 contrast failures, 0 missing
+   states), routes E0/A/B/C/D (0 renderer errors each).
+3. Nothing unfinished for R9.
+4. For Shreya: on your next play, check that the new voicemail line and
+   the new research-board card read the way you want.

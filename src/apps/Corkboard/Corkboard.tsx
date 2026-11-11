@@ -204,7 +204,7 @@ export function CorkSurface({
       className="cork-surface"
       style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}
     >
-      <svg className="strings" viewBox="0 0 1130 660">
+      <svg className="strings" viewBox="0 0 1130 860">
         <path d={path} stroke="#aa495f" fill="none" strokeWidth="2" />
       </svg>
       {cards.map((card, i) => (

@@ -103,6 +103,7 @@ const corkFrom: Record<string, number> = {
   care: 4,
   key: 5,
   talk: 5,
+  missing: 5,
 };
 
 // Filenames that must not appear before the given chapter start.
@@ -310,6 +311,12 @@ test("attachment picker lists exactly the mounted drive once it is mounted", () 
   );
   for (const title of driveFiles) expect(html).toContain(title);
   expect(html.match(/type="checkbox"/g)?.length).toBe(driveFiles.length);
+});
+
+test("the research board's records card arrives with the voicemail's chapter", () => {
+  const card = corkCards.find((c) => c.id === "missing")!;
+  expect(card.body).toMatch(/still listed in the 2009 missing-persons records/);
+  expect(corkFrom.missing).toBe(evidenceById.E_TESS_VOICEMAIL.chapter);
 });
 
 test("every reveal table entry refers to real content", () => {

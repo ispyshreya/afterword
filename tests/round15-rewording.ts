@@ -12,8 +12,14 @@ export const REWORDED_LIST: readonly [string, string] = [
   "THE LANTERN GIRL\n",
   "THE LANTERN GIRL\nEpisodes, in order:\n",
 ];
+/** Round 15 R9: one line of a voicemail, worded the owner's way. */
+export const REWORDED_VOICEMAIL: readonly [string, string] = [
+  "but if they print me, it's over, they'll know who I am and then he'll know where I am.",
+  "but I can't have them look me up in the system. They'll know I'm Callie. And then he'll know where I am.",
+];
 /** Content ids whose text changed, with the change each one received. */
 export const reworded: Readonly<Record<string, readonly [string, string]>> = {
   listener: REWORDED_PIECE,
   web_lowtide: REWORDED_LIST,
+  E_TESS_VOICEMAIL: REWORDED_VOICEMAIL,
 };

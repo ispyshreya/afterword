@@ -105,6 +105,14 @@ export const corkCards: CorkCard[] = [
     row: 2,
     when: { chapter: 5 },
   },
+  {
+    id: "missing",
+    title: "still missing",
+    body: "Callie Brandt is still listed in the 2009 missing-persons records. Open case. Nobody ever closed it.",
+    col: 2,
+    row: 3,
+    when: { chapter: 5 },
+  },
 ];
 
 /** The jetty photograph pinned to the board. */

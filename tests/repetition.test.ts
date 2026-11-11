@@ -26,7 +26,11 @@ import { relayThreads } from "../src/content/relayThreads";
 import { notes } from "../src/content/library";
 import { browserHistory } from "../src/content/browser";
 import { reservedVocabulary } from "./reserved-vocabulary";
-import { REWORDED_PIECE } from "./round15-rewording";
+import {
+  REWORDED_PIECE,
+  REWORDED_VOICEMAIL,
+  reworded,
+} from "./round15-rewording";
 
 const digest = (v: unknown) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
@@ -204,10 +208,21 @@ describe("ordinary health variation", () => {
   });
 });
 
+/** Evidence with the Round 15 owner-requested rewording undone. */
+const evidenceBeforeRound15 = () =>
+  content
+    .filter((i) => i.evidenceId)
+    .map((i) => {
+      const change = reworded[i.id];
+      if (!change) return i;
+      expect(i.body, i.id).toContain(change[1]);
+      return { ...i, body: i.body.replace(change[1], change[0]) };
+    });
+
 describe("protected content preservation", () => {
   test("canonical data and authored evidence are byte-equivalent to the verified baseline", () => {
     expect(digest(canon)).toBe(baseline.canon);
-    expect(digest(content.filter((i) => i.evidenceId))).toBe(baseline.evidence);
+    expect(digest(evidenceBeforeRound15())).toBe(baseline.evidence);
     expect(digest(photos.filter((p) => !/^photo_\d+$/.test(p.id)))).toBe(
       baseline.specialPhotos,
     );
@@ -216,14 +231,19 @@ describe("protected content preservation", () => {
       baseline.release,
     );
   });
-  test("the owner-requested Round 15 rewording touched only one line of one canon text", () => {
-    const readme = canon.texts.readme;
+  test("the owner-requested Round 15 rewordings touched only one line each of two canon texts", () => {
+    const { readme, voicemail } = canon.texts;
     expect(readme).toContain(REWORDED_PIECE[1]);
+    expect(voicemail).toContain(REWORDED_VOICEMAIL[1]);
     const before = {
       ...canon,
       texts: {
         ...canon.texts,
         readme: readme.replace(REWORDED_PIECE[1], REWORDED_PIECE[0]),
+        voicemail: voicemail.replace(
+          REWORDED_VOICEMAIL[1],
+          REWORDED_VOICEMAIL[0],
+        ),
       },
     };
     expect(digest(before)).toBe(baseline.canonBeforeRound15);
@@ -233,9 +253,7 @@ describe("protected content preservation", () => {
       E_MARCUS_WESTCOAST: "body",
       E_PORT_ELLERY_IP: "title",
     };
-    const rest = content
-      .filter((i) => i.evidenceId)
-      .map((i) => (edited[i.id] ? { ...i, [edited[i.id]]: "" } : i));
+    const rest = evidenceBeforeRound15().map((i) => (edited[i.id] ? { ...i, [edited[i.id]]: "" } : i));
     expect(digest(rest)).toBe(baseline.evidenceOutsideOwnerEdits);
   });
   test("protected health records, samples and day sheets remain exactly unchanged", () => {

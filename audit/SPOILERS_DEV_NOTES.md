@@ -754,3 +754,26 @@ word blank ("The vice president in {2} is the same man as the founder in
   picture has no red ring (cosmetic, not fixed). afterword.com/team has no
   headshot although the dossier mentions one (Ch7 text only).
 - Jetty photo IMG_0917: clear jetty and tower; GPS in Info. Fine.
+
+### R9 voicemail line and supporting card (owner request)
+- canon.texts.voicemail (E_TESS_VOICEMAIL, D5.1 card): "but if they print
+  me, it's over, they'll know who I am and then he'll know where I am."
+  became "but I can't have them look me up in the system. They'll know I'm
+  Callie. And then he'll know where I am." Everything else in the voicemail
+  is unchanged. Blip timing and captions are derived from the body (no
+  separate caption data quoted the line). Baselines: canon hash updated;
+  canonBeforeRound15, evidence and evidenceOutsideOwnerEdits stay as they
+  were and the tests undo the rewording (tests/round15-rewording.ts) before
+  comparing; content-cut tests do the same. BUILD_SPEC.md still quotes the
+  old line (design doc, not changed) and an old leak dump under
+  audit/screenshots/SPOILERS is left untouched.
+- Supporting line: new Corkboard card `missing` ("still missing": Callie
+  Brandt is still listed in the 2009 missing-persons records. Open case.
+  Nobody ever closed it.), revealed from Ch5, the voicemail's chapter. By
+  Ch5 D4.2 (Tess is Callie) is solved, so it reveals nothing early; it
+  sits on a new fourth row under the other Ch5 cards (board 860px tall)
+  because the free third-row slot is under the jetty photo. Consistent with
+  BUILD_SPEC (Ending B/C news: "Revealed to Be Missing Maine Teen", "Woman
+  missing since 2009") and canon (lanternNight 2009-10-17; bike card
+  10/18/09). Leak table entry `missing: 5`; test checks it matches the
+  voicemail's chapter.

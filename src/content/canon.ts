@@ -88,7 +88,7 @@ export const canon = {
     sessionNotes:
       "T told me tonight. All of it. She's Callie. I knew from the photo but hearing it… She was under the Wharf Row pier on Lantern Night. Saw Tomás Reyes and a young guy arguing at the end of the jetty. Then the young guy held him under. She says she'll never forget his face because she'd seen it on the cannery billboard her whole life. D.K. She ran because everyone she could tell worked for his father. Recorded it on the Zoom recorder, NOT the laptop. Keeping it off the laptop. Ep 9.",
     voicemail:
-      "[Rain. Car engine idling. Breathing.] Wren. Wren, I'm sorry. I'm so sorry. I should have called, I know, I know I should have — but if they print me, it's over, they'll know who I am and then he'll know where I am. You know that. You're the only one who knows that. [long pause] I left you there. I left you on the floor. [click]",
+      "[Rain. Car engine idling. Breathing.] Wren. Wren, I'm sorry. I'm so sorry. I should have called, I know, I know I should have — but I can't have them look me up in the system. They'll know I'm Callie. And then he'll know where I am. You know that. You're the only one who knows that. [long pause] I left you there. I left you on the floor. [click]",
     priyaNotes:
       "EXEC-0388 — working notes — Mar 13 deletions at 1:47 were remote. not sync. TOD is 1:00–1:40. asked Hale about it. he got weird. asked what else I'd opened. if I'm reassigned it's because of this. whoever's next: don't ask him. just keep going. she left something, I can feel it.",
     readme:

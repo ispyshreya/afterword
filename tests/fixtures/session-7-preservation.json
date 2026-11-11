@@ -1,8 +1,8 @@
 {
   "baseline": "d5c4b11",
-  "canon": "9b62d74b8a0dc44a7d4ba86e84607ad61431d27e6bb7238c890e7593170c4e30",
+  "canon": "1873cfe8d1c69a76f69c5d5f35c70aadf91812917b59a74adfe8394c23f2497e",
   "canonBeforeRound15": "c6143866aa1ff8b57dcd6e87ed3464fe8e3a87fbccbbcd56dccde1f237d4b75c",
-  "canonEdits": "2026-11-11: owner-requested rewording of one line of one in-game text (Round 15, R1); every other canon value is unchanged (canonBeforeRound15).",
+  "canonEdits": "2026-11-11: owner-requested rewording of one line in each of two in-game texts (Round 15, R1 and R9); every other canon value is unchanged (canonBeforeRound15).",
   "evidence": "525933d9509c8635e6834948cf9b34da9ca8cf997c2ad3a681866ca4adc22f12",
   "evidenceOutsideOwnerEdits": "6a8ef15fd20119e78e476b2603996013740c5f834200d07047c578c0e23ed8a6",
   "ownerEdits": "2026-11-09: owner-approved text changes to one chat card body and one mail headers card title; every other evidence field is unchanged (evidenceOutsideOwnerEdits).",
