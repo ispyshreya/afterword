@@ -24,3 +24,9 @@ R7 Solved section: a card moves to Solved only if it was used in a solved page
 R8 Blank type labels must match the card's source: web page / email / message /
    voicemail / log entry / photo / document; mixed kinds use "a source". Test
    that every label matches all accepted cards.
+R9 Tess's 2:52 AM voicemail line "if they print me, it's over" is unclear.
+   Replace it with: "...I can't have them look me up in the system. They'll know
+   I'm Callie. And then he'll know where I am." Keep the rest of the voicemail
+   unchanged. Also add one supporting line elsewhere (a Wren note or Corkboard
+   card) that Callie is still listed in the 2009 missing-persons records, so the
+   motive is clear. Update any test baselines that quote the voicemail.
