@@ -641,7 +641,7 @@ async function headersMatrix() {
 }
 
 /** The card a blank is filled with on a pass. */
-function cardFor(slot: DeductionSlot, pass: number) {
+function cardFor(slot: DeductionSlot, pass: number, chapter: number) {
   if (slot.type !== "card") return slot.answer;
   if (pass === 0) return slot.answer;
   const all = acceptedCards(slot);
@@ -651,7 +651,14 @@ function cardFor(slot: DeductionSlot, pass: number) {
       throw new Error("batch file is not an accepted card");
     return BATCH_FILE.contentRef;
   }
-  return all[all.length - 1];
+  // The last alternative the player can already reach in this chapter (a
+  // later-chapter file or a sheet an earlier chapter replaced is skipped).
+  const reachable = all.filter((id) =>
+    contentById[id]
+      ? contentById[id].chapter <= chapter
+      : id.startsWith("tally:"),
+  );
+  return reachable[reachable.length - 1];
 }
 
 /**
@@ -764,7 +771,7 @@ async function runChapter(chapter: number, pass: number) {
       d,
       cards: new Map(
         d.slots.flatMap((s, i) =>
-          s.type === "card" ? [[i, cardFor(s, pass)] as const] : [],
+          s.type === "card" ? [[i, cardFor(s, pass, chapter)] as const] : [],
         ),
       ),
     }));
