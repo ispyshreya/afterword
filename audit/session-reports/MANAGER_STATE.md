@@ -18,6 +18,7 @@
 - Owner added R9 (voicemail line + supporting note) to 15-0; committed d60153e; sent to the 15-0 helper as an owner follow-up.
 - Owner decisions (2026-11-11): R8 keep the three extra labels (recording / settings page / calendar entry). R9 applied as 15-0 follow-up, then 15-1. Owner checks the darker portrait detail on next play.
 - 15-0 R9: helper commit 8d275dd (one voicemail line reworded, one supporting board card in the same chapter, scoped baselines/tests; report section in session-15-0.md); unit 820 -> 821; content checks reported pass. Helper session ended on a usage limit after committing (not a failure). Commit message spoiler-free. PASS. 15-0 complete.
+- CI on 24d1700, 865fa03, d60153e: Tests and UI routes success; Windows builds red only at the final upload step ("Artifact storage quota has been hit"; 37 stored artifacts). Build and tests inside that job pass. Account quota, not code; clearing old artifacts is the owner's call.
 - 15-1: helper started (S1-S3, S8, D2, D6). Continuations used: 0 of 2.
 
 ## Round 14 (fix round from the owner's first blind playthrough)
