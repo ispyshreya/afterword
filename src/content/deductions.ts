@@ -90,10 +90,10 @@ export const deductions: Deduction[] = [
     "D1.1",
     1,
     "A life in recovery",
-    "The night she died, Wren had been sober for {0} days, and she {1} at home {2}.",
+    "The day count in {0} runs to the night she died, and she {1} at home, as she says in {2}.",
     [
       // The day count: the sheet, its last row, or the same day's voice memo.
-      card("E_DAY749", "a record", ["tally:day:749", "memo_8"]),
+      card("E_DAY749", "a source", ["tally:day:749", "memo_8"]),
       word("didn't keep any medicine", [
         "kept sleeping pills",
         "didn't keep any medicine",
@@ -111,12 +111,16 @@ export const deductions: Deduction[] = [
     "D1.2",
     1,
     "The deletions",
-    "Wren's files were deleted at {0}, which is {1} her time of death {2}. So {3} deleted them.",
+    "The deletion time in {0} is {1} the time of death in {2}. So {3} deleted Wren's files.",
     [
-      // The deletion time: the batch record or any file deleted with it.
-      card("E_DELETED_147", "a timestamp", deletionBatchCardIds),
+      // The deletion time: the batch record, any file deleted with it, or
+      // the earlier contractor's scratch note that gives the same time.
+      card("E_DELETED_147", "a source", [
+        ...deletionBatchCardIds,
+        "priya_scratch",
+      ]),
       word("after", ["before", "after"]),
-      card("E_POLICE_REPORT", "a document"),
+      card("E_POLICE_REPORT", "a document", ["E_PRIYA_NOTES"]),
       word("someone else", ["Wren", "a sync glitch", "someone else"]),
     ],
     [
@@ -129,7 +133,7 @@ export const deductions: Deduction[] = [
     "D2.1",
     2,
     "From the line",
-    "Devan's message {0} was sent while he was {1}. It really came from {2}.",
+    "Devan's message in {0} was sent while he was live in {1}. It really came from {2}.",
     [
       card("E_DEVAN_THREAT", "a message"),
       card("E_DEVAN_LIVESTREAM", "a web page"),
@@ -145,8 +149,12 @@ export const deductions: Deduction[] = [
     "D2.2",
     2,
     "While she slept",
-    "Wren 'replied' {0} while she was {1}.",
-    [card("E_WREN_0304", "a message"), card("E_SLEEP_DEC14", "a record")],
+    "Wren's 'reply' in {0} was sent during the sleep recorded in {1}.",
+    [
+      card("E_WREN_0304", "a message"),
+      // The sleep record, or the same night's day sheet seen before Chapter 2.
+      card("E_SLEEP_DEC14", "a log entry", ["pulse_2025-12-14"]),
+    ],
     [
       "Professor is excellent at sleeping. So is Pulse at keeping time. Check it against Relay.",
       "Check the watch on December 14.",
@@ -157,10 +165,10 @@ export const deductions: Deduction[] = [
     "D2.3",
     2,
     "A quiet inbox",
-    "Devan's plea {0} was hidden by a rule created at {1}. Someone else was {2}.",
+    "Devan's plea in {0} was hidden by the mail rule in {1}. Someone else was {2}.",
     [
-      card("E_DEVAN_JUNK", "a message"),
-      card("E_MAILRULE_0311", "a timestamp"),
+      card("E_DEVAN_JUNK", "an email"),
+      card("E_MAILRULE_0311", "a settings page"),
       word("using Wren's computer", [
         "stalking Devan",
         "using Wren's computer",
@@ -177,12 +185,12 @@ export const deductions: Deduction[] = [
     "D3.1",
     3,
     "An intake agent",
-    "Wren's laptop was taken over by {0}, installed from {1}.",
+    "The program in {0} took over Wren's laptop. Its install time matches the arrival time in {1}.",
     [
       // The service: its process row or its network row.
-      card("E_AFTERGLOW_PROC", "a program", ["E_AFTERGLOW_NET"]),
+      card("E_AFTERGLOW_PROC", "a log entry", ["E_AFTERGLOW_NET"]),
       // Where it came from: the email, or the installer it delivered.
-      card("E_LANTERN_EMAIL", "a message", ["lossless"]),
+      card("E_LANTERN_EMAIL", "a source", ["lossless"]),
     ],
     [
       "Professor watches the webcam light. Look in Processes, then Postbox.",
@@ -194,11 +202,11 @@ export const deductions: Deduction[] = [
     "D3.2",
     3,
     "An open door",
-    "At {0} the front door was opened by {1}. Her heart stopped at {2}.",
+    "The unlock in {0} shows the front door was opened by {1}. The heart-rate log in {2} shows when her heart stopped.",
     [
-      card("E_HEARTH_UNLOCK_112", "a timestamp"),
+      card("E_HEARTH_UNLOCK_112", "a log entry"),
       word("Wren's laptop", ["Wren", "Tess", "Wren's laptop"]),
-      card("E_HR_ZERO_130", "a timestamp"),
+      card("E_HR_ZERO_130", "a log entry"),
     ],
     [
       "Not every key is a key. Look in Hearth Home, then Pulse.",
@@ -210,10 +218,10 @@ export const deductions: Deduction[] = [
     "D3.3",
     3,
     "Where it began",
-    "The sleeping pills were ordered {0}, and the tape came from {1}. Whoever was inside her laptop is connected to {2}.",
+    "The order record in {0} shows where the sleeping pills were ordered from, and the sender address in {1} shows where the tape came from. Whoever was inside her laptop is connected to {2}.",
     [
-      card("E_MEDDROP_DEVICE", "a record"),
-      card("E_PORT_ELLERY_IP", "a record"),
+      card("E_MEDDROP_DEVICE", "a log entry"),
+      card("E_PORT_ELLERY_IP", "an email"),
       word("Port Ellery, Maine", ["Portland", "Port Ellery, Maine", "Tucson"]),
     ],
     [
@@ -226,10 +234,10 @@ export const deductions: Deduction[] = [
     "D4.1",
     4,
     "The second arrival",
-    "Tess's code opened the door at {0}, but she told police {1}. Tess {2}.",
+    "The time Tess's code opened the door in {0} doesn't match what she told police in {1}. Tess {2}.",
     [
-      card("E_TESS_CODE_214", "a timestamp"),
-      card("E_TESS_STATEMENT", "a document"),
+      card("E_TESS_CODE_214", "a log entry"),
+      card("E_TESS_STATEMENT", "a web page"),
       word("lied", ["told the truth", "lied"]),
     ],
     [
@@ -242,7 +250,7 @@ export const deductions: Deduction[] = [
     "D4.2",
     4,
     "The lantern girl",
-    "{0} matches {1}: the same {2}. {3} matches {4}. Tess Albright is {5}.",
+    "The face in {0} and the face in {1} share the same {2}. The doodle in {3} matches the doodle in {4}. Tess Albright is {5}.",
     [
       card("E_AGEPROG", "a photo"),
       card("E_TESS_PHOTO", "a photo"),
@@ -265,12 +273,12 @@ export const deductions: Deduction[] = [
     "D5.1",
     5,
     "Too late",
-    "Wren's heart stopped at {0}. Tess arrived at {1}. Tess {2} {3}.",
+    "The heart-rate log in {0} stops before Tess's arrival in {1}. Tess {2}, as she says in {3}.",
     [
-      card("E_HR_ZERO_130", "a timestamp"),
-      card("E_TESS_RIDESHARE", "a timestamp"),
+      card("E_HR_ZERO_130", "a log entry"),
+      card("E_TESS_RIDESHARE", "a calendar entry"),
       word("found her already dead", ["killed her", "found her already dead"]),
-      card("E_TESS_VOICEMAIL", "a message"),
+      card("E_TESS_VOICEMAIL", "a voicemail"),
     ],
     [
       "Professor sits between two times. Pulse, Calendar and Relay each hold one.",
@@ -282,27 +290,28 @@ export const deductions: Deduction[] = [
     "D5.2",
     5,
     "D.K.",
-    "Callie saw {0} drown Tomás Reyes. D.K. is {1} {2}, who founded {3}.",
+    "In {0}, Callie says she saw D.K. drown Tomás Reyes. D.K. is {1}. The vice president in {2} is the same man as the founder in {3}.",
     [
       card("E_SESSION_NOTES", "a document"),
       word("Daniel Kessler", ["Deputy Kane", "Daniel Kessler", "Dale Kirby"]),
       card("E_KESSLER_SEAFOOD", "a web page"),
-      card("E_ABOUT_AFTERWORD", "a document"),
+      // The founder: Console Settings → Help → About, or Afterword's team page.
+      card("E_ABOUT_AFTERWORD", "a source", ["web_team"]),
     ],
     [
       "The bike was found somewhere with a name. Start in Notes, then Driftwood and the Console.",
       "The Corkboard gives the Session notes key: place plus year.",
-      "Decrypt Session notes with WharfRow2009. Pin it, Kessler Seafood’s about page, and Console Settings → Help.",
+      "Decrypt Session notes with WharfRow2009. Pin it, Kessler Seafood’s about page, and Console Settings → Help (or Afterword’s team page in Driftwood).",
     ],
   ),
   d(
     "D5.3",
     5,
     "One endpoint",
-    "The spyware reported to {0}. My console reports to {1}. The spyware is {2}.",
+    "The address the spyware reports to in {0} is the one my console reports to in {1}. The spyware is {2}.",
     [
-      card("E_AFTERGLOW_NET", "a record"),
-      card("E_NETWORK_ENDPOINT", "a record"),
+      card("E_AFTERGLOW_NET", "a log entry"),
+      card("E_NETWORK_ENDPOINT", "a settings page"),
       word("Afterword's", ["a hacker's", "Afterword's", "the police's"]),
     ],
     [
@@ -315,8 +324,12 @@ export const deductions: Deduction[] = [
     "D6.1",
     6,
     "A familiar face",
-    "The officer on duty when Eli Voss died {0} is the same man as {1}.",
-    [card("E_BANGOR_2010", "a document"), card("E_MARCUS_AVATAR", "a person")],
+    "The officer pictured in {0}, on duty when Eli Voss died, has the same face as the man in {1}.",
+    [
+      card("E_BANGOR_2010", "a web page"),
+      // His face today: the chat avatar, or the anniversary page and its video.
+      card("E_MARCUS_AVATAR", "a source", ["E_KEYNOTE_WATCH"]),
+    ],
     [
       "Some names are easier to change than faces. Look in Driftwood and the chat.",
       "Search Voss in Driftwood’s history.",
@@ -327,7 +340,7 @@ export const deductions: Deduction[] = [
     "D6.2",
     6,
     "The watch",
-    "The man at Wren's door {0} wore the watch Kessler gave Marcus {1}, and Marcus was {2}.",
+    "The watch on the man at Wren's door in {0} matches the watch Kessler gave Marcus in {1}, and in {2} Marcus says where he was that week.",
     [
       card("E_DOORBELL_109", "a photo"),
       card("E_KEYNOTE_WATCH", "a web page"),
@@ -343,7 +356,7 @@ export const deductions: Deduction[] = [
     "D6.3",
     6,
     "Before you found it",
-    "Marcus named {0} before anyone had found it. Marcus Hale {1}.",
+    "The file Marcus names in {0} hadn't been found by anyone yet. Marcus Hale {1}.",
     [
       card("E_MARCUS_SLIP", "a message"),
       word("killed Wren", ["is protecting me", "killed Wren", "is Priya"]),

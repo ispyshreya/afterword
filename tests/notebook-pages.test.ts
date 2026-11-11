@@ -78,10 +78,38 @@ describe("solved pages read as plain facts", () => {
     }
   });
 
-  test("every time a fact gives for a timestamp blank matches the card", () => {
+  test("every sentence says which card each value comes from", () => {
+    // A card blank always reads "the <thing> in [card]", so the sentence
+    // names what is compared with what.
     for (const d of deductions)
-      for (const slot of d.slots)
-        if (slot.type === "card" && slot.kind === "a timestamp") {
+      d.slots.forEach((slot, i) => {
+        if (slot.type !== "card") return;
+        expect(
+          d.sentence.includes(`in {${i}}`) || d.sentence.includes(`In {${i}}`),
+          `${d.id} blank ${i + 1}`,
+        ).toBe(true);
+      });
+    expect(
+      deductions.some((d) =>
+        /The doodle in \{\d\} matches the doodle in \{\d\}\./.test(d.sentence),
+      ),
+    ).toBe(true);
+  });
+
+  test("every time a fact gives for a timed record's blank matches the card", () => {
+    // Blanks whose card is a timed record and whose fact quotes its time.
+    const timed = new Set([
+      "D1.2:0",
+      "D2.3:1",
+      "D3.2:0",
+      "D3.2:2",
+      "D4.1:0",
+      "D5.1:0",
+      "D5.1:1",
+    ]);
+    for (const d of deductions)
+      for (const [i, slot] of d.slots.entries())
+        if (slot.type === "card" && timed.has(`${d.id}:${i}`)) {
           const date = contentById[slot.answer].date;
           expect(date, d.id).toMatch(/T\d\d:\d\d/);
           expect(d.fact, `${d.id} ${slot.answer}`).toContain(clockLabel(date));

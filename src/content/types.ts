@@ -28,17 +28,27 @@ export type ContentItem = {
   thread?: string;
 };
 export type Evidence = ContentItem & { evidenceId: string };
-/** What a card blank takes, shown on the blank before it is filled. */
-export type CardKind =
-  | "a timestamp"
-  | "a document"
-  | "a message"
-  | "a person"
-  | "a photo"
-  | "a record"
-  | "a recording"
+/**
+ * The kind of source a card comes from: the surface the player pins it on
+ * (content/sourceKinds.ts reads it from the card).
+ */
+export type SourceKind =
   | "a web page"
+  | "an email"
+  | "a message"
+  | "a voicemail"
+  | "a log entry"
+  | "a photo"
+  | "a document"
+  | "a recording"
+  | "a settings page"
+  | "a calendar entry"
   | "a program";
+/**
+ * What a card blank takes, shown on the blank before it is filled: the
+ * source kind every accepted card shares, or "a source" when they differ.
+ */
+export type CardKind = SourceKind | "a source";
 export type DeductionSlot =
   | {
       type: "card";

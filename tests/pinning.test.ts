@@ -244,15 +244,17 @@ describe("each page's sentence shows from the start; word choices wait for a pin
 
   test("every card blank says what kind of card it takes", () => {
     const kinds = new Set([
-      "a timestamp",
-      "a document",
-      "a message",
-      "a person",
-      "a photo",
-      "a record",
-      "a recording",
       "a web page",
-      "a program",
+      "an email",
+      "a message",
+      "a voicemail",
+      "a log entry",
+      "a photo",
+      "a document",
+      "a recording",
+      "a settings page",
+      "a calendar entry",
+      "a source",
     ]);
     for (const d of deductions)
       for (const s of d.slots)

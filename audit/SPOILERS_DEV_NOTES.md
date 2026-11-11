@@ -548,7 +548,27 @@ cards. Everything else is exact. Audited by tests/card-accepts.test.ts.
 | D1.2 {0} deletion time | E_DELETED_147 (batch summary row) | every file of the 1:47 AM batch (`deletionBatchCardIds` in recycle.ts): bin rows as `file:<original path>`, restored files as their content id (`rb_*`, `episode1-8`, `script1-8`) and `rb_*` ids | All 312 share the one deletion time; bin and restored-file cards and Properties show it |
 | D3.1 {0} the spyware | E_AFTERGLOW_PROC | E_AFTERGLOW_NET | Same process (afterglow_svc), Network tab instead of Processes |
 | D3.1 {1} installed from | E_LANTERN_EMAIL | `lossless` (LosslessPlayer_setup.exe) | The installer the email delivered; its install log names afterglow_svc |
+| D1.2 {0} deletion time (R3) | E_DELETED_147 | also `priya_scratch` (0388_scratch.txt in the bin: "1:47 deletions weren't sync") | States the same 1:47 deletion time |
+| D1.2 {2} time of death (R3) | E_POLICE_REPORT | E_PRIYA_NOTES (0388_notes.txt: "TOD is 1:00–1:40") | Same 1:00–1:40 window. Not also accepted for {0}, although it states 1:47 too: one card may not fill two blanks of a page (a test forbids it), and the scratch note already covers {0} |
+| D2.2 {1} deep sleep (R3) | E_SLEEP_DEC14 | `pulse_2025-12-14` (the Dec 14 day sheet Pulse shows before Ch2) | Same "Deep sleep: 2:40–3:50 AM" line |
+| D5.2 {3} founder (R3) | E_ABOUT_AFTERWORD (Console Settings → Help → About) | `web_team` (afterword.com/team, "Daniel Kessler — Founder and CEO") | Same founder fact |
+| D6.1 {1} Marcus's face (R3) | E_MARCUS_AVATAR | E_KEYNOTE_WATCH (anniversary page; its Reel video has a Marcus portrait frame and the page names him) | Same face today. It stays D6.2 {1}'s answer too; R7 keeps it active until D6.2 is solved |
 | all other card blanks | (answer only) | none | |
+
+R3 audit (Round 15, 15-0): every blank's fact was searched across all
+content, Pulse day sheets, Hearth Home's lock log, the System Log and chat
+deliveries. Not added, with reasons:
+- dossier.pdf, testimony, hi.mp4 (T: drive, Ch7): they restate several facts
+  but only exist after every page is solved.
+- System Log lines (1:12 remote unlock, 1:47 batch delete, afterglow_svc
+  install) are one `<pre>` block, not pinnable cards.
+- `lossless` for D3.1 {0}: it is already D3.1 {1}'s alternative (one card,
+  one blank per page).
+- episode1/script1 mention "a lantern in the margin" of the 2009 notebook but
+  not the crooked handle and three rays; not the matching detail.
+- afterword.com/team has no headshot picture (the dossier's "team headshot"
+  line refers to the chat avatar in practice); D6.1 uses the avatar and the
+  anniversary video frame.
 
 Considered and rejected (would weaken the deduction):
 - D5.1 {1} "Tess arrived at": E_TESS_CODE_214 (2:14 door code) is not
@@ -655,7 +675,15 @@ The link lives in `detailCards` (src/content/pins.ts).
   WESTCOAST.body and PORT_ELLERY_IP.title changed.
 
 ### B2 card kinds, B3 facts
-- Kinds per blank: D1.1 record/recording; D1.2 timestamp/document; D2.1
+- Round 15 (R8) replaced these kinds: labels now name the source kind of
+  every accepted card (content/sourceKinds.ts; mixed sets read "a source").
+  D1.1 source/recording; D1.2 source/document; D2.1 message/web page; D2.2
+  message/log entry; D2.3 email/settings page; D3.1 log entry/source; D3.2
+  log entry/log entry; D3.3 log entry/email; D4.1 log entry/web page; D4.2
+  photo/photo/photo/document; D5.1 log entry/calendar entry/voicemail; D5.2
+  document/web page/source; D5.3 log entry/settings page; D6.1 web
+  page/source; D6.2 photo/web page/message; D6.3 message.
+- Kinds per blank before Round 15: D1.1 record/recording; D1.2 timestamp/document; D2.1
   message/web page; D2.2 message/record; D2.3 message/timestamp; D3.1
   program/message; D3.2 timestamp/timestamp; D3.3 record/record; D4.1
   timestamp/document; D4.2 photo/photo/photo/document; D5.1
@@ -667,3 +695,15 @@ The link lives in `detailCards` (src/content/pins.ts).
   rideshare card. Each fact contains its word answers (tested).
 - First hint tier now names the app(s); a test checks each names an app
   holding one of the page's accepted cards.
+
+## Round 15 (helper 15-0)
+
+### R2 deduction wording
+Every card blank now reads "the <thing> in [card]" so each sentence says
+what is compared with what (tests/notebook-pages.test.ts). Slot order,
+answers and word options are unchanged; placeholders stay in order so tab
+order and the "answer N" labels are unchanged. D4.2 now reads "The face in
+{0} and the face in {1} share the same {2}. The doodle in {3} matches the
+doodle in {4}. Tess Albright is {5}." D5.2 avoids naming Kessler before the
+word blank ("The vice president in {2} is the same man as the founder in
+{3}").

@@ -26,6 +26,7 @@ import {
 } from "../src/content/recycle";
 import { acceptedCards, deductions } from "../src/content/deductions";
 import { pinnedCard } from "../src/content/pins";
+import { healthDayItem } from "../src/content/health";
 import { isRetiredId } from "../src/engine/state/retiredIds";
 import { initialData, useGame } from "../src/engine/state/store";
 import { logicSources, requiredContent } from "./required-content";
@@ -128,7 +129,8 @@ describe("required content survives the cut", () => {
             expect(
               !!contentById[id] ||
                 batchPins.has(id) ||
-                /^tally:day:\d+$/.test(id),
+                /^tally:day:\d+$/.test(id) ||
+                !!healthDayItem(id.replace(/^pulse_/, "")),
               `${d.id} ${id}`,
             ).toBe(true);
   });

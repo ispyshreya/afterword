@@ -18,6 +18,8 @@ import {
   deletionBatchCardIds,
 } from "../src/content/recycle";
 import { detailCards, tallyRowItem } from "../src/content/pins";
+import { healthDayItem } from "../src/content/health";
+import { blankLabelFor, sourceKindOf } from "../src/content/sourceKinds";
 import { DeductionSlot } from "../src/content/types";
 import { chapterStartState } from "../src/engine/state/startAtChapter";
 import { initialData, useGame } from "../src/engine/state/store";
@@ -45,7 +47,10 @@ const batchPinIds = new Set([
 ]);
 /** A card id the player can pin from some surface. */
 const pinnable = (id: string) =>
-  !!contentById[id] || batchPinIds.has(id) || /^tally:day:\d+$/.test(id);
+  !!contentById[id] ||
+  batchPinIds.has(id) ||
+  /^tally:day:\d+$/.test(id) ||
+  !!healthDayItem(id.replace(/^pulse_/, ""));
 
 /** Answers that solve a deduction, using `pick` for each card blank. */
 const answersWith = (
@@ -91,7 +96,10 @@ describe("accepted cards per blank", () => {
     expect(contentById.memo_8.date).toBe(contentById.E_DAY749.date);
     // The deletion time: the batch record or any of its 312 files.
     const deletion = slotOf("D1.2", 0);
-    expect(deletion.accepts).toBe(deletionBatchCardIds);
+    expect(deletion.accepts).toEqual([
+      ...deletionBatchCardIds,
+      "priya_scratch",
+    ]);
     for (const f of deletedBatch) {
       expect(slotAccepts(deletion, `file:${f.folder}\\${f.name}`)).toBe(true);
       expect(slotAccepts(deletion, f.contentRef)).toBe(true);
@@ -116,7 +124,12 @@ describe("accepted cards per blank", () => {
     expect(ordinary.length).toBeGreaterThan(100);
     const allowed = new Set(cardSlots.flatMap((c) => acceptedCards(c.slot)));
     const strays = ordinary.filter((i) => allowed.has(i.id)).map((i) => i.id);
-    expect(strays.sort()).toEqual(["lossless", "memo_8"]);
+    expect(strays.sort()).toEqual([
+      "lossless",
+      "memo_8",
+      "priya_scratch",
+      "web_team",
+    ]);
     for (const { slot } of cardSlots) {
       expect(slotAccepts(slot, "tally:day:748")).toBe(false);
       expect(slotAccepts(slot, ordinary[0].id)).toBe(false);
@@ -159,6 +172,109 @@ describe("accepted cards per blank", () => {
     const slot = slotOf("D1.1", 0);
     expect(cardShownFor(slot, ["memo_8"])).toBe("memo_8");
     expect(cardShownFor(slot, ["memo_8", "E_DAY749"])).toBe("E_DAY749");
+  });
+});
+
+describe("blank labels name the source kind of every accepted card", () => {
+  test("every accepted card has a known source kind", () => {
+    for (const { d, slot } of cardSlots)
+      for (const id of acceptedCards(slot))
+        expect(sourceKindOf(id), `${d.id} ${id}`).not.toBeNull();
+  });
+
+  test("each blank's label is the kind all its cards share, or 'a source' when they differ", () => {
+    for (const { d, i, slot } of cardSlots) {
+      const kinds = new Set(acceptedCards(slot).map(sourceKindOf));
+      expect(slot.kind, `${d.id} blank ${i + 1}`).toBe(
+        kinds.size === 1 ? [...kinds][0] : "a source",
+      );
+      expect(slot.kind).toBe(blankLabelFor(acceptedCards(slot)));
+    }
+  });
+
+  test("labels come from the owner's list of source kinds", () => {
+    const listed = new Set([
+      "a web page",
+      "an email",
+      "a message",
+      "a voicemail",
+      "a log entry",
+      "a photo",
+      "a document",
+      "a recording",
+      "a settings page",
+      "a calendar entry",
+      "a source",
+    ]);
+    for (const { d, slot } of cardSlots)
+      expect(listed.has(slot.kind), `${d.id} ${slot.kind}`).toBe(true);
+  });
+
+  test("the classifier reads the surface a card comes from", () => {
+    const sample: Record<string, string> = {
+      E_DEVAN_LIVESTREAM: "a web page",
+      E_DEVAN_JUNK: "an email",
+      E_DEVAN_THREAT: "a message",
+      E_TESS_VOICEMAIL: "a voicemail",
+      E_HEARTH_UNLOCK_112: "a log entry",
+      E_DOORBELL_109: "a photo",
+      E_TESS_PHOTO: "a photo",
+      E_POLICE_REPORT: "a document",
+      E_NO_PILLS: "a recording",
+      E_NETWORK_ENDPOINT: "a settings page",
+      E_TESS_RIDESHARE: "a calendar entry",
+      E_MARCUS_SLIP: "a message",
+      "tally:day:749": "a document",
+      "pulse_2025-12-14": "a log entry",
+    };
+    for (const [id, kind] of Object.entries(sample))
+      expect(sourceKindOf(id), id).toBe(kind);
+    expect(sourceKindOf("no-such-card")).toBeNull();
+  });
+});
+
+describe("a fact shown in more than one place counts from each of them", () => {
+  // Pairs of (blank, other card) where the other card shows the same fact.
+  const equivalents: [string, number, string][] = [
+    ["D1.2", 0, "priya_scratch"],
+    ["D1.2", 2, "E_PRIYA_NOTES"],
+    ["D2.2", 1, "pulse_2025-12-14"],
+    ["D5.2", 3, "web_team"],
+    ["D6.1", 1, "E_KEYNOTE_WATCH"],
+  ];
+  test("each equivalent source is an accepted card", () => {
+    for (const [page, i, id] of equivalents)
+      expect(slotAccepts(slotOf(page, i), id), `${page} ${id}`).toBe(true);
+  });
+
+  test("the founder counts from the console's About page or the web team page", () => {
+    const founder = slotOf("D5.2", 3);
+    for (const id of ["E_ABOUT_AFTERWORD", "web_team"]) {
+      expect(slotAccepts(founder, id)).toBe(true);
+      expect(contentById[id].body).toMatch(/Founde[rd]/);
+      expect(contentById[id].body).toContain("Kessler");
+    }
+  });
+
+  test("equivalent sources state the answer card's own value", () => {
+    const deletionClock = /1:47/;
+    expect(contentById.E_DELETED_147.body).toMatch(deletionClock);
+    expect(contentById.priya_scratch.body).toMatch(deletionClock);
+    const death = /1:00\s*[–-]\s*1:40/;
+    expect(contentById.E_POLICE_REPORT.body).toMatch(death);
+    expect(contentById.E_PRIYA_NOTES.body).toMatch(death);
+    const deep = contentById.E_SLEEP_DEC14.body.match(/Deep sleep: [^\n]+/)![0];
+    expect(healthDayItem("2025-12-14")!.body).toContain(deep);
+    const face = (id: string) => contentById[id].body.includes("Marcus Hale");
+    expect(face("E_MARCUS_AVATAR") && face("E_KEYNOTE_WATCH")).toBe(true);
+  });
+
+  test("a page still solves with each equivalent source in place of the answer", () => {
+    for (const [page, i, id] of equivalents) {
+      const d = deductions.find((x) => x.id === page)!;
+      const answers = answersWith(d, (s, j) => (j === i ? id : s.answer));
+      expect(checkDeduction(d, answers), `${page} ${id}`).toBe(true);
+    }
   });
 });
 
