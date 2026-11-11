@@ -170,6 +170,26 @@ const READER_STATES: StateView[] = [
   { name: "Relay thread", program: "Relay", steps: [".relay-message"] },
   { name: "Chat log", program: "Chat", steps: [".chat-bubble"] },
   { name: "Reel video", file: ".mp4", steps: [".reel-screen"] },
+  // Playback states of the shared transport (Reel and Waveline): playing,
+  // paused, ended, a hovered control and a keyboard-focused control.
+  ...(["Waveline", "Reel"] as const).flatMap((player): StateView[] => {
+    const open =
+      player === "Waveline"
+        ? { program: "Waveline", first: ['.audio-sidebar > button[draggable="true"]'] }
+        : { file: ".mp4", first: [] as string[] };
+    const at = (name: string, steps: string[]): StateView => ({
+      name: `${player} ${name}`,
+      ...(open.program ? { program: open.program } : { file: open.file }),
+      steps: [...open.first, ...steps, ".transport"],
+    });
+    return [
+      at("playing", ["@play"]),
+      at("paused", ["@play", "@pause"]),
+      at("ended", ["@end"]),
+      at("hovered control", ["@play", "@hover"]),
+      at("focused control", ["@play", "@focus"]),
+    ];
+  }),
   { name: "File viewer", file: ".txt", steps: [".reader"] },
   { name: "Notebook questions", program: "Notebook", steps: [".questions-layout"] },
   { name: "Notebook card list", program: "Notebook", steps: [".card-slot", "@enter", ".slot-picker"] },
@@ -210,6 +230,42 @@ async function clickWhen(page: Page, selector: string) {
   return true;
 }
 
+/** The active window's transport: play/pause button, position slider. */
+const transport = (page: Page) => page.locator(".os-window.active .transport");
+const toggle = (page: Page) => transport(page).locator("button").first();
+/** Steps that drive playback; each returns false if the control is missing. */
+const PLAYBACK_STEPS: Record<string, (page: Page) => Promise<boolean>> = {
+  // Start playback unless it is already running.
+  "@play": async (page) => {
+    if (!(await toggle(page).count())) return false;
+    if (/play/i.test(await toggle(page).innerText())) await toggle(page).click();
+    return /pause/i.test(await toggle(page).innerText());
+  },
+  "@pause": async (page) => {
+    if (/pause/i.test(await toggle(page).innerText())) await toggle(page).click();
+    return /play/i.test(await toggle(page).innerText());
+  },
+  // Jump to the end with the keyboard, as a player would.
+  "@end": async (page) => {
+    const slider = transport(page).locator('input[type="range"]');
+    if (!(await slider.count())) return false;
+    await slider.focus();
+    await page.keyboard.press("End");
+    await page.waitForTimeout(300);
+    return (await slider.inputValue()) === (await slider.getAttribute("max"));
+  },
+  "@hover": async (page) => {
+    await toggle(page).hover();
+    return true;
+  },
+  // Keyboard focus (focus-visible): from the slider, back one control.
+  "@focus": async (page) => {
+    await transport(page).locator('input[type="range"]').focus();
+    await page.keyboard.press("Shift+Tab");
+    return transport(page).evaluate((t) => t.contains(document.activeElement) && document.activeElement !== t.querySelector("input"));
+  },
+};
+
 async function openState(page: Page, s: StateView) {
   await closeAll(page);
   if (s.program) {
@@ -229,6 +285,11 @@ async function openState(page: Page, s: StateView) {
     if (step === "@enter") {
       await page.keyboard.press("Enter");
       await page.waitForTimeout(200);
+      continue;
+    }
+    if (step in PLAYBACK_STEPS) {
+      if (!(await PLAYBACK_STEPS[step](page).catch(() => false))) return false;
+      await page.waitForTimeout(400);
       continue;
     }
     const last = i === s.steps.length - 1;

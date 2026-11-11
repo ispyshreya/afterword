@@ -70,6 +70,18 @@ describe("contrast (WCAG AA)", () => {
     ).toBeGreaterThanOrEqual(3);
   });
 
+  test("playback labels read on every transport bar", () => {
+    // The episode reel's "Playing" label: cream on its own dark bar.
+    const episode = ruleColour(".episode-reel .transport");
+    const episodeBar = ruleColour(".episode-reel .transport", "background");
+    expect(ratio(episode, episodeBar)).toBeGreaterThanOrEqual(4.5);
+    // The shared Reel and Waveline bar: ink time labels on light lilac.
+    const bar = ruleColour(".transport", "background");
+    expect(ratio(token("ink"), bar)).toBeGreaterThanOrEqual(4.5);
+    // Waveline's playing marker (plum) on the reading panel.
+    expect(ratio(token("plum"), token("cream"))).toBeGreaterThanOrEqual(4.5);
+  });
+
   test("long file names are clamped with an ellipsis, not cut off", () => {
     const at = css.indexOf(".file-icon span {");
     const block = css.slice(at, css.indexOf("}", at));

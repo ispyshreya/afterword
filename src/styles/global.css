@@ -3874,14 +3874,23 @@ button.saved-frame:focus-visible {
   font-size: 9px;
   color: var(--lilac);
 }
+/* The episode's transport sits on the same dark ground as its screen, so
+   the cream "Playing" label keeps AA contrast (the shared transport bar is
+   a light lilac). */
 .episode-reel .transport {
   display: flex;
   gap: 12px;
   align-items: center;
-  color: var(--cream);
+  background: #2a1b33;
+  color: #fff6ec;
 }
 .episode-reel .transport .progress-track {
   flex: 1;
+  margin-top: 0;
+  background: #5c3f6b;
+}
+.episode-reel .transport .progress-track i {
+  background: #cdb8f0;
 }
 .title-card {
   background: #000;
