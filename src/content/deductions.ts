@@ -378,8 +378,10 @@ export function cardShownFor(slot: DeductionSlot, pinned: readonly string[]) {
   );
 }
 /**
- * Cards that solved pages used: for each card blank of each solved page,
- * the pinned card it shows. The Notebook files these under "Solved".
+ * Cards the Notebook files under "Solved": a card a solved page used (for
+ * each card blank of each solved page, the pinned card it shows) that no
+ * unsolved page still takes. A card pinned but never used stays active, and
+ * so does a used card that a page still open (in any chapter) can take.
  */
 export function cardsUsedBy(
   solved: readonly string[],
@@ -393,6 +395,11 @@ export function cardsUsedBy(
           const id = cardShownFor(slot, pinned);
           if (pinned.includes(id)) used.add(id);
         }
+  for (const d of deductions)
+    if (!solved.includes(d.id))
+      for (const slot of d.slots)
+        if (slot.type === "card")
+          for (const id of used) if (slotAccepts(slot, id)) used.delete(id);
   return used;
 }
 export function checkDeduction(deduction: Deduction, answers: string[]) {

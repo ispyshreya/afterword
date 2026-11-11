@@ -145,6 +145,68 @@ describe("cards: newest first, solved ones filed away but still usable", () => {
       expect(tray.indexOf(`data-card="${id}"`), id).toBeGreaterThan(solvedAt);
   });
 
+  test("a card files under Solved only once no open page still takes it", () => {
+    // Every card any page takes, pinned at once (future chapters included),
+    // then the pages solved one by one in story order.
+    const everyCard = [
+      ...new Set(
+        deductions.flatMap((d) => d.slots.flatMap((s) => acceptedCards(s))),
+      ),
+    ];
+    const takers = (id: string) =>
+      deductions.filter((d) =>
+        d.slots.some((s) => acceptedCards(s).includes(id)),
+      );
+    const solved: string[] = [];
+    expect(cardsUsedBy(solved, everyCard).size).toBe(0);
+    for (const page of deductions) {
+      solved.push(page.id);
+      const filed = cardsUsedBy(solved, everyCard);
+      for (const id of everyCard) {
+        const open = takers(id).filter((d) => !solved.includes(d.id));
+        const usedOnSolved = deductions.some(
+          (d) =>
+            solved.includes(d.id) &&
+            d.slots.some(
+              (s) => s.type === "card" && acceptedCards(s)[0] === id,
+            ),
+        );
+        if (open.length) expect(filed.has(id), `${page.id} ${id}`).toBe(false);
+        else if (usedOnSolved)
+          expect(filed.has(id), `${page.id} ${id}`).toBe(true);
+        // Alternatives the solved blanks did not show stay with the active cards.
+        if (!usedOnSolved && !open.length)
+          expect(filed.has(id), `${page.id} ${id}`).toBe(false);
+      }
+    }
+    // A card two pages share stays active until the later page is solved.
+    const shared = everyCard.find((id) => takers(id).length > 1);
+    expect(shared).toBeDefined();
+    const [first, later] = takers(shared!);
+    expect(cardsUsedBy([first.id], everyCard).has(shared!)).toBe(false);
+    expect(cardsUsedBy([first.id, later.id], everyCard).has(shared!)).toBe(
+      true,
+    );
+  });
+
+  test("cards pinned early for a later chapter stay active after earlier pages are solved", () => {
+    startAt(3);
+    const later = deductions.filter((d) => d.chapter > 3);
+    const early = later.flatMap((d) =>
+      d.slots.filter((s) => s.type === "card").map((s) => acceptedCards(s)[0]),
+    );
+    for (const id of early) state().pin(id);
+    expect(early.every((id) => state().evidence.includes(id))).toBe(true);
+    const used = cardsUsedBy(state().deductionsSolved, state().evidence);
+    for (const id of early) expect(used.has(id), id).toBe(false);
+    const html = render(createElement(QuestionsTab));
+    const tray = html.slice(html.indexOf('class="card-tray"'));
+    const solvedAt = tray.indexOf('class="tray-solved"');
+    expect(solvedAt).toBeGreaterThan(-1);
+    for (const id of early)
+      expect(tray.indexOf(`data-card="${id}"`), id).toBeLessThan(solvedAt);
+  });
+
   test("the Evidence tab sorts newest first by default and folds solved cards", () => {
     startAt(2);
     const html = render(createElement(EvidenceTab));
