@@ -7,13 +7,18 @@
 - Phase B (only after owner go): E1-E4 (+R5), D1, D3, D4, D5, D7, S4-S7 (if slice proved), M1, O1-O2, T1, H1, SUMMARY.md Round 15 section.
 - Token rules: helpers search with rg, never read whole folders/big content files; all check output piped to files, read tail only. Helper runs full check list before its final commit. Manager runs the full suite only at the checkpoint(s) and at the end; between those, reviews helper summary, git diff --stat, diff scan and CI.
 - Owner save: fresh read-only backup with hashes in .scratch/owner-save-backup-2026-11-11/ (owner replayed since the 11-09 backup). Never touch; every change must keep it loading.
-- Current helper: 15-0
-- Current step: 15-0 helper running
+- Current helper: 15-1
+- Current step: 15-1 helper (slice S1-S3, S8, D2, D6) starting
 - Continuations used (current helper): 0 of 2
 
 ### Round 15 log
 - Setup: REPLAY_FEEDBACK.md and ROUND15_PLAN.md committed and pushed (24d1700, on top of owner commit cb1a3aa). Owner save backed up 2026-11-11.
 - 15-0: helper started (R1-R4, R6-R8). Continuations used: 0 of 2.
+- 15-0: helper commits 52ce329 (R7), 05d2697 (R2 R3 R8), 0519a16 (R1), 01d09c8 (R6), 756f804 (R4), e35054b (deductions script), fa83ff9 (report); unit 797 -> 820, all checks reported pass (drag fps 161.7; a11y 0 failures, lowest 4.81:1 / 3.81:1 large). R4: no overlay existed after cb1a3aa; three hard-to-read clues fixed. test:environment flaked twice (Dropbox Vite-cache lock; corkboard pan) then passed twice. Commit messages spoiler-free; diff scan clean. Owner backup copies load. Pushed. Owner decisions pending: three extra blank labels (recording / settings page / calendar entry); check darker portrait detail on next play.
+- Owner added R9 (voicemail line + supporting note) to 15-0; committed d60153e; sent to the 15-0 helper as an owner follow-up.
+- Owner decisions (2026-11-11): R8 keep the three extra labels (recording / settings page / calendar entry). R9 applied as 15-0 follow-up, then 15-1. Owner checks the darker portrait detail on next play.
+- 15-0 R9: helper commit 8d275dd (one voicemail line reworded, one supporting board card in the same chapter, scoped baselines/tests; report section in session-15-0.md); unit 820 -> 821; content checks reported pass. Helper session ended on a usage limit after committing (not a failure). Commit message spoiler-free. PASS. 15-0 complete.
+- 15-1: helper started (S1-S3, S8, D2, D6). Continuations used: 0 of 2.
 
 ## Round 14 (fix round from the owner's first blind playthrough)
 
