@@ -35,14 +35,14 @@ export type PortraitSpec = {
   clothingColor: string;
   /** Lines at the eyes and forehead. */
   older?: boolean;
-  /** Crescent scar through the left eyebrow, a 1px #E8A0A8 curve. */
+  /** Crescent scar through the left eyebrow, a 1px #B4566A curve (dark rose, so it reads on skin and as a break in the brow). */
   scar?: boolean;
   /** Forensic age-progression render: grey backdrop, muted colours. */
   sketch?: boolean;
 };
 
 /** The scar colour the spec fixes, so the match is visually provable. */
-export const SCAR_COLOR = "#e8a0a8";
+export const SCAR_COLOR = "#b4566a";
 
 /** Minimal drawing surface: a canvas context satisfies it. */
 export type PixelTarget = {

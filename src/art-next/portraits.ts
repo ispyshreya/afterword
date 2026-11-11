@@ -5,7 +5,7 @@ export type { FaceShape, HairStyle, PixelTarget, PortraitSpec } from "../engine/
 export { hashedSpec } from "../engine/procedural/portrait";
 
 export type PortraitSprite = { palette: Record<string, string | null>; rows: string[] };
-export const SCAR_COLOR = "#e8a0a8";
+export const SCAR_COLOR = "#b4566a";
 export const SCAR_PIXELS: [number, number][] = [[16,14],[15,15],[15,16],[15,17],[16,18]];
 const INK = "#3b2e4a", CREAM = "#fff6ec";
 const SHAPES: Record<FaceShape, number[]> = {

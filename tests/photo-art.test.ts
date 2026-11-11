@@ -9,6 +9,15 @@ import {
 } from "../src/engine/procedural/notebookPainter";
 import { content } from "../src/content";
 import { photoArt } from "../src/content/media";
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { contentById } from "../src/content";
+import Snapshots from "../src/apps/Snapshots/Snapshots";
+import { initialData, useGame } from "../src/engine/state/store";
+import { chapterStartState } from "../src/engine/state/startAtChapter";
+import { portraitSpec } from "../src/content/portraits";
+import { SCAR_COLOR } from "../src/art-next/portraits";
 
 function draw(scene: string, seed: string, variant: string) {
   const calls: (string | number)[][] = [];
@@ -118,5 +127,62 @@ describe("camera roll art direction", () => {
     expect(draw("jetty", "coast", "photo:20:lantern")).not.toEqual(
       draw("jetty", "coast", "photo:14:quiet"),
     );
+  });
+
+  test("an album photo is only its picture and caption, with nothing laid over it", () => {
+    useGame.setState({
+      ...chapterStartState(4, initialData()),
+      started: true,
+    });
+    Object.assign(useGame.getInitialState(), useGame.getState());
+    const html = renderToStaticMarkup(createElement(Snapshots));
+    const tiles = [
+      ...html.matchAll(/<button class="photo-open"[^>]*>(.*?)<\/button>/g),
+    ];
+    expect(tiles.length).toBeGreaterThan(0);
+    for (const [, inner] of tiles)
+      expect(inner).toMatch(
+        /^<canvas class="scene"[^>]*><\/canvas><span>[^<]*<\/span>$/,
+      );
+    // The notebook scan is one of them, painted as the notebook drawing.
+    expect(photoArt(contentById.E_DOODLE_2009).scene).toBe("doodle");
+  });
+  test("printed and filed pictures are shown at an integer scale", () => {
+    const router = readFileSync("src/apps/AppRouter.tsx", "utf8");
+    const at = router.indexOf('className="reader-illustration"');
+    const width = Number(/width=\{(\d+)\}/.exec(router.slice(at))![1]);
+    expect(width % 160).toBe(0);
+    expect(width).toBeGreaterThanOrEqual(320);
+  });
+  test("the brow scar reads against the shared face's skin", () => {
+    const skin = portraitSpec("Tess").skin!;
+    expect(portraitSpec("CallieAged").skin).toBe(skin);
+    const lum = (hex: string) => {
+      const n = parseInt(hex.slice(1), 16);
+      const c = (v: number) => {
+        const x = v / 255;
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      };
+      return (
+        0.2126 * c(n >> 16) + 0.7152 * c((n >> 8) & 255) + 0.0722 * c(n & 255)
+      );
+    };
+    const [a, b] = [lum(SCAR_COLOR), lum(skin)].sort((x, y) => y - x);
+    expect((a + 0.05) / (b + 0.05)).toBeGreaterThanOrEqual(2);
+  });
+  test("the doorbell visitor wears the handover watch on a visible wrist", () => {
+    const hearth = readFileSync("src/apps/HearthHome/HearthHome.tsx", "utf8");
+    expect(hearth).toMatch(
+      /className="hooded-arm">\s*<span className="watch-dial" \/>/,
+    );
+    const css = readFileSync("src/styles/global.css", "utf8");
+    const rule = (sel: string) =>
+      new RegExp(`${sel.replace(".", "\\.")} \\{([^}]*)\\}`).exec(css)![1];
+    // The dial is large enough to show its hand, and its band is steel.
+    expect(
+      Number(/width: (\d+)px/.exec(rule(".watch-dial"))![1]),
+    ).toBeGreaterThanOrEqual(12);
+    expect(rule(".hooded-arm:before")).toMatch(/#c8ccd1/);
+    expect(rule(".watch-dial:after")).toMatch(/border-left/);
   });
 });

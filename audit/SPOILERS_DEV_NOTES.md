@@ -728,3 +728,29 @@ word blank ("The vice president in {2} is the same man as the founder in
   Notebook intro until mounted, and under the TIDEPOOL password form.
 - tests/volume-key-clue.test.ts proves the initials of canon episodes 1-7
   are the key's third piece in place (and episodes 2-8 are not).
+
+### R4 visual clues
+- Padlock: no overlay element exists in Snapshots (grid tiles and the large
+  view are only the scene canvas plus caption; a new test checks the tiles).
+  The "padlock" the owner saw was the pre-cb1a3aa doodle painter (a stroked
+  rectangle plus an arc), which cb1a3aa replaced with paintNotebook /
+  paintLantern; the existing photo-art test guards against it. No real
+  photo state exists to badge, so nothing moved to a corner badge.
+- IMG_0874 (E_DOODLE_2009) and ep06_script_TA_edits.pdf (E_DOODLE_SCRIPT)
+  draw the same paintLantern pixels (crooked handle, three rays, flame); the
+  script puts it in the right margin. Verified by render.
+- Scar: SCAR_COLOR #e8a0a8 was nearly the skin's luminance (about 1.05:1)
+  and hard to see; now #b4566a (dark rose, about 2.3:1 on the shared
+  producer skin), same pixels, both portraits. Test: >= 2:1.
+- Reader illustrations (callie_age_progression.png, Bangor photo, Marcus
+  avatar in readers) were drawn at 240px (1.5x, blurry single pixels); now
+  320px (2x integer, ART_STYLE).
+- Doorbell 1:09 frame: the hooded figure was a blob with a 10px pale square
+  that did not read as a watch. Now a rim-lit jacket, a raised forearm, a
+  steel band, a mint dial and an L hand, the same parts and colours as the
+  anniversary handover frame.
+- Faces (Bangor 2010 officer vs Marcus avatar): same square face, eyes and
+  mustache; fine. The article text says Wren circled the photo in red; the
+  picture has no red ring (cosmetic, not fixed). afterword.com/team has no
+  headshot although the dossier mentions one (Ch7 text only).
+- Jetty photo IMG_0917: clear jetty and tower; GPS in Info. Fine.

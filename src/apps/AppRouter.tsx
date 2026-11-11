@@ -126,11 +126,13 @@ export function EvidenceReader({
       <div className="file-date">{item.date.replace("T", " · ")}</div>
       {picture && !item.title.endsWith(".pdf") && item.kind !== "pdf" && (
         <div className="reader-illustration">
+          {/* 2x: an integer scale keeps one-pixel details (a scar, a pen
+              line) crisp and visible. */}
           <Scene
             scene={picture.scene}
             seed={picture.seed}
             variant={picture.variant}
-            width={240}
+            width={320}
           />
         </div>
       )}

@@ -130,7 +130,9 @@ export default function HearthHome() {
               />
               {frameArt(current).figure && (
                 <div className="hooded-figure">
-                  <span className="watch-dial" />
+                  <span className="hooded-arm">
+                    <span className="watch-dial" />
+                  </span>
                 </div>
               )}
               <small>
