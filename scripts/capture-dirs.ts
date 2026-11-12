@@ -68,6 +68,11 @@ export const captureKinds = {
     env: "AFTERWORD_DEDUCTION_CAPTURES",
     tracked: "audit/screenshots/SPOILERS/deductions",
   },
+  /** Ending cutscene shots from the cutscene check (opt-in, story content). */
+  cutscenes: {
+    env: "AFTERWORD_CUTSCENE_SHOTS",
+    tracked: "audit/screenshots/SPOILERS/cutscenes",
+  },
   /** Packaged-build checks: layout, portable launch, smoke test. */
   build: {
     env: "AFTERWORD_BUILD_CAPTURES",

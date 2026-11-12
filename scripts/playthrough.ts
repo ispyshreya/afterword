@@ -12,6 +12,8 @@ import { contentById, keyRecordingId } from "../src/content";
 import { fileNameOf } from "../src/content/filesystem";
 import { MISNAMED_FILE, MISNAMED_RECORDING } from "../src/content/recovered";
 import { passBoot } from "./boot";
+import { endingCutscenes } from "../src/content/cutscenes";
+import { shotsFor } from "../src/engine/vfx/cutscene";
 import { captureDir } from "./capture-dirs";
 let page: Page, app: ElectronApplication;
 // Route screenshots show story content: scratch folder by default, the
@@ -612,6 +614,34 @@ async function finishRoute() {
     );
   }, target);
   console.log("ENDING REACHED", target);
+  // Record every cutscene shot, episode line and closing light the epilogue
+  // shows (as a string, so the bundler adds no helpers the page lacks).
+  await page.evaluate(`(() => {
+    const log = (window.__cutscene = { shots: [], lines: [], finalLight: false, captionsMissing: 0 });
+    const look = () => {
+      const fig = document.querySelector(".cutscene");
+      const shot = fig && fig.getAttribute("data-shot");
+      if (shot && log.shots[log.shots.length - 1] !== shot) {
+        log.shots.push(shot);
+        const cap = document.querySelector(".cutscene-screen .cutscene-caption");
+        if (!cap || !cap.textContent.trim()) log.captionsMissing++;
+      }
+      const stage = document.querySelector(".episode-stage");
+      const line = stage && stage.getAttribute("data-line");
+      if (line !== null && line !== undefined && log.lines[log.lines.length - 1] !== line) {
+        log.lines.push(line);
+        if (!stage.querySelector(".cutscene-canvas") || !stage.querySelector(".cutscene-caption b")) log.captionsMissing++;
+      }
+      if (document.querySelector('[data-step="done"]') && document.querySelector(".webcam-led.on.held[data-final]"))
+        log.finalLight = true;
+    };
+    new MutationObserver(look).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-shot", "data-line", "data-step"] });
+    look();
+  })()`);
+  const runFlags = await page.evaluate(async () => {
+    const saves = await window.afterword!.load();
+    return (saves.autosave as { state?: { flags?: string[] } })?.state?.flags ?? [];
+  });
   if (!appExe && target !== "E0") {
     // The climax ran around the route's actions; only a wipe that ran out
     // crashes, once, and nothing of it is left behind.
@@ -676,6 +706,22 @@ async function finishRoute() {
     else await page.waitForTimeout(1000);
   }
   if (!finished) throw new Error("The epilogue never reached its last screen");
+  // The cutscene played every shot this run earned, in order, captioned.
+  const log = (await page.evaluate("window.__cutscene")) as {
+    shots: string[];
+    lines: string[];
+    finalLight: boolean;
+    captionsMissing: number;
+  };
+  const expectedShots = shotsFor(endingCutscenes[target as keyof typeof endingCutscenes], runFlags).map((s) => s.id);
+  if (log.shots.join() !== expectedShots.join())
+    throw new Error(`Cutscene shots ${log.shots.join()} != ${expectedShots.join()}`);
+  if (log.captionsMissing) throw new Error(`${log.captionsMissing} cutscene beats without a caption`);
+  if ((target === "C" || target === "D") && !log.lines.length)
+    throw new Error("The episode's speaker never appeared");
+  if (target === "A" && !log.finalLight)
+    throw new Error("The ending did not close on the camera light");
+  console.log("CUTSCENE VERIFIED", target, log.shots.length, log.lines.length);
   console.log("EPILOGUE VERIFIED", target);
 }
 

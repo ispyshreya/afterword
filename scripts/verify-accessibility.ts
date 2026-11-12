@@ -21,6 +21,11 @@
 //      stop screen and the reboot card get the contrast check at the top
 //      corruption level; then its motion and flashing variants run
 //      (verify-climax.ts).
+//   8. The ending cutscenes, replayed from the gallery: the captions, the
+//      news headline cards, the episode's speaker captions and the closing
+//      camera-light screen get the contrast check; then every ending's
+//      shots, their motion and flashing variants, keyboard Continue and the
+//      frame rate run (verify-cutscenes.ts).
 //
 // Prints component selectors, colours and counts only (never the text).
 // Run after `npm run build`:  npm run test:a11y
@@ -37,6 +42,7 @@ import { passBoot } from "./boot";
 import { verifyReduceMotion } from "./verify-reduce-motion";
 import { verifyKeyboardPin } from "./verify-keyboard-pin";
 import { verifyClimax } from "./verify-climax";
+import { verifyCutscenes } from "./verify-cutscenes";
 
 const levels = (process.env.AFTERWORD_A11Y_LEVELS || "0,1,2,3,4,5")
   .split(",")
@@ -596,6 +602,73 @@ async function climaxPass(failures: Failure[], counts: { pairs: number }, missin
   }
 }
 
+// ------------------------------------------------------------ ending cutscenes
+
+/**
+ * The cutscene captions and headline cards, an episode line and the closing
+ * camera-light screen, replayed from the endings gallery with the sweep's
+ * reduced-effect settings (each shot is then one held frame).
+ */
+async function cutscenePass(failures: Failure[], counts: { pairs: number }, missing: Set<string>) {
+  const profile = await profileAt(0);
+  const state = {
+    ...pickData({ ...chapterStartState(2, initialData()), started: true }),
+    endingsSeen: ["E0", "A", "B", "C", "D"],
+  };
+  await writeFile(
+    join(profile, "saves", "autosave.json"),
+    JSON.stringify({ state, version: 1, savedAt: "2026-11-12T00:00:00Z" }),
+  );
+  const { app, page } = await launch(profile);
+  const remember = async (n: number) => {
+    await page.locator(".ending-grid article").nth(n).getByRole("button", { name: "Remember", exact: true }).click();
+  };
+  const next = () => page.getByRole("button", { name: "Continue →", exact: true }).click({ timeout: 2000 }).catch(() => undefined);
+  try {
+    await page.getByRole("button", { name: /^Endings/ }).click();
+    // A good ending: through the finale to its cutscene, then the episode.
+    await remember(3);
+    await page.getByRole("button", { name: "Continue to epilogue →", exact: true }).click({ timeout: 10000 }).catch(() => undefined);
+    const cut = page.locator(".cutscene");
+    if (!(await cut.waitFor({ timeout: 10000 }).then(() => true, () => false))) missing.add("cutscene shot");
+    else {
+      for (let i = 0; i < 12; i++) {
+        await page.waitForTimeout(700);
+        await contrastPass(page, 0, failures, counts, "cutscene");
+        if (await page.locator(".episode-stage").count()) break;
+        await next();
+        await page.waitForTimeout(100);
+        if (await page.locator(".episode-stage").count()) {
+          await page.waitForTimeout(700);
+          await contrastPass(page, 0, failures, counts, "cutscene");
+          break;
+        }
+      }
+      if (!(await page.locator(".episode-stage").count())) missing.add("episode speaker");
+    }
+    for (let i = 0; i < 20 && !(await page.getByRole("button", { name: "Back to the gallery", exact: true }).count()); i++) {
+      await next();
+      await page.waitForTimeout(300);
+    }
+    await page.getByRole("button", { name: "Back to the gallery", exact: true }).click();
+    // The ending that closes on the camera light: its caption and closing line.
+    await remember(1);
+    for (let i = 0; i < 20 && !(await page.locator('[data-step="ledShot"]').count()); i++) {
+      await next();
+      await page.waitForTimeout(300);
+    }
+    if (!(await page.locator('[data-step="ledShot"]').count())) missing.add("camera light shot");
+    else {
+      await page.waitForTimeout(1200);
+      await contrastPass(page, 0, failures, counts, "cutscene");
+      await page.locator('[data-step="done"]').waitFor({ timeout: 5000 });
+      await contrastPass(page, 0, failures, counts, "cutscene");
+    }
+  } finally {
+    await app.evaluate(({ app }) => app.exit()).catch(() => {});
+  }
+}
+
 // ------------------------------------------------------------ camera notch
 
 /** Per corruption level: the notch against the wallpaper, the lit light against the notch. */
@@ -880,6 +953,7 @@ async function main() {
   }
 
   await climaxPass(failures, counts, missing);
+  await cutscenePass(failures, counts, missing);
 
   for (const size of [115, 130]) {
     ({ app } = await launch(await profileAt(0, size)));
@@ -984,6 +1058,7 @@ async function main() {
 main()
   .then(verifyReduceMotion)
   .then(verifyClimax)
+  .then(verifyCutscenes)
   .then(verifyKeyboardPin)
   .catch((e) => {
     console.error(e);
