@@ -162,10 +162,14 @@ describe("content continuity", () => {
   });
 
   test("file names are unique within each folder (AW-028)", () => {
-    const files = content.filter((c) =>
-      ["My Files", "Waveline", "Snapshots", "Tally", "Notes", "Reel"].includes(
-        c.app,
-      ),
+    // A reading of another file (how it sounds played another way) is not
+    // a file of its own.
+    const files = content.filter(
+      (c) =>
+        !c.readingOf &&
+        ["My Files", "Waveline", "Snapshots", "Tally", "Notes", "Reel"].includes(
+          c.app,
+        ),
     );
     const seen = new Map<string, string>();
     for (const f of files) {

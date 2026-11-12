@@ -4,11 +4,16 @@
 import { content, contentById } from "../src/content";
 import { fileNameOf } from "../src/content/filesystem";
 import {
+  BACKMASK_FILE,
   MISNAMED_FILE,
   MISNAMED_RECORDING,
   timedNote,
 } from "../src/content/recovered";
-import { WATCH_SECONDS, WATCH_SETTLE } from "../src/content/chapters/ch3";
+import {
+  BACKMASK_MODE,
+  WATCH_SECONDS,
+  WATCH_SETTLE,
+} from "../src/content/chapters/ch3";
 import {
   RESET_FORM,
   RESET_TOOL,
@@ -67,11 +72,20 @@ export function resetAccount() {
   if (resetAccepted(typedAnswers())) g().useTool(RESET_TOOL, RESET_VALUE);
 }
 
+/** Open the flipped memo and set it to play reversed at half speed. */
+export function hearBackmask() {
+  g().openEvidence(BACKMASK_FILE);
+  g().setPlayback(BACKMASK_FILE, BACKMASK_MODE);
+}
+
 /** Whatever the current chapter's desktop puzzles need. */
 export function playDesktopPuzzles(chapter = g().chapter) {
   if (chapter === 1) resetAccount();
   if (chapter === 2) renameMemo();
-  if (chapter === 3) beWatchedTwice();
+  if (chapter === 3) {
+    beWatchedTwice();
+    hearBackmask();
+  }
   if (chapter === 5) openTimedNote();
 }
 

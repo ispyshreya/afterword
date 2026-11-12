@@ -86,6 +86,20 @@ export const storyRules: Rule[] = [
   ...queueClearRules,
 ];
 
+/**
+ * Files a chapter brings out as it starts (its `chapterStarted` rules'
+ * `revealFile` actions). A save made inside or after that chapter before
+ * such a file existed gets it on load (engine/state/progression.ts).
+ */
+export const startReveals = (chapter: number): string[] =>
+  chapters[chapter]?.rules
+    .filter(
+      (r) => r.when.event === "chapterStarted" && r.when.chapter === chapter,
+    )
+    .flatMap((r) =>
+      r.do.flatMap((a) => ("revealFile" in a ? [a.revealFile] : [])),
+    ) ?? [];
+
 /** Marcus's surface tasks per chapter. */
 export const chapterTasks = (chapter: number): ObjectiveDef[] =>
   chapters[chapter]?.tasks ?? [];

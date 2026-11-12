@@ -16,11 +16,13 @@ test("the ordinary-life archive meets its collection sizes", () => {
   expect(calendar).toHaveLength(31);
   expect(episodes).toHaveLength(8);
   // Four voice memos in Waveline: the ordinary ones plus the one that is
-  // evidence; a fifth is the recording found by renaming its file.
+  // evidence; a fifth is the recording found by renaming its file, a sixth
+  // turns up in Chapter 3, and a seventh is how that one reads played
+  // another way.
   expect(voiceMemos).toHaveLength(3);
   expect(
     content.filter((c) => c.app === "Waveline" && c.folder === "Voice memos"),
-  ).toHaveLength(5);
+  ).toHaveLength(7);
   expect(
     content.filter(
       (c) =>

@@ -363,14 +363,19 @@ export class AudioEngine {
     return () => bed.stop();
   }
 
-  /** Play a rendered buffer (the outro) on the voice bus. */
-  playBuffer(samples: Float32Array, offset = 0) {
+  /**
+   * Play a rendered buffer (the outro, the flipped memo): generated samples
+   * (48 kHz) on the voice bus from `offset` seconds into them, at `rate`
+   * (0.5 = half speed, an octave lower).
+   */
+  playBuffer(samples: Float32Array, offset = 0, rate = 1) {
     const ctx = this.ctx;
     if (!ctx) return null;
     const b = ctx.createBuffer(1, samples.length, 48000);
     b.getChannelData(0).set(samples);
     const source = ctx.createBufferSource();
     source.buffer = b;
+    source.playbackRate.value = rate;
     source.connect(this.buses.voice);
     source.start(0, offset);
     return source;

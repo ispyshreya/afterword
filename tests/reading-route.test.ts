@@ -8,7 +8,12 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { meetDesktopPuzzles, playDesktopPuzzles } from "./desktop-puzzles";
 import { content, contentById } from "../src/content";
-import { chapterTasks, mustDoFor, storyRules } from "../src/content/chapters";
+import {
+  chapterTasks,
+  desktopPuzzles,
+  mustDoFor,
+  storyRules,
+} from "../src/content/chapters";
 import {
   bankStatementIds,
   catalogFlag,
@@ -111,11 +116,16 @@ describe("every place that could need listening has a reading route", () => {
           : "seen" in c
             ? c.seen.map((id) => [id])
             : [];
+    // A desktop puzzle's hook task is met by opening its file, and a
+    // recording opened in Waveline shows its transcript: that is reading.
+    const metByOpening = new Set(
+      desktopPuzzles.flatMap((p) => ("opened" in p.met ? [p.met.opened] : [])),
+    );
     let recordingTasks = 0;
     for (let chapter = 0; chapter <= 7; chapter++)
       for (const task of chapterTasks(chapter))
         for (const group of groupsOf(task.counter.of))
-          if (group.some(isMedia)) {
+          if (group.some(isMedia) && !group.every((id) => metByOpening.has(id))) {
             recordingTasks++;
             expect(group.some(isText), `${task.id}: ${group[0]}`).toBe(true);
           }
@@ -260,6 +270,7 @@ describe("the whole game, reading only", () => {
   test("Chapter 3: tasks and pages", () => {
     state().fire({ type: "appOpened", id: "Processes" });
     hearthDevices.forEach((d) => read(hearthDeviceKey(d)));
+    meetDesktopPuzzles(3);
     expect(tasksDone(3)).toBe(true);
     solveChapter(3);
     expect(state().chapter).toBe(4);

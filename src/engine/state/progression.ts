@@ -1,4 +1,5 @@
 import {
+  startReveals,
   mustDoFor,
   QUEUE_CLEAR_CHAPTERS,
   QUEUE_CLEAR_NOTE,
@@ -10,6 +11,8 @@ import { chatDeliveries, chatIndex, chatPinId } from "../../content/pins";
 import { meets, MustDo, RuleState } from "../../content/rules";
 import { beatById, beats, choiceKey, lineText } from "../../content/chat";
 import type { ChatMessage } from "./store";
+import { contentById, revealedFlag } from "../../content";
+import { newsKey } from "../../content/news";
 
 /**
  * Chapter gating (strict progression). A chapter with deductions ends when
@@ -132,6 +135,29 @@ export function queueClearNote(
     (m) => m.who === "Marcus" && m.chapter === s.chapter && said.has(m.text),
   );
   return open && told ? QUEUE_CLEAR_NOTE : null;
+}
+
+/**
+ * A save made inside or after a chapter, from before that chapter's start
+ * brought out a file, gets the file on load. In the save's own chapter it
+ * carries the new-item mark it would have had (a chapter's must-do item can
+ * need it, so the chapter stays completable).
+ */
+export function repairStartReveals<
+  T extends { chapter: number; flags: string[]; fresh?: string[] },
+>(data: T): T {
+  let flags = data.flags,
+    fresh = data.fresh;
+  for (let chapter = 1; chapter <= data.chapter; chapter++)
+    for (const id of startReveals(chapter)) {
+      const flag = revealedFlag(id);
+      if (flags.includes(flag)) continue;
+      flags = [...flags, flag];
+      const app = contentById[id]?.app;
+      if (chapter === data.chapter && app && Array.isArray(fresh))
+        fresh = [...fresh, newsKey(app, id)];
+    }
+  return flags === data.flags ? data : { ...data, flags, fresh };
 }
 
 /** Fields of a save that the repair below reads and writes. */

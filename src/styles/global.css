@@ -2149,6 +2149,32 @@ textarea {
   flex: 1;
   accent-color: var(--plum);
 }
+/* Waveline's direction and speed: a row under the transport. */
+.playback-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 0 15px 12px;
+  background: #e6dfea;
+}
+.playback-modes button {
+  font-size: 12px;
+}
+.playback-speed {
+  display: inline-flex;
+  gap: 4px;
+}
+.playback-state {
+  font-family: "VT323";
+  font-size: 16px;
+  color: #4a3557;
+}
+.heard-caption {
+  margin: 0;
+  font-style: italic;
+  color: #4a3557;
+}
 .transcript-header {
   font-family: "Silkscreen";
   font-size: 8px;

@@ -267,11 +267,15 @@ describe("additions only", () => {
     "ch5.timedNote",
     "ch5.timedNoteSeen",
     "ch5.timedNoteOpened",
-    // Round 15 helper 5: the Chapter 1 account reset (beat and must-do ids
-    // share the puzzle id).
+    // Round 15 helper 5: the Chapter 1 account reset and the Chapter 3
+    // flipped memo (beat and must-do ids share the puzzle id).
     "ch1.accountReset",
     "ch1.resetSeen",
     "ch1.resetDone",
+    "ch3.backmask",
+    "ch3.backmaskArrives",
+    "ch3.backmaskSeen",
+    "ch3.backmaskSet",
     // The wipe's climax lines (round 15, E1): their beats and rules.
     ...CLIMAX_LINES.flatMap((l) => [l.beat, `${l.beat}.line`]),
   ]);

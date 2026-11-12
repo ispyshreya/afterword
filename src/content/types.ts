@@ -28,6 +28,11 @@ export type ContentItem = {
   requires?: string;
   /** This file's name hides what it is: the id of the item it really holds. */
   disguises?: string;
+  /**
+   * This item is how another file sounds when played a certain way: it
+   * shows inside that file (Waveline), never as a file of its own.
+   */
+  readingOf?: string;
   thread?: string;
 };
 export type Evidence = ContentItem & { evidenceId: string };

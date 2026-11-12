@@ -93,3 +93,72 @@ export const timedNotes: ContentItem[] = [
     { requires: "revealed" },
   ),
 ];
+
+/**
+ * A memo recorded to be heard another way (Chapter 3): Wren sped it up and
+ * flipped it, so it plays as a squeak. Waveline's Reverse with the speed at
+ * half puts it back (engine/procedural/backmask.ts makes the sound). The
+ * file's own transcript is the auto-transcriber's guess; the words are the
+ * second item, revealed the first time it is heard the right way round.
+ */
+export const BACKMASK_FILE = "memo_backmask";
+export const BACKMASK_WORDS = "memo_backmask_words";
+/** The playback setting that makes it speech: reversed, at half speed. */
+export const BACKMASK_RATE = 0.5;
+/** Length of the file as recorded (it lasts twice this at half speed). */
+export const BACKMASK_SECONDS = 26;
+const BACKMASK_DATE = "2026-01-31";
+
+/** The auto-transcriber's guess at a fast, reversed voice. */
+const backmaskGuess = [
+  "[Auto-transcript · confidence 4% · language not detected]",
+  "skee-ra lo'ob vahn tee-sik oom-pa",
+  "deer-ta noh-voh shee kal-ip mor-toh",
+  "rah-veek ta-loh sim-pa, dree-ah von",
+  "oh-sin te-rak, vee-loh oom kah-rash",
+  "[Auto-transcript stopped: no recognisable speech]",
+].join("\n");
+
+export const backmaskFiles: ContentItem[] = [
+  item(
+    BACKMASK_FILE,
+    `memo_${BACKMASK_DATE}.m4a — cold open, flipped`,
+    "Waveline",
+    backmaskGuess,
+    "Voice memos",
+    BACKMASK_DATE,
+    3,
+    {
+      kind: "audio",
+      duration: BACKMASK_SECONDS,
+      requires: "revealed",
+      sizeBytes: 1248420,
+    },
+  ),
+  item(
+    BACKMASK_WORDS,
+    `memo_${BACKMASK_DATE}.m4a — reversed, half speed`,
+    "Waveline",
+    "WREN: Okay. If you can understand this, you played it backwards and slowly. Good. You were patient.\nWREN: There is a program on this laptop I did not install. It sits in the process list with a cheerful little name, and the fan wakes up for it at night.\nWREN: It has a birthday. October third, late, a few minutes after I opened something I should never have trusted. Put the time it was installed next to my mail from that night.\nWREN: I am not taking it off. If I take it off, whoever put it there will know I found it.\nWREN: So I am saying this backwards and fast. It reads everything I type. I do not think it listens.\nWREN: Lid down when you are not using it. Say goodnight to the plant.\n[The recorder clicks off.]",
+    "Voice memos",
+    BACKMASK_DATE,
+    3,
+    {
+      kind: "audio",
+      duration: BACKMASK_SECONDS / BACKMASK_RATE,
+      requires: "revealed",
+      readingOf: BACKMASK_FILE,
+    },
+  ),
+];
+
+/** Wren's note about the trick (Notes, Chapter 3). */
+export const backmaskNote: ContentItem = item(
+  "note_backmask",
+  "Cold open idea (probably too much)",
+  "Notes",
+  "Cold open idea, stolen from every album my mom owned: record a line, then speed it up and flip it, so it plays as a squeaky backwards mess. The listener who cares can put it back. In Waveline that is Reverse, then half speed. It only turns into words with both at once. One or the other is just a different kind of mess.\n\nTess says this is “a lot”. Tess is right. Keeping the file anyway. Might be useful for something one day.",
+  "Wren’s notes",
+  "2025-11-20",
+  3,
+);

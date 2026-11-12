@@ -1,6 +1,17 @@
-import { chapterRules, Condition, MustDo, ObjectiveDef, Rule } from "../rules";
+import {
+  chapterRules,
+  Condition,
+  DesktopPuzzle,
+  MustDo,
+  ObjectiveDef,
+  puzzleTasks,
+  Rule,
+} from "../rules";
 import { dayCountCommentId } from "../media";
 import { hearthDeviceKey, hearthDevices } from "./taskLists";
+import { revealedFlag } from "../index";
+import { BACKMASK_FILE, BACKMASK_WORDS, backmaskNote } from "../recovered";
+import { playbackMode } from "../media";
 
 // Chapter 3 — "Ghost in the Machine".
 
@@ -76,7 +87,8 @@ const watchRules: Rule[] = [
   ...watchApps.map(
     (app): Rule => ({
       id: watchBeat(app),
-      when: { event: "fileOpened", app },
+      // The flipped memo draws its own line (backmaskSeen) instead.
+      when: { event: "fileOpened", app, notId: [BACKMASK_FILE] },
       once: true,
       if: {
         all: [
@@ -122,8 +134,102 @@ export const mustDo: MustDo[] = [
   },
 ];
 
+/**
+ * A memo recorded to be heard another way (content/recovered.ts). It turns
+ * up in Waveline as the chapter starts; set to play reversed at half speed it
+ * is speech, and its transcript becomes the words.
+ */
+export const BACKMASK_SOLVED = revealedFlag(BACKMASK_WORDS);
+/** The Waveline setting that turns it into words (see playbackMode). */
+export const BACKMASK_MODE = playbackMode(true, 0.5);
+export const BACKMASK_SEEN_NOTE =
+  "That memo in Waveline squeaks like a tape on fast-forward, and the transcript is nonsense. Wren called it “flipped”… maybe it was made to be played some other way.";
+/** Professor's hints once the memo has been opened (Notebook). */
+export const BACKMASK_HINT = "ch3.backmask";
+export const backmaskHints: readonly [string, string, string] = [
+  "Professor has his ears flat at a squeaky memo in Waveline. It was recorded to be heard another way.",
+  "Wren’s cold open idea in Notes says how she made it, and how to put it back. Waveline has a Reverse switch and a speed setting under the waveform.",
+  "In Waveline, choose the flipped memo, switch Reverse on and set the speed to 0.5×. Press Play to hear it, or read the transcript.",
+];
+export const backmaskHintOpen: Condition = {
+  all: [
+    { chapter: 3 },
+    { opened: BACKMASK_FILE },
+    { notFlag: BACKMASK_SOLVED },
+  ],
+};
+
+/** The memo as a puzzle: hook, Notebook question and payoff (see DesktopPuzzle). */
+export const backmaskPuzzle: DesktopPuzzle = {
+  id: BACKMASK_HINT,
+  chapter: 3,
+  hooks: [
+    {
+      task: {
+        id: "ch3.unplayable",
+        text: "Check the voice memo Waveline couldn’t transcribe",
+        counter: { of: { opened: [BACKMASK_FILE] }, target: 1 },
+        doneWhen: { flag: BACKMASK_SOLVED },
+      },
+    },
+    // The memo turns up in Waveline with a new-item mark (content/news.ts).
+    { dot: `Waveline::${BACKMASK_FILE}` },
+    { note: backmaskNote.id },
+  ],
+  question: "Why does that memo in Waveline sound like nonsense?",
+  met: { opened: BACKMASK_FILE },
+  solved: { flag: BACKMASK_SOLVED },
+  answer:
+    "It had to be played backwards and slowly. Wren found a program on her laptop that she never installed… and she says to check when it arrived against her mail from that night.",
+  payoff: { item: BACKMASK_WORDS, feeds: "D3.1" },
+  mustDo: {
+    id: "ch3.backmask",
+    done: { flag: BACKMASK_SOLVED },
+    // A player meets it by opening the memo.
+    replay: [{ chat: "ch3.backmask" }, { notebookNote: BACKMASK_SEEN_NOTE }],
+    note: "That squeaky memo in Waveline is still nonsense to me. Wren made it that way on purpose… I should try playing it differently.",
+  },
+  hints: backmaskHints,
+  hintOpen: backmaskHintOpen,
+};
+export const puzzles: DesktopPuzzle[] = [backmaskPuzzle];
+tasks.push(...puzzleTasks(puzzles));
+mustDo.push(...puzzles.map((p) => p.mustDo));
+
 export const rules = chapterRules(3, [
   ...watchRules,
+  {
+    // The memo shows up in Waveline (its mark says it is new).
+    id: "ch3.backmaskArrives",
+    when: { event: "chapterStarted" },
+    if: { notFlag: revealedFlag(BACKMASK_FILE) },
+    do: [{ revealFile: BACKMASK_FILE }],
+  },
+  {
+    id: "ch3.backmaskSeen",
+    // Marcus's line belongs to his chapters before the lockdown.
+    when: {
+      event: "fileOpened",
+      id: BACKMASK_FILE,
+      chapter: { min: 3, max: 5 },
+    },
+    once: true,
+    if: { notFlag: BACKMASK_SOLVED },
+    do: [{ chat: "ch3.backmask" }, { notebookNote: BACKMASK_SEEN_NOTE }],
+  },
+  {
+    // Set to play reversed at half speed, Waveline transcribes it as words
+    // (playing it is not needed: listening stays optional).
+    id: "ch3.backmaskSet",
+    when: {
+      event: "playbackSet",
+      id: BACKMASK_FILE,
+      value: BACKMASK_MODE,
+      chapter: { min: 3 },
+    },
+    if: { notFlag: BACKMASK_SOLVED },
+    do: [{ revealFile: BACKMASK_WORDS }, { sfx: "unlock" }],
+  },
   {
     id: "ch3.greeting",
     when: { event: "chapterStarted" },

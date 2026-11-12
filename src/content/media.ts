@@ -214,6 +214,16 @@ function senderVoice(thread: string) {
   return label ? speakerVoice(label).voice : GUEST_VOICE;
 }
 
+/** Waveline's playback speeds, slowest last. */
+export const PLAYBACK_RATES = [1, 0.5] as const;
+export type PlaybackRate = (typeof PLAYBACK_RATES)[number];
+/**
+ * How a recording is being played, as reported with its position (the
+ * `value` of a playback event): direction and speed, e.g. "reverse-0.5".
+ */
+export const playbackMode = (reverse: boolean, rate: number) =>
+  `${reverse ? "reverse" : "forward"}-${rate}`;
+
 export function audioProfile(item: ContentItem): AudioProfile {
   const tape = item.id === "E_TAPE_411";
   if (isProductionAudio(item)) {

@@ -3,6 +3,8 @@
 // proves it against the pre-cut snapshot (tests/fixtures/content-before-cut
 // .json: ids, metadata and hashes, no text). Ids and counts only.
 import {
+  backmaskFiles,
+  backmaskNote,
   laptopNote,
   recoveredFiles,
   timedNotes,
@@ -157,6 +159,8 @@ const addedSinceCut = new Set(
     ...recoveredFiles,
     laptopNote,
     ...timedNotes,
+    ...backmaskFiles,
+    backmaskNote,
     loginsNote,
     resetExport,
   ].map((i) => i.id),

@@ -12,7 +12,13 @@ import { ContentItem } from "./types";
 import { emails } from "./emails";
 import { messages } from "./messages";
 import { episodes, voiceMemos, scripts } from "./audio";
-import { laptopNote, recoveredFiles, timedNotes } from "./recovered";
+import {
+  backmaskFiles,
+  backmaskNote,
+  laptopNote,
+  recoveredFiles,
+  timedNotes,
+} from "./recovered";
 import { loginsNote, resetExport } from "./accounts";
 import { calendar, sharedCalendar } from "./calendar";
 import { homeFiles } from "./files";
@@ -34,6 +40,8 @@ export const content: ContentItem[] = [
   ...recoveredFiles,
   laptopNote,
   ...timedNotes,
+  ...backmaskFiles,
+  backmaskNote,
   loginsNote,
   resetExport,
   ...scripts,
@@ -86,6 +94,7 @@ export function visibleContent(
   return source.filter(
     (item) =>
       item.app === app &&
+      !item.readingOf &&
       (item.chapter <= chapter || flags.includes(revealedFlag(item.id))) &&
       (!item.requires ||
         (item.requires === "mounted" && mounted) ||

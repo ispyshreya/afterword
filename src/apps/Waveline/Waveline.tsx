@@ -13,7 +13,23 @@ import {
   startPinDrag,
 } from "../../engine/os/ContextMenu";
 import TypedTranscript from "../../engine/audio/TypedTranscript";
-import { audioProfile, transcriptVoices } from "../../content/media";
+import {
+  audioProfile,
+  PLAYBACK_RATES,
+  playbackMode,
+  transcriptVoices,
+} from "../../content/media";
+import {
+  BACKMASK_FILE,
+  BACKMASK_SECONDS,
+  BACKMASK_WORDS,
+} from "../../content/recovered";
+import { revealedFlag } from "../../content";
+import {
+  backmaskRecording,
+  forPlayback,
+  heardAs,
+} from "../../engine/procedural/backmask";
 import { waveformPeaks } from "../../engine/procedural/waveform";
 import { lineAt, transcriptLines } from "../../engine/audio/transcript";
 export default function Waveline({ fileId }: { fileId?: string }) {
@@ -40,13 +56,21 @@ export default function Waveline({ fileId }: { fileId?: string }) {
     !listed.some((i) => i.id === opened.id)
       ? [opened, ...listed]
       : listed;
-  const [selected, setSelected] = useState(
-      fileId && contentById[fileId] ? fileId : all[0]?.id || "",
-    ),
+  // The flipped memo, once understood, opens the way it is understood;
+  // everything else plays as recorded.
+  const understood = (id: string) =>
+    id === BACKMASK_FILE && g.flags.includes(revealedFlag(BACKMASK_WORDS));
+  const first = fileId && contentById[fileId] ? fileId : all[0]?.id || "";
+  const [selected, setSelected] = useState(first),
     [playing, setPlaying] = useState(false),
     [time, setTime] = useState(0),
     [spectral, setSpectral] = useState(false),
-    [high, setHigh] = useState(true);
+    [high, setHigh] = useState(true),
+    // Playback direction and speed (the transport's Reverse and speed).
+    [reverse, setReverse] = useState(() => understood(first)),
+    [rate, setRate] = useState<number>(() => (understood(first) ? 0.5 : 1));
+  // Seconds actually listened since Play, whatever the direction or speed.
+  const heard = useRef(0);
   const canvas = useRef<HTMLCanvasElement>(null),
     source = useRef<AudioBufferSourceNode | null>(null);
   // The recording on screen was deleted by the wipe: say so rather than
@@ -58,22 +82,50 @@ export default function Waveline({ fileId }: { fileId?: string }) {
       : all.find((i) => i.id === selected) || all[0],
     profile = current ? audioProfile(current) : null,
     duration = profile?.duration ?? 90;
-  // The transcript line under the playhead.
-  const lines = current ? transcriptLines(current.body) : [],
-    currentLine = lineAt(lines, time, duration),
+  // The flipped memo (content/recovered.ts): reversed at half speed it is
+  // words, and once heard that way its transcript is those words.
+  const flipped = current?.id === BACKMASK_FILE,
+    heardNow = heardAs(reverse, rate),
+    words =
+      flipped &&
+      heardNow === "speech" &&
+      g.flags.includes(revealedFlag(BACKMASK_WORDS))
+        ? contentById[BACKMASK_WORDS]
+        : undefined,
+    mode = playbackMode(reverse, rate),
+    /** Real samples for this recording, if it has any. */
+    samples = () =>
+      flipped
+        ? backmaskRecording(BACKMASK_SECONDS)
+        : profile?.spectral
+          ? generateOutro()
+          : null;
+  // The transcript line under the playhead (for the memo's words, how far
+  // through them the listener is).
+  const reading = words ?? current,
+    lines = reading ? transcriptLines(reading.body) : [],
+    progress = reverse ? duration - time : time,
+    currentLine = words
+      ? lineAt(lines, (progress / duration) * words.duration!, words.duration!)
+      : lineAt(lines, time, duration),
     // Each line is spoken by its own speaker (AW-055), not one fixed voice.
     voices = transcriptVoices(lines, profile?.voice ?? "Wren");
   useEffect(() => {
     if (!playing) return;
     const stopBed = profile?.bed ? audio.recordingBed(profile.bed) : () => {};
     const tick = setInterval(() => {
-      setTime((t) => Math.min(duration, t + 0.25));
+      heard.current += 0.25;
+      setTime((t) =>
+        reverse
+          ? Math.max(0, t - 0.25 * rate)
+          : Math.min(duration, t + 0.25 * rate),
+      );
     }, 250);
     return () => {
       clearInterval(tick);
       stopBed();
     };
-  }, [playing, current?.id, duration]);
+  }, [playing, current?.id, duration, reverse, rate]);
   useEffect(() => {
     const cue = profile?.cue;
     if (playing && cue && time >= cue.at && time < cue.at + 0.25)
@@ -82,8 +134,15 @@ export default function Waveline({ fileId }: { fileId?: string }) {
         audio.voice("Tess", { pitch: 1 + i * 0.09, delay: i * 0.1 });
   }, [time]);
   useEffect(() => {
-    if (playing && current) g.playback(current.id, time);
-    if (time >= duration) setPlaying(false);
+    // Forward, the position in the file; reversed, how long it has been
+    // listened to (rules that wait for a point in a recording ignore it).
+    if (playing && current)
+      g.playback(
+        current.id,
+        reverse ? heard.current : time,
+        reverse || rate !== 1 ? mode : undefined,
+      );
+    if (reverse ? time <= 0 : time >= duration) setPlaying(false);
   }, [time, duration]);
   useEffect(() => {
     if (!canvas.current || !current) return;
@@ -116,7 +175,10 @@ export default function Waveline({ fileId }: { fileId?: string }) {
       ctx.putImageData(img, 0, 0);
     } else {
       // Drawn from this file's own transcript and id: every file differs.
-      const peaks = waveformPeaks(current.id, current.body, w);
+      // The flipped memo has real samples: its own shape is drawn.
+      const peaks = flipped
+        ? samplePeaks(backmaskRecording(BACKMASK_SECONDS), w)
+        : waveformPeaks(current.id, current.body, w);
       ctx.strokeStyle = "#bde8d4";
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -147,18 +209,37 @@ export default function Waveline({ fileId }: { fileId?: string }) {
     source.current = null;
     setPlaying(false);
   }, [gone]);
+  /** Stop the sound and the playhead where it is. */
+  function halt() {
+    source.current?.stop();
+    source.current = null;
+    setPlaying(false);
+  }
   function toggle() {
-    if (playing) {
-      source.current?.stop();
-      source.current = null;
-      setPlaying(false);
-    } else {
+    if (playing) halt();
+    else {
       audio.start();
-      if (profile?.spectral)
-        source.current = audio.playBuffer(generateOutro(), time);
+      // Reversed from the very start means from the end of the file.
+      const from = reverse && time <= 0 ? duration : time;
+      if (from !== time) setTime(from);
+      const real = samples();
+      if (real)
+        source.current = audio.playBuffer(
+          forPlayback(real, reverse),
+          reverse ? duration - from : from,
+          rate,
+        );
+      heard.current = 0;
       audio.duck("music", 0.8, 5000);
       setPlaying(true);
     }
+  }
+  /** Change direction or speed: playback stops so it restarts as set. */
+  function setMode(nextReverse: boolean, nextRate: number) {
+    halt();
+    setReverse(nextReverse);
+    setRate(nextRate);
+    if (current) g.setPlayback(current.id, playbackMode(nextReverse, nextRate));
   }
   return (
     <div className="app-list-layout audio-app">
@@ -191,11 +272,12 @@ export default function Waveline({ fileId }: { fileId?: string }) {
               onDragStart={(e) => startPinDrag(e, a)}
               onContextMenu={(e) => openContext(e, a, clickTarget(e))}
               onClick={() => {
-                source.current?.stop();
-                source.current = null;
-                setPlaying(false);
+                halt();
                 setTime(0);
                 setSelected(a.id);
+                const known = understood(a.id);
+                setReverse(known);
+                setRate(known ? 0.5 : 1);
                 g.openEvidence(a.id);
               }}
             >
@@ -251,9 +333,7 @@ export default function Waveline({ fileId }: { fileId?: string }) {
                 </button>
                 <button
                   onClick={() => {
-                    source.current?.stop();
-                    source.current = null;
-                    setPlaying(false);
+                    halt();
                     setTime(0);
                   }}
                 >
@@ -270,28 +350,77 @@ export default function Waveline({ fileId }: { fileId?: string }) {
                   step=".25"
                   value={time}
                   onChange={(e) => {
-                    source.current?.stop();
-                    source.current = null;
-                    setPlaying(false);
+                    halt();
                     setTime(Number(e.target.value));
                   }}
                 />
+              </div>
+              <div
+                className="playback-modes"
+                role="group"
+                aria-label="Playback direction and speed"
+              >
+                <button
+                  type="button"
+                  aria-pressed={reverse}
+                  className={reverse ? "selected" : ""}
+                  onClick={() => setMode(!reverse, rate)}
+                >
+                  Reverse
+                </button>
+                <span className="playback-speed" role="group" aria-label="Speed">
+                  {PLAYBACK_RATES.map((r) => (
+                    <button
+                      type="button"
+                      key={r}
+                      aria-pressed={rate === r}
+                      className={rate === r ? "selected" : ""}
+                      onClick={() => setMode(reverse, r)}
+                    >
+                      {r === 1 ? "1×" : "0.5×"}
+                    </button>
+                  ))}
+                </span>
+                <span className="playback-state">
+                  {reverse ? "Backwards" : "Forwards"} ·{" "}
+                  {rate === 1 ? "normal speed" : "half speed"}
+                </span>
               </div>
               <div className="transcript-header">
                 TRANSCRIPT{" "}
                 <span>{playing ? "● PLAYING" : "READ AT YOUR OWN PACE"}</span>
               </div>
               {playing && !profile?.spectral && (
-                <div className="live-transcript">
-                  <TypedTranscript
-                    voices={voices[currentLine]}
-                    text={lines[currentLine] ?? ""}
-                  />
+                <div
+                  className="live-transcript"
+                  data-heard={flipped ? heardNow : undefined}
+                >
+                  {flipped && !words ? (
+                    <p className="heard-caption">
+                      {heardNow === "squeak"
+                        ? "[Too fast and too high to follow. A voice, maybe.]"
+                        : heardNow === "backwards"
+                          ? "[The right pitch now, but every sound swells and stops short, as if it runs the wrong way.]"
+                          : "[A voice, slowly coming clear…]"}
+                    </p>
+                  ) : reverse && !words ? (
+                    <p className="heard-caption">[Playing backwards]</p>
+                  ) : (
+                    <TypedTranscript
+                      voices={voices[currentLine]}
+                      text={lines[currentLine] ?? ""}
+                    />
+                  )}
                 </div>
               )}
               <EvidenceReader
-                item={current}
-                highlight={playing || time > 0 ? currentLine : null}
+                key={reading!.id}
+                item={reading!}
+                highlight={
+                  (playing || time > 0) && !(reverse && !words)
+                    ? currentLine
+                    : null
+                }
               />
             </>
           )}
@@ -299,6 +428,19 @@ export default function Waveline({ fileId }: { fileId?: string }) {
       </div>
     </div>
   );
+}
+/** The loudest sample in each of `width` columns, scaled to 0..1. */
+function samplePeaks(samples: Float32Array, width: number) {
+  const per = Math.floor(samples.length / width),
+    out: number[] = [];
+  for (let x = 0; x < width; x++) {
+    let m = 0;
+    for (let i = x * per; i < (x + 1) * per; i++)
+      m = Math.max(m, Math.abs(samples[i]));
+    out.push(m);
+  }
+  const top = Math.max(...out) || 1;
+  return out.map((v) => v / top);
 }
 function format(s: number) {
   return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;

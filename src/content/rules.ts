@@ -32,7 +32,10 @@ export type EventType =
   // A file in My Files was given a new name (value: the new name's kind).
   | "fileRenamed"
   // The desktop clock was set by hand (value: "back", "ahead" or "auto").
-  | "clockSet";
+  | "clockSet"
+  // A recording's direction and speed were set in Waveline (id: the
+  // recording, value: content/media.ts playbackMode).
+  | "playbackSet";
 
 export type GameEvent = {
   type: EventType;
@@ -355,6 +358,14 @@ export function matches(rule: Rule, event: GameEvent, chapter: number) {
   }
   if (w.notId?.includes(event.id ?? "")) return false;
   if (w.value !== undefined && w.value !== event.value) return false;
+  // A recording played backwards has not reached any point of what it says:
+  // only a rule that asks for that playback mode hears it.
+  if (
+    w.value === undefined &&
+    event.type === "playback" &&
+    event.value?.startsWith("reverse")
+  )
+    return false;
   if (w.app !== undefined && w.app !== event.app) return false;
   if (
     w.query !== undefined &&

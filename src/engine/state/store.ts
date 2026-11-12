@@ -60,6 +60,7 @@ import {
   chapterSettling,
   readyToAdvance,
   repairMissingLines,
+  repairStartReveals,
   settledPending,
 } from "./progression";
 import { withoutRetiredIds } from "./retiredIds";
@@ -288,7 +289,7 @@ const withDefaults = (saved: unknown): GameData => ({
 export function restoredData(saved: unknown): GameData {
   // Content removed in the Round 14 cut: its ids are dropped or mapped.
   const before = withoutRetiredIds(withDefaults(saved)),
-    after = repairMissingLines(before);
+    after = repairStartReveals(repairMissingLines(before));
   const recorded = (saved as Partial<GameData> | null)?.chatSeen;
   const inserted = after.chatLog.length - before.chatLog.length;
   return {
@@ -350,8 +351,13 @@ type Actions = {
   say: (beatId: string, vars?: Record<string, string>) => void;
   /** Answer a chat beat. Each reply can be given once. */
   choose: (beatId: string, choiceId: string) => boolean;
-  /** Report audio or video playback position. */
-  playback: (fileId: string, seconds: number) => void;
+  /** The player set how a recording plays (direction and speed). */
+  setPlayback: (fileId: string, mode: string) => void;
+  /**
+   * Report audio or video playback position. `mode` says how it is being
+   * played (content/media.ts playbackMode); left out, it is forward at 1x.
+   */
+  playback: (fileId: string, seconds: number, mode?: string) => void;
   solve: (id: string, answers: string[]) => boolean;
   advance: (chapter: number) => void;
   chat: (text: string, who?: "Marcus" | "You") => void;
@@ -751,8 +757,15 @@ const gameStore = create<Game>()(
           });
           triggers.emit("chat", "Marcus", item.body);
         },
-        playback: (fileId, seconds) =>
-          get().fire({ type: "playback", id: fileId, seconds }),
+        setPlayback: (fileId, mode) =>
+          get().fire({ type: "playbackSet", id: fileId, value: mode }),
+        playback: (fileId, seconds, mode) =>
+          get().fire({
+            type: "playback",
+            id: fileId,
+            seconds,
+            ...(mode ? { value: mode } : {}),
+          }),
         solve: (id, answers) => {
           const s = get(),
             d = deductions.find((i) => i.id === id);

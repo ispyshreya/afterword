@@ -93,6 +93,7 @@ export function myFilesItems(v: PlayerView, source: Source = content) {
   return source.filter(
     (i) =>
       ["My Files", "Notes", "Tally", "Waveline", "Snapshots"].includes(i.app) &&
+      !i.readingOf &&
       i.chapter <= v.chapter &&
       (!i.requires ||
         (i.requires === "mounted" && v.mounted) ||

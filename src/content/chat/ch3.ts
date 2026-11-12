@@ -4,6 +4,12 @@ import type { Beat } from "./types";
 
 export const ch3: Beat[] = [
   {
+    id: "ch3.backmask",
+    lines: [
+      "lol that one sounds like a chipmunk falling down the stairs. one of her sound experiments i think. skip it, it's not for the family",
+    ],
+  },
+  {
     id: "ch3.greeting",
     lines: [
       "run the intake diagnostics for me? just open Process & Log Viewer and screenshot nothing lol, it's automatic.",
