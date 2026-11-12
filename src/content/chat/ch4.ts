@@ -4,6 +4,12 @@ import type { Beat } from "./types";
 
 export const ch4: Beat[] = [
   {
+    id: "ch4.nightString",
+    lines: [
+      "oh nice, you made cards. legal loves a timeline for the closure file. just string them up in order whenever, the times are all in the logs somewhere lol",
+    ],
+  },
+  {
     id: "ch4.darkPhoto",
     lines: [
       "oh that's just a black square lol. pocket shot probably. the family won't want it, you can skip it",

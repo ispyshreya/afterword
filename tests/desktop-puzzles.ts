@@ -24,6 +24,7 @@ import {
 } from "../src/content/accounts";
 import { desktopPuzzles } from "../src/content/chapters";
 import { ADJUST_TOOL } from "../src/content/chapters/ch4";
+import { NIGHT_STRIP, nightOrder } from "../src/content/corkboard";
 import {
   READ_SETTINGS,
   writingReadable,
@@ -93,6 +94,12 @@ export function readDarkPhoto() {
   if (writingReadable(READ_SETTINGS)) g().useTool(ADJUST_TOOL, DARK_PHOTO);
 }
 
+/** Open the Corkboard's night strip and tie the string card by card in order. */
+export function stringTheNight() {
+  g().openEvidence(NIGHT_STRIP);
+  for (const id of nightOrder) g().tieString(id);
+}
+
 /** Whatever the current chapter's desktop puzzles need. */
 export function playDesktopPuzzles(chapter = g().chapter) {
   if (chapter === 1) resetAccount();
@@ -101,7 +108,10 @@ export function playDesktopPuzzles(chapter = g().chapter) {
     beWatchedTwice();
     hearBackmask();
   }
-  if (chapter === 4) readDarkPhoto();
+  if (chapter === 4) {
+    stringTheNight();
+    readDarkPhoto();
+  }
   if (chapter === 5) openTimedNote();
 }
 

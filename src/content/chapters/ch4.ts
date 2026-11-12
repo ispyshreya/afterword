@@ -9,6 +9,12 @@ import {
 import { portElleryAlbumIds } from "./taskLists";
 import { revealedFlag } from "../index";
 import { DARK_PHOTO, DARK_WORDS, nightShotsNote } from "../recovered";
+import {
+  NIGHT_IN_ORDER,
+  NIGHT_STRIP,
+  NIGHT_TOOL,
+  NIGHT_VALUE,
+} from "../corkboard";
 
 // Chapter 4 — "The Lantern Girl".
 
@@ -84,7 +90,57 @@ export const darkPuzzle: DesktopPuzzle = {
   hintOpen: darkHintOpen,
 };
 
-export const puzzles: DesktopPuzzle[] = [darkPuzzle];
+/**
+ * The night strip on the Corkboard (content/corkboard.ts): the player's own
+ * index cards for the night of Feb 6-7, with no times on them. Red string
+ * tied from card to card in the order it happened (canon times, looked up
+ * where each card was seen) completes it.
+ */
+export const NIGHT_SOLVED = revealedFlag(NIGHT_IN_ORDER);
+export const NIGHT_SEEN_NOTE =
+  "I wrote that night out on index cards as I read, one card for each thing that happened… but I never wrote the times down. I should check each one where I saw it, then string them up in order.";
+export const NIGHT_HINT = "ch4.nightString";
+export const nightHints: readonly [string, string, string] = [
+  "Professor is batting at the loose red string on the Corkboard. Your cards from that night are pinned along the bottom.",
+  "None of your cards has its time on it. Each one says where you saw it: the front door log in Hearth Home, Relay, Pulse, the Recycle Bin. Look up each time, then tie the string from the earliest card to the latest.",
+  "On the Corkboard, tie the string earliest to latest: her own code locking the door late on Feb 6, the text to Tess, the door unlocked from the laptop, her heart rate reaching zero, the 312 deleted files, and Tess’s code last.",
+];
+export const nightHintOpen: Condition = {
+  all: [{ chapter: 4 }, { opened: NIGHT_STRIP }, { notFlag: NIGHT_SOLVED }],
+};
+
+/** The strip as a puzzle: hook, Notebook question and payoff (see DesktopPuzzle). */
+export const nightPuzzle: DesktopPuzzle = {
+  id: NIGHT_HINT,
+  chapter: 4,
+  hooks: [
+    {
+      task: {
+        id: "ch4.nightTimeline",
+        text: "Put the night of Feb 6–7 in order on the Corkboard",
+        counter: { of: { opened: [NIGHT_STRIP] }, target: 1 },
+        doneWhen: { flag: NIGHT_SOLVED },
+      },
+    },
+  ],
+  question: "In what order did that night really happen?",
+  met: { opened: NIGHT_STRIP },
+  solved: { flag: NIGHT_SOLVED },
+  answer:
+    "Her own lock, her text to Tess, the door opened from the laptop, her heart stopping, her files deleted… and last of all, Tess’s own code at the door. I need to know what Tess has said about that night.",
+  payoff: { item: NIGHT_IN_ORDER, feeds: "D4.1" },
+  mustDo: {
+    id: "ch4.nightString",
+    done: { flag: NIGHT_SOLVED },
+    // A player meets it by opening the Corkboard once the strip is up.
+    replay: [{ chat: "ch4.nightString" }, { notebookNote: NIGHT_SEEN_NOTE }],
+    note: "My cards from that night are still loose on the Corkboard. I should look up each time and string them in order.",
+  },
+  hints: nightHints,
+  hintOpen: nightHintOpen,
+};
+
+export const puzzles: DesktopPuzzle[] = [nightPuzzle, darkPuzzle];
 tasks.push(...puzzleTasks(puzzles));
 export const mustDo: MustDo[] = puzzles.map((p) => p.mustDo);
 
@@ -114,6 +170,25 @@ export const rules = chapterRules(4, [
     },
     if: { notFlag: DARK_SOLVED },
     do: [{ revealFile: DARK_WORDS }, { sfx: "unlock" }],
+  },
+  {
+    id: "ch4.nightStripSeen",
+    // Marcus's line belongs to his chapters before the lockdown.
+    when: { event: "fileOpened", id: NIGHT_STRIP, chapter: { min: 4, max: 5 } },
+    once: true,
+    if: { notFlag: NIGHT_SOLVED },
+    do: [{ chat: "ch4.nightString" }, { notebookNote: NIGHT_SEEN_NOTE }],
+  },
+  {
+    id: "ch4.nightInOrder",
+    when: {
+      event: "toolUsed",
+      id: NIGHT_TOOL,
+      value: NIGHT_VALUE,
+      chapter: { min: 4 },
+    },
+    if: { notFlag: NIGHT_SOLVED },
+    do: [{ revealFile: NIGHT_IN_ORDER }, { sfx: "unlock" }],
   },
   {
     id: "ch4.greeting",

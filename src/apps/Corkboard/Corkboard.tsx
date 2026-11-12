@@ -19,8 +19,12 @@ import {
   corkCards,
   corkPhoto,
   corkStrings,
+  NIGHT_IN_ORDER,
+  nightStripShown,
   visibleCorkCards,
 } from "../../content/corkboard";
+import { contentById } from "../../content";
+import { NightStrip, STRIP_BOARD_HEIGHT } from "./NightStrip";
 export default function Corkboard() {
   const g = useGame(),
     [zoom, setZoom] = useState(1),
@@ -44,11 +48,17 @@ export default function Corkboard() {
           +
         </button>
         <span className="local-label">
-          {Math.round(zoom * 100)}% · READ-ONLY
+          {Math.round(zoom * 100)}% ·{" "}
+          {nightStripShown(g) ? "HER CARDS READ-ONLY" : "READ-ONLY"}
         </span>
       </div>
-      {selected &&
-      boardCards(g, g.wipeSeconds).some((c) => c.id === selected) ? (
+      {selected === NIGHT_IN_ORDER ? (
+        <>
+          <button onClick={() => setSelected("")}>← Board</button>
+          <EvidenceReader item={contentById[NIGHT_IN_ORDER]} />
+        </>
+      ) : selected &&
+        boardCards(g, g.wipeSeconds).some((c) => c.id === selected) ? (
         <>
           <button onClick={() => setSelected("")}>← Board</button>
           <EvidenceReader item={corkItem(selected)} />
@@ -60,7 +70,14 @@ export default function Corkboard() {
             wipeSeconds={g.wipeSeconds}
             zoom={zoom}
             onCard={(card) => setSelected(card.id)}
-          />
+          >
+            {nightStripShown(g) && survivesWipe(NIGHT_ITEM, g.wipeSeconds) && (
+              <NightStrip
+                zoom={zoom}
+                onRead={() => setSelected(NIGHT_IN_ORDER)}
+              />
+            )}
+          </CorkSurface>
         </PanViewport>
       )}
     </div>
@@ -177,13 +194,18 @@ export function boardCards(
 }
 /** The board photograph is local data too. */
 const BOARD_PHOTO = { id: "cork_photo", folder: "Research board" };
+/** The player's cards are on the same board, and go with it. */
+const NIGHT_ITEM = { id: "cork_night_strip", folder: "Research board" };
 export function CorkSurface({
   knowledge,
   wipeSeconds = null,
   zoom = 1,
   onCard,
+  children,
 }: {
   knowledge: Knowledge;
+  /** The player's own strip along the bottom (it pans and zooms with the board). */
+  children?: React.ReactNode;
   /** Seconds left on the remote wipe, if it is running. */
   wipeSeconds?: number | null;
   zoom?: number;
@@ -202,7 +224,11 @@ export function CorkSurface({
   return (
     <div
       className="cork-surface"
-      style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}
+      style={{
+        transform: `scale(${zoom})`,
+        transformOrigin: "top left",
+        ...(children ? { height: STRIP_BOARD_HEIGHT } : {}),
+      }}
     >
       <svg className="strings" viewBox="0 0 1130 860">
         <path d={path} stroke="#aa495f" fill="none" strokeWidth="2" />
@@ -235,6 +261,7 @@ export function CorkSurface({
             <Scene scene="jetty" seed="research" width={160} />
           </div>
         )}
+      {children}
     </div>
   );
 }

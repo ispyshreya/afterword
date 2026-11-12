@@ -109,6 +109,8 @@ describe("the Notebook question follows the puzzle", () => {
 
       state().openEvidence(metItem(p.id));
       expect(puzzleQuestions(state())).toEqual([{ puzzle: p, state: "open" }]);
+      // A chapter can hold more than one puzzle: follow this one.
+      const mine = () => puzzleQuestions(state()).filter((q) => q.puzzle === p);
       const open = render();
       expect(open).toContain(marker);
       expect(open).toContain('data-puzzle-state="open"');
@@ -117,12 +119,12 @@ describe("the Notebook question follows the puzzle", () => {
 
       playDesktopPuzzles(p.chapter);
       expect(meets(p.solved, state())).toBe(true);
-      expect(puzzleQuestions(state())).toEqual([
-        { puzzle: p, state: "answered" },
-      ]);
+      expect(mine()).toEqual([{ puzzle: p, state: "answered" }]);
       const answered = render();
       expect(answered).toContain('data-puzzle-state="answered"');
-      expect(answered).not.toContain('data-puzzle-state="open"');
+      expect(answered).not.toMatch(
+        new RegExp(`${marker} data-puzzle-state="open"`),
+      );
     });
 
   test("a solved puzzle's question leaves the Notebook in later chapters", () => {

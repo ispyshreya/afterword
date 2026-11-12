@@ -22,6 +22,7 @@ import {
   timedNotes,
 } from "./recovered";
 import { loginsNote, resetExport } from "./accounts";
+import { nightInOrder } from "./corkboard";
 import { calendar, sharedCalendar } from "./calendar";
 import { homeFiles } from "./files";
 import { seasonTwoFiles } from "./seasonTwo";
@@ -46,6 +47,7 @@ export const content: ContentItem[] = [
   backmaskNote,
   ...darkPhotoFiles,
   nightShotsNote,
+  nightInOrder,
   loginsNote,
   resetExport,
   ...scripts,

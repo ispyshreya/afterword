@@ -12,6 +12,7 @@ import {
   timedNotes,
 } from "../src/content/recovered";
 import { loginsNote, resetExport } from "../src/content/accounts";
+import { nightInOrder } from "../src/content/corkboard";
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
@@ -165,6 +166,7 @@ const addedSinceCut = new Set(
     backmaskNote,
     ...darkPhotoFiles,
     nightShotsNote,
+    nightInOrder,
     loginsNote,
     resetExport,
   ].map((i) => i.id),

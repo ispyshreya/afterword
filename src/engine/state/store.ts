@@ -41,6 +41,14 @@ import { evidenceById } from "../../content/evidence";
 import { deletedBatch, deletedById } from "../../content/recycle";
 import { contentById, revealedFlag, tagTargetApp } from "../../content";
 import {
+  NIGHT_IN_ORDER,
+  NIGHT_TOOL,
+  NIGHT_VALUE,
+  savedString,
+  stringState,
+  tieTo,
+} from "../../content/corkboard";
+import {
   MAX_PINS,
   PinCard,
   chatIndex,
@@ -218,6 +226,12 @@ export type GameData = {
    * dates, chat times and save times never move.
    */
   osClockOffset: number;
+  /**
+   * Red string on the Corkboard's night strip: the player's card ids in the
+   * order they were tied (content/corkboard.ts). Saves from before it start
+   * with no string.
+   */
+  corkString: string[];
 };
 export type RunKind = "main" | "select";
 /** Version stamped on every save and expected when restoring the autosave. */
@@ -283,6 +297,7 @@ export const initialData = (): GameData => ({
   watchedUntil: 0,
   renamed: {},
   osClockOffset: 0,
+  corkString: [],
 });
 /** A stored save over the defaults, so fields added later are present. */
 const withDefaults = (saved: unknown): GameData => ({
@@ -313,6 +328,7 @@ export function restoredData(saved: unknown): GameData {
     // Round 15 fields: anything unreadable falls back to its default.
     watchedUntil: finiteOr(after.watchedUntil, 0),
     osClockOffset: Math.round(finiteOr(after.osClockOffset, 0)),
+    corkString: savedString(after.corkString),
     renamed: namesOf(after.renamed),
     endingShots: shotRecordsOf(after.endingShots),
   };
@@ -375,6 +391,12 @@ type Actions = {
   choose: (beatId: string, choiceId: string) => boolean;
   /** The player set how a recording plays (direction and speed). */
   setPlayback: (fileId: string, mode: string) => void;
+  /** Tie the Corkboard string's loose end to a card of the night strip. */
+  tieString: (cardId: string) => void;
+  /** Take the last string off (the loose end goes back one card). */
+  untieString: () => void;
+  /** Take the whole string down. */
+  clearString: () => void;
   /**
    * Report audio or video playback position. `mode` says how it is being
    * played (content/media.ts playbackMode); left out, it is forward at 1x.
@@ -780,6 +802,26 @@ const gameStore = create<Game>()(
             pendingChats: s.pendingChats.filter((p) => p.id !== id),
           });
           triggers.emit("chat", "Marcus", item.body);
+        },
+        tieString: (cardId) => {
+          const s = get();
+          if (s.flags.includes(revealedFlag(NIGHT_IN_ORDER))) return;
+          const corkString = tieTo(s.corkString, cardId);
+          if (corkString.length === s.corkString.length) return;
+          set({ corkString });
+          if (stringState(corkString).kind === "right")
+            get().useTool(NIGHT_TOOL, NIGHT_VALUE);
+        },
+        untieString: () => {
+          const s = get();
+          if (s.flags.includes(revealedFlag(NIGHT_IN_ORDER))) return;
+          if (s.corkString.length)
+            set({ corkString: s.corkString.slice(0, -1) });
+        },
+        clearString: () => {
+          const s = get();
+          if (s.flags.includes(revealedFlag(NIGHT_IN_ORDER))) return;
+          if (s.corkString.length) set({ corkString: [] });
         },
         setPlayback: (fileId, mode) =>
           get().fire({ type: "playbackSet", id: fileId, value: mode }),

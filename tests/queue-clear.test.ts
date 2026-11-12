@@ -281,6 +281,9 @@ describe("additions only", () => {
     "ch4.darkPhotoArrives",
     "ch4.darkPhotoSeen",
     "ch4.darkPhotoRead",
+    "ch4.nightString",
+    "ch4.nightStripSeen",
+    "ch4.nightInOrder",
     // The wipe's climax lines (round 15, E1): their beats and rules.
     ...CLIMAX_LINES.flatMap((l) => [l.beat, `${l.beat}.line`]),
   ]);
