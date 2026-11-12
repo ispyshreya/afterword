@@ -588,7 +588,7 @@ async function notchPass(page: Page, level: number) {
   // Logical notch pixels to screen: the stage is scaled to the window.
   const u = box.width / 56;
   const body = at(box.x + 6 * u, box.y + 4 * u),
-    rim = at(box.x + box.width / 2, box.y + 9.5 * u),
+    rim = at(box.x + box.width / 2, box.y + 9 * u),
     below = at(box.x + box.width / 2, box.y + box.height + 6 * u);
   // Its edge reads if either the dark body or the light rim stands out.
   const notch = Math.max(contrast(body, below), contrast(rim, below));
