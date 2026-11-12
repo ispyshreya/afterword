@@ -1627,15 +1627,75 @@ textarea {
 .listener-icon {
   animation: toast-in 1s;
 }
+/*
+ * The laptop's camera notch: a small dark bezel tab, top-centre of the
+ * screen, always on show. Its lens sits left of centre and the camera light
+ * sits in a socket right of centre (.webcam-led, positioned on the stage so
+ * the lit copy in StoryEffects lands in the same socket). It is 10px tall,
+ * above every window but clear of any title bar (windows keep below
+ * NOTCH_H, engine/os/windowGeometry.ts), and never takes the pointer.
+ * The lilac rim keeps it readable on the darkest wallpapers.
+ */
+.webcam-notch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 56px;
+  height: 10px;
+  margin-left: -28px;
+  background: #2a1b33;
+  /* A lilac rim: the edge that reads on the darkest wallpapers. */
+  box-shadow:
+    inset 0 -1px 0 #cdb8f0,
+    inset 1px 0 0 #cdb8f0,
+    inset -1px 0 0 #cdb8f0;
+  /* Stepped lower corners, no blur. */
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 7px,
+    calc(100% - 1px) 7px,
+    calc(100% - 1px) 9px,
+    calc(100% - 3px) 9px,
+    calc(100% - 3px) 10px,
+    3px 10px,
+    3px 9px,
+    1px 9px,
+    1px 7px,
+    0 7px
+  );
+  pointer-events: none;
+  z-index: 2590;
+}
+.webcam-lens {
+  position: absolute;
+  top: 2px;
+  left: 18px;
+  width: 6px;
+  height: 6px;
+  background: #120b18;
+  box-shadow: 0 0 0 1px #5c3f6b;
+}
+/* One sky glint, top left: the light comes from there. */
+.webcam-lens::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 1px;
+  height: 1px;
+  background: #b9ddf5;
+}
 .webcam-led {
   position: absolute;
   top: 3px;
   left: 50%;
+  margin-left: 6px;
   width: 4px;
   height: 4px;
-  border-radius: 50%;
-  background: #3b2e4a50;
-  z-index: 1900;
+  background: #34503f;
+  pointer-events: none;
+  z-index: 2595;
 }
 .stage.crt:after {
   content: "";
@@ -2859,9 +2919,13 @@ button.process-row:focus-visible {
   backdrop-filter: hue-rotate(20deg);
   animation: glitch 0.1s steps(2) infinite;
 }
+/* On: a brighter green core with a soft glow, inside its socket. */
 .webcam-led.on {
-  background: #7cffb2;
-  box-shadow: 0 0 5px #7cffb2;
+  background: #c4ffe0;
+  box-shadow:
+    0 0 0 1px #7cffb2,
+    0 0 4px 1px #7cffb2cc,
+    0 0 10px 3px #7cffb266;
   z-index: 2600;
 }
 /* Watched: the light blinks slowly for as long as it lasts. */
@@ -2876,17 +2940,10 @@ button.process-row:focus-visible {
     opacity: 0.2;
   }
 }
-/* Reduce Flashing: a soft fade instead of a blink. */
+/* Reduce Flashing: the light is steady, its glow does not move. */
 [data-reduce-flashing="true"] .webcam-led.on.watching {
-  animation: led-watching-soft 2.4s ease-in-out infinite alternate;
-}
-@keyframes led-watching-soft {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.55;
-  }
+  animation: none !important;
+  opacity: 1;
 }
 /* Reduce Motion: the light is simply on. */
 [data-reduce-motion="true"] .webcam-led.on.watching {
@@ -3713,8 +3770,10 @@ button.saved-frame:focus-visible {
   color: var(--plum);
   white-space: nowrap;
 }
-.objectives p.task-done {
-  opacity: 0.65;
+/* Done tasks read quieter through colour, not opacity, so they stay AA. */
+.objectives p.task-done,
+.objectives p.task-done .task-count {
+  color: #6a5a78;
 }
 .tools-grid button.padlocked {
   position: relative;
@@ -3908,6 +3967,7 @@ button.saved-frame:focus-visible {
   position: absolute;
   top: 3px;
   left: 50%;
+  margin-left: 6px;
 }
 .silent-card .ending-text {
   color: #b9b3bf;

@@ -14,6 +14,12 @@ export const MIN_H = 240;
 export const MAX_WINDOWS = 12;
 /** Spec: one window per file, at most six file viewers. */
 export const MAX_FILE_VIEWERS = 6;
+/**
+ * Height of the camera notch at the top of the screen (styles: .webcam-notch).
+ * No window's title bar goes above it, so the notch never sits over a
+ * window's controls.
+ */
+export const NOTCH_H = 10;
 /** Part of the title bar that must stay on the stage while dragging. */
 export const KEEP_VISIBLE = 40;
 
@@ -95,7 +101,7 @@ export function clampMove(r: Rect): Rect {
       Math.max(-r.w + KEEP_VISIBLE, Math.min(STAGE_W - KEEP_VISIBLE, r.x)),
     ),
     y: Math.round(
-      Math.max(0, Math.min(STAGE_H - TASKBAR_H - TITLE_H, r.y)),
+      Math.max(NOTCH_H, Math.min(STAGE_H - TASKBAR_H - TITLE_H, r.y)),
     ),
   };
 }
@@ -112,7 +118,7 @@ export function resizeRect(start: Rect, edge: Edge, dx: number, dy: number) {
   }
   if (edge.includes("n")) {
     const bottom = start.y + start.h;
-    y = Math.max(0, Math.min(bottom - MIN_H, start.y + dy));
+    y = Math.max(NOTCH_H, Math.min(bottom - MIN_H, start.y + dy));
     h = bottom - y;
   }
   // Shrinking a window already at a drag boundary must not hide its title bar.

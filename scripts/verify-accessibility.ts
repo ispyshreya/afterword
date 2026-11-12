@@ -549,6 +549,56 @@ async function contrastPass(page: Page, level: number, failures: Failure[], coun
   }
 }
 
+// ------------------------------------------------------------ camera notch
+
+/** Per corruption level: the notch against the wallpaper, the lit light against the notch. */
+const notchLevels: Record<number, { notch: number; light: number }> = {};
+const notchIssues: string[] = [];
+
+/**
+ * The camera notch must read at every corruption level (non-text contrast,
+ * 3:1): its body against the wallpaper just below it, and the lit light
+ * against the notch. It must also let the pointer through.
+ */
+async function notchPass(page: Page, level: number) {
+  const box = await page.locator(".webcam-notch").boundingBox();
+  if (!box) {
+    notchIssues.push(`level ${level}: notch not shown`);
+    return;
+  }
+  // Light the socket for the measurement, as a watched moment would.
+  await page.evaluate(() => {
+    const led = document.createElement("div");
+    led.className = "webcam-led on notch-probe";
+    document.querySelector(".stage")?.appendChild(led);
+  });
+  await page.waitForTimeout(50);
+  const ledBox = await page.locator(".webcam-led.on.notch-probe").boundingBox();
+  const passThrough = await page.evaluate(([x, y]) => {
+    const el = document.elementFromPoint(x, y);
+    return !el?.closest(".webcam-notch, .webcam-led");
+  }, [box.x + box.width / 2 - 14, box.y + box.height / 2]);
+  const scale = await page.evaluate(() => devicePixelRatio);
+  const png = PNG.sync.read(await page.screenshot());
+  await page.evaluate(() => document.querySelector(".notch-probe")?.remove());
+  const at = (x: number, y: number) => {
+    const i = (Math.round(y * scale) * png.width + Math.round(x * scale)) * 4;
+    return [png.data[i], png.data[i + 1], png.data[i + 2]];
+  };
+  // Logical notch pixels to screen: the stage is scaled to the window.
+  const u = box.width / 56;
+  const body = at(box.x + 6 * u, box.y + 4 * u),
+    rim = at(box.x + box.width / 2, box.y + 9.5 * u),
+    below = at(box.x + box.width / 2, box.y + box.height + 6 * u);
+  // Its edge reads if either the dark body or the light rim stands out.
+  const notch = Math.max(contrast(body, below), contrast(rim, below));
+  const light = ledBox ? contrast(at(ledBox.x + ledBox.width / 2, ledBox.y + ledBox.height / 2), body) : 0;
+  notchLevels[level] = { notch: Number(notch.toFixed(2)), light: Number(light.toFixed(2)) };
+  if (notch < 3) notchIssues.push(`level ${level}: notch ${notch.toFixed(2)}:1 on the wallpaper`);
+  if (light < 3) notchIssues.push(`level ${level}: lit light ${light.toFixed(2)}:1 on the notch`);
+  if (!passThrough) notchIssues.push(`level ${level}: the notch takes the pointer`);
+}
+
 // ------------------------------------------------------------ keyboard
 
 const collectControls = `(() => {
@@ -711,6 +761,7 @@ async function main() {
       await contrastPass(page, level, failures, counts); // portal
       await toDesktop(page);
       await contrastPass(page, level, failures, counts); // empty desktop
+      await notchPass(page, level);
       const { programs, tools } = await surfaces(page);
       const all = [
         ...programs.map((n) => ["program", n] as const),
@@ -835,6 +886,7 @@ async function main() {
   for (const [k, v] of Object.entries(clipping)) console.log(`CLIPPED ${k}: ${v.join(", ")}`);
   for (const k of missing) console.log(`MISSING state ${k}`);
   for (const k of corruptionMoved) console.log(`NOTE corruption level moved while in ${k}`);
+  for (const k of notchIssues) console.log(`NOTCH ${k}`);
   // A larger text size must really make the text larger in these states.
   // A state with no reading text at all (a video frame) is listed, not failed.
   const noReadingText = Object.entries(textFonts).filter(([, f]) => !f[100] && !f[115] && !f[130]).map(([k]) => k);
@@ -855,6 +907,7 @@ async function main() {
     menuStates: MENU_STATES.length,
     missingStates: missing.size,
     textSizeIssues: textSizeIssues.length,
+    notch: notchLevels,
     perScope: Object.fromEntries(
       Object.entries(perScope).map(([k, v]) => [
         k,
@@ -873,7 +926,7 @@ async function main() {
     join(out, "accessibility-report.json"),
     JSON.stringify({ summary, contrast: [...unique.values()], keyboard, clipping }, null, 2),
   );
-  if (unique.size || keyboard.length || Object.keys(clipping).length || missing.size || textSizeIssues.length) {
+  if (unique.size || keyboard.length || Object.keys(clipping).length || missing.size || textSizeIssues.length || notchIssues.length) {
     console.log("FAIL accessibility checks");
     process.exitCode = 1;
   } else console.log("ALL ACCESSIBILITY CHECKS PASSED");

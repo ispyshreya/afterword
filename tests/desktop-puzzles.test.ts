@@ -160,11 +160,11 @@ describe("the watched desktop (S1, S2)", () => {
     expect(taskbar).toMatch(/sprite=\{watched \? undefined : AFTIE_TRAY_ASLEEP\}/);
   });
 
-  test("the light blinks; Reduce Flashing fades it; Reduce Motion holds it steady", () => {
+  test("the light blinks; Reduce Flashing and Reduce Motion hold it steady", () => {
     const css = readFileSync("src/styles/global.css", "utf8");
     expect(css).toMatch(/\.webcam-led\.on\.watching \{\s*animation: led-watching/);
     expect(css).toMatch(
-      /\[data-reduce-flashing="true"\] \.webcam-led\.on\.watching \{\s*animation: led-watching-soft/,
+      /\[data-reduce-flashing="true"\] \.webcam-led\.on\.watching \{\s*animation: none !important;/,
     );
     expect(css).toMatch(
       /\[data-reduce-motion="true"\] \.webcam-led\.on\.watching \{\s*animation: none !important;/,

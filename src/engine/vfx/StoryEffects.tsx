@@ -54,6 +54,13 @@ export default function StoryEffects({
       timers.push(setTimeout(fn, ms));
     // The webcam LED: `times` blinks, each held `hold` ms.
     const blink = (times: number, hold: number) => {
+      if (settings.current.reduceFlashing) {
+        // Reduce Flashing: one steady light for the same span, no blinking.
+        setLed(true);
+        audio.sfx("led");
+        later(times * (hold + 300) - 300, () => setLed(false));
+        return;
+      }
       for (let i = 0; i < times; i++)
         later(i * (hold + 300), () => {
           setLed(true);
@@ -131,7 +138,10 @@ export default function StoryEffects({
       {g.corruption >= 4 && <div className="scanline-layer" />}
       <GlitchLayer />
       {(led || watched) && (
-        <div className={`webcam-led on${watched ? " watching" : ""}`} />
+        <div
+          className={`webcam-led on${watched ? " watching" : ""}`}
+          aria-hidden="true"
+        />
       )}
       <ChapterCard />
       {flights.map((f) => (

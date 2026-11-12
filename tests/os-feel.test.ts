@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   clampMove,
+  NOTCH_H,
   evictionCandidate,
   intersects,
   MAX_WINDOWS,
@@ -83,7 +84,8 @@ describe("window geometry (AW-009, AW-010, AW-035)", () => {
     expect(left.y + left.h).toBe(start.y + start.h);
   });
   test("dragging keeps 40px of the title bar on the stage", () => {
-    expect(clampMove({ x: -5000, y: -50, w: 600, h: 400 })).toMatchObject({ x: -560, y: 0 });
+    // Never above the camera notch, so the notch never covers a title bar.
+    expect(clampMove({ x: -5000, y: -50, w: 600, h: 400 })).toMatchObject({ x: -560, y: NOTCH_H });
     expect(clampMove({ x: 5000, y: 5000, w: 600, h: 400 }).x).toBe(STAGE_W - 40);
   });
   test("resizing a partially off-screen window keeps its title bar reachable", () => {
@@ -97,7 +99,7 @@ describe("window geometry (AW-009, AW-010, AW-035)", () => {
           const r = resizeRect(start, edge, delta, delta);
           expect(r.x + r.w).toBeGreaterThanOrEqual(40);
           expect(r.x).toBeLessThanOrEqual(STAGE_W - 40);
-          expect(r.y).toBeGreaterThanOrEqual(0);
+          expect(r.y).toBeGreaterThanOrEqual(NOTCH_H);
           expect(r.y).toBeLessThanOrEqual(STAGE_H - TASKBAR_H - 28);
           expect(r.w).toBeGreaterThanOrEqual(MIN_W);
           expect(r.h).toBeGreaterThanOrEqual(MIN_H);

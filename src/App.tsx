@@ -291,7 +291,11 @@ export default function App() {
           motion={!g.settings.reduceMotion}
         />
         {screen === "desktop" && !g.ending && <WallpaperFlicker />}
-        <div className="webcam-led" />
+        {/* The camera notch and its light, on every screen. */}
+        <div className="webcam-notch" aria-hidden="true">
+          <span className="webcam-lens" />
+        </div>
+        <div className="webcam-led" aria-hidden="true" />
         {screen === "desktop" && !g.ending && (
           <>
             <NewsDescriptions />
