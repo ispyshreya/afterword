@@ -9,8 +9,8 @@
 - Owner save: fresh read-only backup with hashes in .scratch/owner-save-backup-2026-11-11/ (owner replayed since the 11-09 backup). Never touch; every change must keep it loading.
 - Phase B order (owner, 2026-11-12): 15-2 owner playtest fixes (a puzzle hooks rule + D2/D6 hooks, b webcam notch, c CI diet, d chat reply drawer); 15-3 E1; 15-4 E2-E4 + R5 (+E3 closure); 15-5 D1, D3; 15-6 D4, D5; 15-7 D7 + M1; 15-8 S4-S7 + tray ghost eyes rule; 15-9 O1, O2; 15-10 T1; FINAL H1 (full suite, dist:win, SHA256SUMS, push, heavy CI via workflow_dispatch, SUMMARY.md Round 15). Manager full suite only after 15-4, after 15-8 and at the end.
 - Owner save: new read-only backup with hashes in .scratch/owner-save-backup-2026-11-12/ (owner played the slice; includes Chapter Select saves select*.json). Never touch.
-- Current helper: 15-2
-- Current step: Phase B started; 15-2 helper running
+- Current helper: 15-3
+- Current step: 15-2 PASS and pushed; 15-3 helper running
 - Continuations used (current helper): 0 of 2
 
 ### Round 15 log
@@ -32,6 +32,11 @@
 - Current step: STOPPED at the Phase A checkpoint, awaiting the owner's verdict on the slice and the GitHub billing fix. Do not start Phase B without an owner go.
 - Owner go (2026-11-12): Phase A done; Phase B started. History rewritten (public repo); local = origin/master at 7f21045, clean. CI still not starting on 7f21045 (billing message); owner action.
 - 15-2: helper started (owner playtest fixes a-d). Continuations used: 0 of 2.
+- Owner rule (2026-11-12, from the next helper on): opus for story/design/art (puzzle hooks, 15-3, 15-4, 15-5 to 15-7, 15-8); sonnet for mechanical work (notch, CI diet, chat drawer, 15-9, 15-10). A sonnet helper failing its checks twice reruns that part with opus. Don't restart work in progress (15-2 continues on its current model).
+- 15-2: helper hit the account usage limit mid-work (no commits; uncommitted puzzle-hook work in 8 files + 1 new test). Resumed the same helper with its context after the reset (usage limit, not a failure; not a continuation). Continuations used: 0 of 2.
+- 15-2: helper commits e54320a (a puzzle records: hook, Notebook question, payoff; rule in ROUND15_PLAN.md), 8670428 (b camera notch; windows stop 10 px below top edge), 5d2f54b (c CI diet), 5556219 (d reply strip max 3 + Earlier questions drawer), 859f296 (notch rim 2 px for a11y at corruption 4-5), c63808d (report); unit 852 -> 882; all checks reported pass (drag fps 163.0; a11y 0 failures, lowest 4.68:1 / 3.81:1 large; notch vs wallpaper 3.22:1 at level 4; keyboard 44/44; routes E0/A/B/C/D 0 renderer errors). No new save fields; backup copies load with every unanswered reply reachable. Manager review: diff stat 30 files; workflow diff matches the brief; commit messages, report, plan rule and test names spoiler-free; no TODO/emoji. Owner saves: five files match the 11-12 backup; select.json and select.previous.json are being rewritten by the owner's own running game (release portable exe started 23:48, before 15-2) - owner play, not a test. Continuations used: 0 of 2. PASS.
+- 15-2 owner decisions raised: (1) late answers get Marcus's reply as written for its chapter; (2) small-talk replies still stop being offered at a set chapter - should they never expire too?; (3) windows can no longer be dragged into the top 10 px; (4) check wording of new surface tasks, Notebook questions/answers and drawer reminders on next play.
+- 15-3: helper started (E1 wipe climax), model opus. Continuations used: 0 of 2.
 
 ## Round 14 (fix round from the owner's first blind playthrough)
 
