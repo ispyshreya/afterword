@@ -9,8 +9,8 @@
 - Owner save: fresh read-only backup with hashes in .scratch/owner-save-backup-2026-11-11/ (owner replayed since the 11-09 backup). Never touch; every change must keep it loading.
 - Phase B order (owner, 2026-11-12): 15-2 owner playtest fixes (a puzzle hooks rule + D2/D6 hooks, b webcam notch, c CI diet, d chat reply drawer); 15-3 E1; 15-4 E2-E4 + R5 (+E3 closure); 15-5 D1, D3; 15-6 D4, D5; 15-7 D7 + M1; 15-8 S4-S7 + tray ghost eyes rule; 15-9 O1, O2; 15-10 T1; FINAL H1 (full suite, dist:win, SHA256SUMS, push, heavy CI via workflow_dispatch, SUMMARY.md Round 15). Manager full suite only after 15-4, after 15-8 and at the end.
 - Owner save: new read-only backup with hashes in .scratch/owner-save-backup-2026-11-12/ (owner played the slice; includes Chapter Select saves select*.json). Never touch.
-- Current helper: 15-2b
-- Current step: 15-3 PASS and pushed; 15-2b follow-up running, then 15-4
+- Current helper: 15-4
+- Current step: 15-2b PASS and pushed; 15-4 running; manager full suite after 15-4
 - Continuations used (current helper): 0 of 2
 
 ### Round 15 log
@@ -41,6 +41,8 @@
 - 15-3: helper commits 5ab3eda (staged wipe climax + unit tests), 0ea6a5b (climax runtime check in test:a11y; routes exercise it; environment check samples before melt), 37bc0ec (report); unit 882 -> 910 (58 files); all checks reported pass (drag fps 163.0, 165 during climax; a11y 0 failures, lowest 4.68:1 / 3.81:1 large; climax states 41 pairs lowest 4.68/5.36; routes 0 renderer errors after two route-script timing fixes, root-caused, no retries). Endings logic, canon, passwords unchanged; no new save fields; backup copies load. Manager review: 20 files; commit messages, report, test names spoiler-free; no TODO/emoji; owner saves unchanged apart from the owner's own running game's Chapter Select files. Continuations used: 0 of 2. PASS.
 - 15-3 owner decisions raised: (1) should the ending reached by letting the wipe finish after the outside tip also get the crash-reboot (now keeps its bar-to-100% opening)?; (2) pacing: melting starts ~2:45 into the 5:00 wipe, final stage ~last minute. Route A now reaches its ending via the timer; hand-over path covered by unit tests only.
 - 15-2b: helper started (small-talk replies never expire), model sonnet. Continuations used: 0 of 2.
+- 15-2b: helper commit 873d2b6 (chapter windows removed from standing small-talk questions; drawer keeps them reachable; report section in session-15-2.md); unit 910 -> 912; build, ipc, shell, keyboard, a11y, deductions, routes E0/A/B/C/D reported pass; backup copies load. Manager review: 6 files, neutral test names, no TODO. Continuations used: 0 of 2. PASS.
+- 15-4: helper started (E2-E4 epilogue cutscenes + R5 + E3 closure), model opus. Continuations used: 0 of 2.
 
 ## Round 14 (fix round from the owner's first blind playthrough)
 
