@@ -13,9 +13,13 @@ import { fileNameOf } from "../src/content/filesystem";
 import {
   BACKMASK_FILE,
   BACKMASK_WORDS,
+  DARK_PHOTO,
+  DARK_WORDS,
   MISNAMED_FILE,
   MISNAMED_RECORDING,
 } from "../src/content/recovered";
+import { nightOrder } from "../src/content/corkboard";
+import { ADJUST_STEP, READ_SETTINGS } from "../src/engine/procedural/darkPhoto";
 import { RESET_ACCOUNT, securityQuestions } from "../src/content/accounts";
 import { passBoot } from "./boot";
 import { endingCutscenes } from "../src/content/cutscenes";
@@ -463,6 +467,88 @@ async function hearFlippedMemo() {
   console.log("PUZZLE flipped memo heard");
 }
 
+/**
+ * The night strip (Chapter 4): tie the whole string backwards with the
+ * keyboard (it says how many strings run forward, never which), take it
+ * down, then tie the first string by dragging and the rest with Enter.
+ */
+async function stringTheNight() {
+  await openApp("Corkboard");
+  const strip = page.locator(".os-window.active .night-strip");
+  await strip.waitFor();
+  const card = (id: string) => strip.locator(`[data-night="${id}"]`);
+  const status = strip.locator(".night-status");
+  for (const id of [...nightOrder].reverse()) {
+    await card(id).focus();
+    await page.keyboard.press("Enter");
+  }
+  await status.filter({ hasText: "strings run forward" }).waitFor();
+  if (await strip.locator(".night-time").count())
+    throw new Error("The cards showed their times before the night was in order");
+  await strip
+    .getByRole("button", { name: "Take the string down", exact: true })
+    .click();
+  await status.filter({ hasText: "No string tied yet." }).waitFor();
+  // Drag from the first card to the second.
+  await card(nightOrder[0]).scrollIntoViewIfNeeded();
+  const a = (await card(nightOrder[0]).boundingBox())!;
+  const b = (await card(nightOrder[1]).boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await status.filter({ hasText: "2 of" }).waitFor();
+  for (const id of nightOrder.slice(2)) {
+    await card(id).focus();
+    await page.keyboard.press("Enter");
+  }
+  await status.filter({ hasText: "In order." }).waitFor();
+  await strip.locator(".night-time").first().waitFor();
+  await openApp("Notebook");
+  await page
+    .locator('[data-puzzle="ch4.nightString"][data-puzzle-state="answered"]')
+    .waitFor();
+  console.log("PUZZLE night strung in order");
+}
+
+/**
+ * The dark photo (Chapter 4): marked new in Snapshots; with the keyboard,
+ * brightness alone does not make its writing readable; contrast on top
+ * does, and the words appear under it.
+ */
+async function adjustDarkPhoto() {
+  await openApp("Snapshots");
+  const snaps = page.locator(".os-window.active");
+  const tile = snaps.locator(".photo-open", {
+    hasText: contentById[DARK_PHOTO].body,
+  });
+  if ((await tile.getAttribute("data-new")) !== "true")
+    throw new Error("The dark photo arrived without its new-item mark");
+  await tile.click();
+  await snaps.getByRole("button", { name: "Adjust", exact: true }).click();
+  const words = snaps.locator(".reader h1", {
+    hasText: contentById[DARK_WORDS].title,
+  });
+  const brightness = snaps.getByRole("slider", { name: "Brightness" });
+  await brightness.focus();
+  for (let i = 0; i < READ_SETTINGS.brightness / ADJUST_STEP; i++)
+    await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(400);
+  if (await words.count())
+    throw new Error("The dark photo read with brightness alone");
+  const contrast = snaps.getByRole("slider", { name: "Contrast" });
+  await contrast.focus();
+  for (let i = 0; i < READ_SETTINGS.contrast / ADJUST_STEP; i++)
+    await page.keyboard.press("ArrowRight");
+  await words.waitFor();
+  await page.screenshot({ path: shots + "dark-photo-" + target + ".png" });
+  await openApp("Notebook");
+  await page
+    .locator('[data-puzzle="ch4.darkPhoto"][data-puzzle-state="answered"]')
+    .waitFor();
+  console.log("PUZZLE dark photo read");
+}
+
 /** Open something in an app until the camera light comes on. */
 async function openUntilWatched(app: string, item: string) {
   for (let tries = 0; tries < 40; tries++) {
@@ -894,8 +980,11 @@ async function run() {
         await beWatched();
         await hearFlippedMemo();
       }
+      if (d.chapter === 4) await stringTheNight();
       if (d.chapter === 5) await openClosedNote();
     }
+    // The second Chapter 4 puzzle comes mid-chapter, before its last page.
+    if (d.id === "D4.2") await adjustDarkPhoto();
     if (target === "E0" && d.id === "D5.1") break;
     if (d.id === "D2.1") await playEpisodeFrom("episode2", 74);
     if (target === "D" && d.id === "D3.1") {

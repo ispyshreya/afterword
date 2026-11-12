@@ -46,7 +46,9 @@ import { verifyCutscenes } from "./verify-cutscenes";
 import { securityQuestions } from "../src/content/accounts";
 import { corruptionLevels } from "../src/content/chapters";
 import { contentById } from "../src/content";
-import { BACKMASK_FILE } from "../src/content/recovered";
+import { BACKMASK_FILE, DARK_PHOTO } from "../src/content/recovered";
+import { nightOrder } from "../src/content/corkboard";
+import { ADJUST_STEP, READ_SETTINGS } from "../src/engine/procedural/darkPhoto";
 
 const levels = (process.env.AFTERWORD_A11Y_LEVELS || "0,1,2,3,4,5")
   .split(",")
@@ -668,6 +670,60 @@ async function puzzlePass(failures: Failure[], counts: { pairs: number }, missin
       if (!(await win.locator('.live-transcript[data-heard="speech"]').waitFor({ timeout: 5000 }).then(() => true, () => false)))
         missing.add("flipped memo words");
       else await contrastPass(page, level, failures, counts, "puzzle");
+    } finally {
+      await app.evaluate(({ app }) => app.exit()).catch(() => {});
+    }
+  }
+  {
+    // Chapter 4: the Corkboard's night strip (untied, part tied, tied wrong,
+    // in order) and Snapshots' Adjust panel with the photo's words.
+    const { app, page } = await chapterProfile(4);
+    const level = corruptionLevels[4];
+    try {
+      await toDesktop(page);
+      await openSurface(page, "program", "Corkboard");
+      const win = page.locator(".os-window.active");
+      const strip = win.locator(".night-strip");
+      if (!(await strip.waitFor({ timeout: 5000 }).then(() => true, () => false)))
+        missing.add("night strip");
+      else {
+        const card = (id: string) => strip.locator(`[data-night="${id}"]`);
+        const status = strip.locator(".night-status");
+        await strip.locator(".night-controls").scrollIntoViewIfNeeded();
+        await contrastPass(page, level, failures, counts, "puzzle");
+        await card(nightOrder[1]).click();
+        await card(nightOrder[0]).click();
+        await strip.locator(".night-controls").scrollIntoViewIfNeeded();
+        await contrastPass(page, level, failures, counts, "puzzle");
+        for (const id of nightOrder.slice(2)) await card(id).click();
+        if (!(await status.filter({ hasText: "strings run forward" }).waitFor({ timeout: 5000 }).then(() => true, () => false)))
+          missing.add("night strip feedback");
+        else await contrastPass(page, level, failures, counts, "puzzle");
+        await strip.getByRole("button", { name: "Take the string down", exact: true }).click();
+        for (const id of nightOrder) await card(id).click();
+        if (!(await strip.locator(".night-time").first().waitFor({ timeout: 5000 }).then(() => true, () => false)))
+          missing.add("night strip in order");
+        else {
+          await strip.locator(".night-controls").scrollIntoViewIfNeeded();
+          await contrastPass(page, level, failures, counts, "puzzle");
+        }
+      }
+      await openSurface(page, "program", "Snapshots");
+      const snaps = page.locator(".os-window.active");
+      await snaps.locator(".photo-open", { hasText: contentById[DARK_PHOTO].body }).click();
+      await snaps.getByRole("button", { name: "Adjust", exact: true }).click();
+      await contrastPass(page, level, failures, counts, "puzzle");
+      await snaps.getByRole("slider", { name: "Brightness" }).focus();
+      for (let i = 0; i < READ_SETTINGS.brightness / ADJUST_STEP; i++) await page.keyboard.press("ArrowRight");
+      await snaps.getByRole("slider", { name: "Contrast" }).focus();
+      for (let i = 0; i < READ_SETTINGS.contrast / ADJUST_STEP; i++) await page.keyboard.press("ArrowRight");
+      const words = snaps.locator(".gallery-pane > .reader").nth(1);
+      if (!(await words.waitFor({ timeout: 5000 }).then(() => true, () => false)))
+        missing.add("dark photo words");
+      else {
+        await words.scrollIntoViewIfNeeded();
+        await contrastPass(page, level, failures, counts, "puzzle");
+      }
     } finally {
       await app.evaluate(({ app }) => app.exit()).catch(() => {});
     }
