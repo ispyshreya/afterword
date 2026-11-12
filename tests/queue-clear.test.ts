@@ -290,7 +290,9 @@ describe("additions only", () => {
   test("every earlier chat beat and rule is unchanged", () => {
     // Digests of the chat scripts and story rules as they were before the
     // nudge became a chat line (session 14f), leaving out the new beats.
-    expect(digest(beats.filter((b) => !added(b.id)))).toBe(
+    // The drawer's `reminder` is presentation only (Round 15 reply drawer).
+    const earlierBeat = ({ reminder: _reminder, ...b }: (typeof beats)[number]) => b;
+    expect(digest(beats.filter((b) => !added(b.id)).map(earlierBeat))).toBe(
       "ea4544d8daf405b2e6ab156e7ac714533f5834dea6e42deeecfbcb25df1b4bf0",
     );
     expect(

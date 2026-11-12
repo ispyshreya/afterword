@@ -51,8 +51,16 @@ export type Beat = {
    * choices can be asked once. Other beats close after one answer.
    */
   offer?: Condition;
-  /** The choices disappear once this holds. */
+  /**
+   * Once this holds the beat is no longer the current one: its replies leave
+   * the reply strip for the Earlier questions drawer. Replies never expire.
+   */
   closes?: Condition;
+  /**
+   * The drawer's one-line reminder of what he asked, when no line of the beat
+   * does it on its own (see beatReminder).
+   */
+  reminder?: string;
 };
 
 /** Typing delay for a line (BUILD_SPEC: 35 ms per character, 600-3500 ms). */

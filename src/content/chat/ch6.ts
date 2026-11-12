@@ -35,6 +35,7 @@ export const ch6: Beat[] = [
       "This is for your protection. Some of what's on that machine is upsetting, and people who spend too long with the dead start to see patterns that aren't there.",
       "Priya did.",
     ],
+    reminder: "I'd like you to stay inside the Catalog from here on.",
     choices: [
       {
         id: "understood",

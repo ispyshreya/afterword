@@ -47,17 +47,24 @@ export const nudgeLines = new Set(
 
 export type ChatState = RuleState & { openBeats: readonly string[] };
 
-/** Is this beat finished (answered, or past its window)? */
+/** The chapter whose script declares each beat. */
+export const beatChapter: Record<string, number> = Object.fromEntries(
+  chatScripts.flatMap((script, chapter) => script.map((b) => [b.id, chapter])),
+);
+
+/**
+ * Is this beat answered? Replies never expire (owner rule): a beat past its
+ * `closes` condition only moves from the reply strip to the drawer.
+ */
 export function beatClosed(beat: Beat, s: ChatState) {
   if (!beat.choices?.length) return true;
-  if (beat.closes && meets(beat.closes, s)) return true;
   const asked = beat.choices.filter((c) =>
     s.chatChoices.includes(choiceKey(beat, c)),
   );
   return beat.offer ? asked.length === beat.choices.length : asked.length > 0;
 }
 
-/** The replies the player can pick right now, in order. */
+/** Every reply the player can still send, in order. None ever expires. */
 export function availableChoices(s: ChatState) {
   const out: { beat: Beat; choice: Choice }[] = [];
   for (const beat of beats) {
@@ -77,6 +84,105 @@ export function availableChoices(s: ChatState) {
     if (!!a.beat.offer !== !!b.beat.offer) return a.beat.offer ? 1 : -1;
     return s.openBeats.indexOf(b.beat.id) - s.openBeats.indexOf(a.beat.id);
   });
+}
+
+export type ReplyOption = { beat: Beat; choice: Choice };
+
+/** At most this many replies show in the strip under the log. */
+export const STRIP_MAX = 3;
+/** The drawer's reminder for questions the player can raise on their own. */
+export const ASK_ANY_TIME = "Things you can ask him whenever you like.";
+const REMINDER_MAX = 90;
+
+/**
+ * One line that reminds the player what he asked: the beat's own
+ * `reminder`, else its last line with a question in it, else its longest
+ * line. Placeholders become an ellipsis; long lines are cut at a word.
+ */
+export function beatReminder(beat: Beat): string {
+  if (beat.offer) return ASK_ANY_TIME;
+  const texts = beat.lines
+    .filter((l) => typeof l === "string" || "text" in l)
+    .map((l) => lineText(l).replace(/\{\w+\}/g, "…").trim())
+    .filter(Boolean);
+  const line =
+    beat.reminder ??
+    [...texts].reverse().find((t) => t.includes("?")) ??
+    texts.reduce((a, b) => (b.length > a.length ? b : a), "");
+  if (line.length <= REMINDER_MAX) return line;
+  const cut = line.slice(0, REMINDER_MAX);
+  return cut.slice(0, cut.lastIndexOf(" ")).replace(/[,.;:]$/, "") + "…";
+}
+
+export type EarlierQuestion = {
+  beat: Beat;
+  reminder: string;
+  options: ReplyOption[];
+};
+export type ReplyLayout = {
+  /** The current beat and its replies (at most STRIP_MAX), shown under the log. */
+  strip: { beat: Beat; reminder: string; options: ReplyOption[] } | null;
+  /** Every other unanswered reply, by chapter, newest chapter first. */
+  earlier: { chapter: number; questions: EarlierQuestion[] }[];
+  /** How many questions wait in the drawer. */
+  earlierCount: number;
+};
+
+/**
+ * Where each unanswered reply shows. The current beat is the one he opened
+ * most recently, while it is unanswered, belongs to this chapter and its
+ * `closes` window has not passed; its first STRIP_MAX replies go in the strip. Everything
+ * else (earlier beats, earlier chapters, standing questions, any reply past
+ * the strip's limit) waits in the drawer, where it can be sent any time.
+ */
+export function replyLayout(s: ChatState): ReplyLayout {
+  const options = availableChoices(s);
+  const byBeat = new Map<string, ReplyOption[]>();
+  for (const o of options)
+    byBeat.set(o.beat.id, [...(byBeat.get(o.beat.id) ?? []), o]);
+  const scripted = [...byBeat.keys()]
+    .filter((id) => !beatById[id].offer)
+    .sort((a, b) => s.openBeats.indexOf(b) - s.openBeats.indexOf(a));
+  // The beat he opened last, if it still waits for an answer. Once it is
+  // answered the strip stays empty: older beats do not move up into it.
+  const newest = s.openBeats.at(-1);
+  const current =
+    newest &&
+    byBeat.has(newest) &&
+    beatChapter[newest] === s.chapter &&
+    !(beatById[newest].closes && meets(beatById[newest].closes, s))
+      ? beatById[newest]
+      : null;
+  const stripOptions = current
+    ? byBeat.get(current.id)!.slice(0, STRIP_MAX)
+    : [];
+  const inStrip = new Set(stripOptions.map((o) => o.choice));
+  const groups = new Map<number, EarlierQuestion[]>();
+  // Newest first: scripted beats by when they were opened, then standing ones.
+  const order = [
+    ...scripted,
+    ...[...byBeat.keys()].filter((id) => beatById[id].offer),
+  ];
+  for (const id of order) {
+    const rest = byBeat.get(id)!.filter((o) => !inStrip.has(o.choice));
+    if (!rest.length) continue;
+    const beat = beatById[id],
+      chapter = beatChapter[id];
+    groups.set(chapter, [
+      ...(groups.get(chapter) ?? []),
+      { beat, reminder: beatReminder(beat), options: rest },
+    ]);
+  }
+  const earlier = [...groups.entries()]
+    .sort((a, b) => b[0] - a[0])
+    .map(([chapter, questions]) => ({ chapter, questions }));
+  return {
+    strip: current
+      ? { beat: current, reminder: beatReminder(current), options: stripOptions }
+      : null,
+    earlier,
+    earlierCount: earlier.reduce((n, g) => n + g.questions.length, 0),
+  };
 }
 
 export { persona } from "./persona";

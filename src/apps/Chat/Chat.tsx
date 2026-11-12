@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChatMessage, useGame } from "../../engine/state/store";
 import { chatItems, viewOf } from "../../content/visibility";
 import { canon } from "../../content/canon";
 import { ContentItem } from "../../content/types";
 import { chatClock, chatPinId } from "../../content/pins";
-import { availableChoices, persona } from "../../content/chat";
+import { persona, ReplyOption, replyLayout } from "../../content/chat";
+import { chapterTitle } from "../../content/chapters";
 import { Portrait } from "../../engine/procedural/Scene";
 import {
   menuOnEnter,
@@ -133,7 +134,39 @@ export default function Chat() {
     [],
   );
   const idle = chatIdle(pace, g.chatLog.length);
-  const choices = idle ? availableChoices(g) : [];
+  // Replies never expire: the current beat's few in the strip, every other
+  // unanswered one in the Earlier questions drawer (content/chat replyLayout).
+  const layout = replyLayout(g);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerToggle = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (!layout.earlierCount) setDrawerOpen(false);
+  }, [layout.earlierCount]);
+  const focusLog = () =>
+    log.current
+      ?.querySelector<HTMLElement>('[data-roving][tabindex="0"]')
+      ?.focus();
+  const replyButton = (o: ReplyOption, fromDrawer: boolean) => (
+    <button
+      key={`${o.beat.id}.${o.choice.id}`}
+      className={fromDrawer ? "chat-earlier-reply" : undefined}
+      disabled={!idle}
+      onClick={(e) => {
+        g.choose(o.beat.id, o.choice.id);
+        // The reply leaves with the choice: by keyboard (no pointer on this
+        // click), focus goes back to the drawer while it still holds
+        // questions, otherwise to the log, rather than dropping out.
+        if (e.detail === 0)
+          requestAnimationFrame(() =>
+            fromDrawer && drawerToggle.current?.isConnected
+              ? drawerToggle.current.focus()
+              : focusLog(),
+          );
+      }}
+    >
+      {o.choice.label}
+    </button>
+  );
   const [avatar] = chatItems(viewOf(g));
   const visible = g.chatLog
     .slice(0, shown)
@@ -190,26 +223,68 @@ export default function Chat() {
         {pace.typing && <TypingIndicator name={who.name} />}
         <div ref={bottom} />
       </div>
-      <div className="chat-replies">
-        {choices.map(({ beat, choice }) => (
+      {layout.earlierCount > 0 && (
+        <div className={`chat-earlier${drawerOpen ? " open" : ""}`}>
           <button
-            key={`${beat.id}.${choice.id}`}
-            onClick={(e) => {
-              g.choose(beat.id, choice.id);
-              // The replies leave with the choice: by keyboard (no pointer on
-              // this click), focus moves to the log rather than dropping out.
-              if (e.detail === 0)
-                requestAnimationFrame(() =>
-                  log.current
-                    ?.querySelector<HTMLElement>('[data-roving][tabindex="0"]')
-                    ?.focus(),
-                );
-            }}
+            ref={drawerToggle}
+            className="chat-earlier-toggle"
+            aria-expanded={drawerOpen}
+            aria-controls="chat-earlier-list"
+            onClick={() => setDrawerOpen((o) => !o)}
           >
-            {choice.label}
+            <span>Earlier questions ({layout.earlierCount})</span>
+            <i className="chat-earlier-caret" aria-hidden="true" />
           </button>
-        ))}
-        {idle && !choices.length && (
+          {drawerOpen && (
+            <div
+              id="chat-earlier-list"
+              className="chat-earlier-list"
+              role="region"
+              aria-label="Earlier questions"
+            >
+              {layout.earlier.map(({ chapter, questions }) => (
+                <section
+                  key={chapter}
+                  className="chat-earlier-chapter"
+                  aria-labelledby={`chat-earlier-${chapter}`}
+                >
+                  <h4 id={`chat-earlier-${chapter}`}>{chapterTitle(chapter)}</h4>
+                  {questions.map((q) => (
+                    <div
+                      key={q.beat.id}
+                      className="chat-earlier-question"
+                      data-beat={q.beat.id}
+                      role="group"
+                      aria-label={q.reminder}
+                    >
+                      <p>{q.reminder}</p>
+                      <div className="chat-earlier-replies">
+                        {q.options.map((o) => replyButton(o, true))}
+                      </div>
+                    </div>
+                  ))}
+                </section>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="chat-replies">
+        {idle && layout.strip && (
+          <>
+            <p className="chat-replies-to" data-beat={layout.strip.beat.id}>
+              <span>Replying to</span> {layout.strip.reminder}
+            </p>
+            <div
+              className="chat-replies-buttons"
+              role="group"
+              aria-label="Replies"
+            >
+              {layout.strip.options.map((o) => replyButton(o, false))}
+            </div>
+          </>
+        )}
+        {idle && !layout.strip && (
           <small className="chat-idle">
             {who.name.split(" ")[0]} is online.
           </small>

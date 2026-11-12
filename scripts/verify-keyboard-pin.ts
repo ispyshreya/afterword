@@ -585,6 +585,41 @@ async function chatGrowth(page: Page): Promise<string | null> {
   return null;
 }
 
+/**
+ * The Earlier questions drawer by keys: the toggle opens it, a reply in it
+ * is reachable by Tab and sends with Enter, and focus lands somewhere useful.
+ * Runs with the chat window active (after the chat growth check).
+ */
+async function chatDrawer(page: Page): Promise<string | null> {
+  const toggle = page.locator(".os-window.active .chat-earlier-toggle");
+  if (!(await toggle.count())) return "no Earlier questions drawer at this chapter's start";
+  const count = async () => Number(((await toggle.textContent()) || "").match(/\((\d+)\)/)?.[1] ?? 0);
+  const before = await count();
+  if (!(await tabTo(page, ".chat-earlier-toggle", 40))) return "Tab never reached the drawer toggle";
+  if ((await toggle.getAttribute("aria-expanded")) !== "false") return "the drawer starts open";
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(200);
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") return "Enter did not open the drawer";
+  if (!(await tabTo(page, ".chat-earlier-reply", 20))) return "Tab never reached a reply in the drawer";
+  // Marcus may still be typing an answer; replies wait until he is done.
+  await page.waitForFunction(() => !(document.activeElement as HTMLButtonElement | null)?.disabled, null, { timeout: 60000 }).catch(() => {});
+  const label = ((await page.evaluate(() => document.activeElement?.textContent)) || "").trim();
+  const outgoing = () => page.locator(".os-window.active .chat-bubble.outgoing").count();
+  const sent = await outgoing();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(300);
+  if (!(await focusedIs(page, ".chat-earlier-toggle, .chat-bubble"))) return "sending a drawer reply dropped focus";
+  await page.waitForFunction(([n]) => document.querySelectorAll(".os-window.active .chat-bubble.outgoing").length > n, [sent], { timeout: 30000 }).catch(() => {});
+  const last = ((await page.locator(".os-window.active .chat-bubble.outgoing p").last().textContent()) || "").trim();
+  if ((await outgoing()) <= sent || !last) return "the drawer reply was not sent";
+  // A scripted question leaves the drawer once answered; a standing one
+  // keeps its other questions.
+  const after = (await toggle.count()) ? await count() : 0;
+  if (after > before) return `the drawer count grew from ${before} to ${after}`;
+  if (!label) return "the drawer reply had no label";
+  return null;
+}
+
 /** The mouse path: same menu, no ring, no scroll jump. */
 async function mouseUnchanged(page: Page): Promise<string | null> {
   if (!(await closeWindows(page))) return "could not close windows";
@@ -799,6 +834,7 @@ export async function verifyKeyboardPin() {
     report("menu keys, Tab and Properties", await guard(() => allMenuKeys(page)));
     report("Open from the menu", await guard(() => openFromMenu(page)));
     report("chat growth", await guard(() => chatGrowth(page)));
+    report("Earlier questions drawer", await guard(() => chatDrawer(page)));
     report("mouse path unchanged", await guard(() => mouseUnchanged(page)));
     if (errors.length) report("renderer errors", `${errors.length} during the keyboard run`);
     await app.evaluate(({ app }) => app.exit()).catch(() => {});

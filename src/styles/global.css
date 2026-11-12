@@ -1480,16 +1480,128 @@ textarea {
   margin: 0 auto;
   text-align: left;
 }
+/*
+ * Replies. The strip under the log holds only the current beat's replies
+ * (at most three), with a one-line quote of what they answer. Every other
+ * unanswered reply waits in the Earlier questions drawer above it, so the
+ * log keeps most of the window.
+ */
 .chat-replies {
   display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-  padding: 12px 20px;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 14px;
   border-top: 1px solid #6b4e7a25;
   background: #fff6ec;
+  flex-shrink: 0;
 }
-.chat-replies button {
+.chat-replies-to {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--ink);
+  border-left: 2px solid var(--sky);
+  padding-left: 7px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.chat-replies-to span {
+  font-family: "Silkscreen";
+  font-size: 8px;
+  color: var(--plum);
+  margin-right: 4px;
+}
+.chat-replies-buttons,
+.chat-earlier-replies {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.chat-replies button,
+.chat-earlier-replies button {
   font-size: 11px;
+  padding: 5px 10px;
+}
+.chat-earlier {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid #6b4e7a25;
+  background: #f1e8ee;
+}
+/* Open, the drawer takes at most a third: the log keeps the most room. */
+.chat-earlier.open {
+  max-height: 33%;
+}
+.chat-messages {
+  min-height: 72px;
+}
+.chat-earlier-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 14px;
+  font-size: 11px;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.chat-earlier-toggle:hover {
+  background: #e8dbe5;
+  translate: none;
+}
+.chat-earlier-toggle:focus-visible {
+  outline-offset: -3px;
+}
+/* A small stepped arrow: down when closed, up when open. */
+.chat-earlier-caret {
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--ink);
+}
+.chat-earlier.open .chat-earlier-caret {
+  border-top: none;
+  border-bottom: 5px solid var(--ink);
+}
+.chat-earlier-list {
+  overflow: auto;
+  min-height: 0;
+  padding: 2px 14px 10px;
+}
+.chat-earlier-chapter h4 {
+  margin: 8px 0 4px;
+  font-family: "Silkscreen";
+  font-size: 8px;
+  font-weight: normal;
+  color: var(--plum);
+}
+.chat-earlier-question {
+  padding: 6px 0;
+  border-bottom: 1px dashed #6b4e7a30;
+}
+.chat-earlier-question:last-child {
+  border-bottom: none;
+}
+.chat-earlier-question p {
+  margin: 0 0 5px;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+/* While he is typing the replies wait, still readable. */
+.chat-earlier-replies button:disabled {
+  opacity: 1;
+  color: #5e4e6c;
+  background: #f4ecef;
+  box-shadow: none;
 }
 .toast {
   position: absolute;
