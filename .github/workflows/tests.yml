@@ -1,4 +1,6 @@
 name: Tests
+# Every push: unit tests and the build only. The heavier UI checks and the
+# Windows builds are in ui-routes.yml and build-windows.yml.
 on: [push, pull_request, workflow_dispatch]
 jobs:
   timezones:

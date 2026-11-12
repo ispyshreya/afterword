@@ -1,8 +1,13 @@
 name: UI routes
-# Roadmap 4.1: the five route scripts and the audit probe drive the built
-# game on the Windows runner on every push. Captures go to the git-ignored
-# scratch folder and are not uploaded (they show story content).
-on: [push, workflow_dispatch]
+# Roadmap 4.1: the five route scripts, keyboard and deduction pinning and the
+# audit probe drive the built game on the Windows runner. They run by hand
+# (workflow_dispatch) and for a version tag; every push runs tests.yml only.
+# Captures go to the git-ignored scratch folder and are not uploaded (they
+# show story content).
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
 jobs:
   route:
     name: Route ${{ matrix.ending }}

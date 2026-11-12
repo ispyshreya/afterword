@@ -1,5 +1,9 @@
 name: Windows builds
-on: [push, workflow_dispatch]
+# Installer builds run by hand or for a version tag, not on every push.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
 jobs:
   windows:
     runs-on: windows-latest
@@ -16,3 +20,4 @@ jobs:
         with:
           name: Afterword-Windows-x64
           path: release/*.exe
+          retention-days: 3
