@@ -94,6 +94,13 @@ export function photoArt(item: ContentItem): {
   };
 }
 
+/**
+ * A photo whose writing only reads once Snapshots' Adjust has brought it
+ * out (engine/procedural/darkPhoto.ts measures it on the pixels).
+ */
+export const hasHiddenWriting = (item: ContentItem) =>
+  item.scene === "darkpage";
+
 /** How a saved doorbell frame is painted, and whether a figure stands in it. */
 export function frameArt(item: ContentItem) {
   const visitor = item.id === "E_DOORBELL_109";

@@ -1,10 +1,11 @@
 // Test helper: the desktop puzzles a chapter needs before it can end
-// (chapters ch1, ch2, ch3, ch5 must-do lists), done with real store actions
+// (chapters ch1, ch2, ch3, ch4, ch5 must-do lists), done with real store actions
 // the way a player does them. Ids only; no story prose.
 import { content, contentById } from "../src/content";
 import { fileNameOf } from "../src/content/filesystem";
 import {
   BACKMASK_FILE,
+  DARK_PHOTO,
   MISNAMED_FILE,
   MISNAMED_RECORDING,
   timedNote,
@@ -22,6 +23,11 @@ import {
   securityQuestions,
 } from "../src/content/accounts";
 import { desktopPuzzles } from "../src/content/chapters";
+import { ADJUST_TOOL } from "../src/content/chapters/ch4";
+import {
+  READ_SETTINGS,
+  writingReadable,
+} from "../src/engine/procedural/darkPhoto";
 import { useGame } from "../src/engine/state/store";
 import { offsetFor } from "../src/engine/systems/clock";
 
@@ -78,6 +84,15 @@ export function hearBackmask() {
   g().setPlayback(BACKMASK_FILE, BACKMASK_MODE);
 }
 
+/**
+ * Open the dark photo and adjust it until its writing reads (what
+ * Snapshots reports once the adjusted pixels make the writing readable).
+ */
+export function readDarkPhoto() {
+  g().openEvidence(DARK_PHOTO);
+  if (writingReadable(READ_SETTINGS)) g().useTool(ADJUST_TOOL, DARK_PHOTO);
+}
+
 /** Whatever the current chapter's desktop puzzles need. */
 export function playDesktopPuzzles(chapter = g().chapter) {
   if (chapter === 1) resetAccount();
@@ -86,6 +101,7 @@ export function playDesktopPuzzles(chapter = g().chapter) {
     beWatchedTwice();
     hearBackmask();
   }
+  if (chapter === 4) readDarkPhoto();
   if (chapter === 5) openTimedNote();
 }
 

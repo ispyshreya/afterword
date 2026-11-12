@@ -4,6 +4,12 @@ import { paintBeach } from "../../art-next/beach";
 import { drawPortrait } from "../../art-next/portraits";
 import { portraitSpec } from "../../content/portraits";
 import { paintNotebook } from "./notebookPainter";
+import {
+  Adjust,
+  adjustPixels,
+  isAdjusted,
+  paintDarkPhoto,
+} from "./darkPhoto";
 /** Draws the portrait for a seed name at (x, y). */
 export function portrait(
   ctx: CanvasRenderingContext2D,
@@ -48,6 +54,10 @@ export function paintScene(
 ) {
   if (scene === "doodle") {
     paintNotebook(ctx, variant === "margin");
+    return;
+  }
+  if (scene === "darkpage") {
+    paintDarkPhoto(ctx);
     return;
   }
   // Shared app illustrations retain the original painter. Camera-roll artwork
@@ -375,24 +385,43 @@ export default memo(function Scene({
   seed = "Wren",
   width = 320,
   variant = "",
+  adjust,
+  label,
 }: {
   scene?: string;
   seed?: string;
   width?: number;
   variant?: string;
+  /** Brightness and contrast applied to the picture's pixels (Snapshots). */
+  adjust?: Adjust;
+  /** What the picture shows, for screen readers. */
+  label?: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const brightness = adjust?.brightness ?? 0,
+    contrast = adjust?.contrast ?? 0;
   useEffect(() => {
-    ref
-      .current!.getContext("2d")!
-      .drawImage(cachedScene(scene, seed, variant), 0, 0);
-  }, [scene, seed, variant]);
+    const ctx = ref.current!.getContext("2d")!;
+    const source = cachedScene(scene, seed, variant);
+    const settings = { brightness, contrast };
+    if (!isAdjusted(settings)) {
+      ctx.drawImage(source, 0, 0);
+      return;
+    }
+    const pixels = source.getContext("2d")!.getImageData(0, 0, 160, 120);
+    ctx.putImageData(
+      new ImageData(adjustPixels(pixels.data, settings), 160, 120),
+      0,
+      0,
+    );
+  }, [scene, seed, variant, brightness, contrast]);
   return (
     <canvas
       className="scene"
       ref={ref}
       width={160}
       height={120}
+      {...(label ? { role: "img", "aria-label": label } : {})}
       style={{ width, maxWidth: "100%", imageRendering: "pixelated" }}
     />
   );

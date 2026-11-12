@@ -162,3 +162,58 @@ export const backmaskNote: ContentItem = item(
   "2025-11-20",
   3,
 );
+
+/**
+ * A page photographed with the lamp off (Chapter 4). As taken it is nearly
+ * black; Snapshots' Adjust (engine/procedural/darkPhoto.ts draws the pixels
+ * and measures them) brings the page and its writing back. The second item
+ * is the writing, revealed the first time it is made readable.
+ */
+export const DARK_PHOTO = "snap_darkpage";
+export const DARK_WORDS = "snap_darkpage_words";
+const DARK_DATE = "2026-02-01";
+
+export const darkPhotoFiles: ContentItem[] = [
+  item(
+    DARK_PHOTO,
+    "IMG_2421.png",
+    "Snapshots",
+    "no caption · flash off",
+    "All",
+    DARK_DATE,
+    4,
+    {
+      kind: "image",
+      scene: "darkpage",
+      requires: "revealed",
+      meta: {
+        Camera: "BramblePhone",
+        Date: DARK_DATE,
+        Time: "23:48",
+        Flash: "Off",
+        Exposure: "1/15 s · ISO 3200",
+      },
+    },
+  ),
+  item(
+    DARK_WORDS,
+    "IMG_2421.png — brightened",
+    "Snapshots",
+    "A notebook page, photographed from above with the lamp off. A pencil lies across one corner. Wren’s capitals, one line under another:\n\nKEEP OFF THE SCREEN\nAGE PROGRESSION:\n  HIDDEN IN .CACHE\\TP\nSCHOOL NOTEBOOK SCAN:\n  LANTERNS, EVERY PAGE\nCOMPARE. DON’T ASK\nYET.",
+    "All",
+    DARK_DATE,
+    4,
+    { kind: "image", requires: "revealed", readingOf: DARK_PHOTO },
+  ),
+];
+
+/** Wren's note about night shots (Notes, Chapter 4). */
+export const nightShotsNote: ContentItem = item(
+  "note_nightshots",
+  "Night shots",
+  "Notes",
+  "The phone does a thing after dark: anything I shoot with the lamp off comes out as a black square. It is not black. Everything is still in there, just very quietly.\n\nIn Snapshots, open it and use Adjust. Brightness up until the room comes back, then Contrast until the lines stand apart from the paper. Tess calls this “developing the void”. Tess should have her own show.\n\nSome pages I only photograph with the lamp off now. Habit. A laptop can’t read what it can’t see.",
+  "Wren’s notes",
+  "2026-01-31",
+  4,
+);

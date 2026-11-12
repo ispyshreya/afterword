@@ -2046,6 +2046,53 @@ textarea {
 .photo-tools button {
   font-size: 11px;
 }
+.polaroid footer small .news-dot {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+/* Snapshots' Adjust: pixel-style sliders under the photo tools. */
+.adjust-panel {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 auto 14px;
+  max-width: 430px;
+  padding: 10px 14px 12px;
+  background: var(--cream);
+  border: 1px solid #b39ebd;
+  border-radius: 3px;
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    1px 2px 0 #6b4e7a30;
+  color: var(--ink);
+}
+.adjust-panel legend {
+  padding: 0 6px;
+  font-family: "VT323";
+  font-size: 18px;
+  color: var(--plum);
+}
+.adjust-row {
+  display: contents;
+  font-size: 12px;
+}
+.adjust-row input[type="range"] {
+  width: 100%;
+  min-width: 140px;
+}
+.adjust-row output {
+  min-width: 36px;
+  text-align: right;
+  font-family: "VT323";
+  font-size: 18px;
+  color: var(--ink);
+}
+.adjust-panel button {
+  grid-column: 3;
+  justify-self: end;
+  font-size: 11px;
+}
 .polaroid.large {
   width: 430px;
   margin: 15px auto;

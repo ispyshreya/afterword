@@ -5,7 +5,9 @@
 import {
   backmaskFiles,
   backmaskNote,
+  darkPhotoFiles,
   laptopNote,
+  nightShotsNote,
   recoveredFiles,
   timedNotes,
 } from "../src/content/recovered";
@@ -161,6 +163,8 @@ const addedSinceCut = new Set(
     ...timedNotes,
     ...backmaskFiles,
     backmaskNote,
+    ...darkPhotoFiles,
+    nightShotsNote,
     loginsNote,
     resetExport,
   ].map((i) => i.id),

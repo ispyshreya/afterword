@@ -41,9 +41,9 @@ const metItem = (id: string) => {
 beforeEach(() => useGame.setState({ ...initialData() }));
 
 describe("every registered puzzle has a hook, a question and a payoff", () => {
-  test("at least the four Round 15 desktop puzzles are registered", () => {
+  test("at least the Round 15 desktop puzzles are registered", () => {
     expect(desktopPuzzles.map((p) => p.chapter)).toEqual(
-      expect.arrayContaining([1, 2, 3, 5]),
+      expect.arrayContaining([1, 2, 3, 4, 5]),
     );
     expect(new Set(desktopPuzzles.map((p) => p.id)).size).toBe(
       desktopPuzzles.length,

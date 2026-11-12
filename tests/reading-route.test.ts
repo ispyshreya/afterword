@@ -280,6 +280,7 @@ describe("the whole game, reading only", () => {
   test("Chapter 4: tasks and pages", () => {
     state().useTool("Show Hidden", "on");
     portElleryAlbumIds.forEach(read);
+    meetDesktopPuzzles(4);
     expect(tasksDone(4)).toBe(true);
     solveChapter(4);
     expect(state().chapter).toBe(5);

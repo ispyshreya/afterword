@@ -4,6 +4,12 @@ import type { Beat } from "./types";
 
 export const ch4: Beat[] = [
   {
+    id: "ch4.darkPhoto",
+    lines: [
+      "oh that's just a black square lol. pocket shot probably. the family won't want it, you can skip it",
+    ],
+  },
+  {
     id: "ch4.greeting",
     lines: ["family asked if there were hidden photo folders, can you check?"],
     choices: [

@@ -276,6 +276,11 @@ describe("additions only", () => {
     "ch3.backmaskArrives",
     "ch3.backmaskSeen",
     "ch3.backmaskSet",
+    // Round 15 helper 6: the Chapter 4 photo adjust and timeline puzzles.
+    "ch4.darkPhoto",
+    "ch4.darkPhotoArrives",
+    "ch4.darkPhotoSeen",
+    "ch4.darkPhotoRead",
     // The wipe's climax lines (round 15, E1): their beats and rules.
     ...CLIMAX_LINES.flatMap((l) => [l.beat, `${l.beat}.line`]),
   ]);

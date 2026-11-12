@@ -20,7 +20,8 @@ import { isToolAvailable, ToolState } from "../engine/systems/tools";
  * A mark is a key `<place>::<id>`. The place is where the dot shows:
  *   - an app name for things inside it: mail in Postbox, messages and
  *     voicemail in Relay, folders and drives in My Files, recordings that
- *     turn up in Waveline and notes that open or close in Notes, and
+ *     turn up in Waveline, photos that turn up in Snapshots and notes that
+ *     open or close in Notes, and
  *     `tool:<name>` for an app a newly unlocked console tool changes;
  *   - "Console" for a console tool tile;
  *   - "Desktop" for a shortcut that appears on the desktop.
@@ -75,7 +76,7 @@ export function newsSources(
     ...postboxItems(v, source).map((i) => newsKey("Postbox", i.id)),
     ...appItems("Relay", v, source).map((i) => newsKey("Relay", i.id)),
     // Items that only show once something on the desktop brings them out.
-    ...(["Waveline", "Notes"] as const).flatMap((app) =>
+    ...(["Waveline", "Notes", "Snapshots"] as const).flatMap((app) =>
       appItems(app, v, source)
         .filter((i) => i.requires === "revealed")
         .map((i) => newsKey(app, i.id)),
