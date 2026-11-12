@@ -3,6 +3,7 @@ import { canon } from "../../content/canon";
 import { deductions } from "../../content/deductions";
 import {
   corruptionLevels,
+  desktopPuzzles,
   flagsEarnedIn,
   mustDoFor,
   prologueAccounts,
@@ -17,6 +18,7 @@ import { toolsForChapter } from "../systems/tools";
 import { runRules, RuleHost } from "../systems/rules";
 import { gameClock } from "../systems/clock";
 import { clockLabel } from "../../content/dates";
+import { appNewsFrom } from "../../content/news";
 
 export { flagsEarnedIn } from "../../content/chapters";
 
@@ -233,12 +235,19 @@ export function chapterStartState(chapter: number, base: GameData): GameData {
     cooldowns: {},
     lastProgressAt: playtimeSeconds,
     run: "select",
-    // A chapter starts with everything read and nothing marked new.
-    fresh: [],
-    appNews: [],
+    // A chapter starts with everything read; only what its desktop puzzles
+    // arrive with (their new-item dots) is marked new, as in play.
+    fresh: puzzleDots(target),
+    appNews: appNewsFrom(puzzleDots(target)),
     chatSeen: s.chatLog.length,
   };
 }
+
+/** The new-item marks a chapter's desktop puzzles arrive with. */
+export const puzzleDots = (chapter: number) =>
+  desktopPuzzles
+    .filter((p) => p.chapter === chapter)
+    .flatMap((p) => p.hooks.flatMap((h) => ("dot" in h ? [h.dot] : [])));
 
 function openingLineText() {
   const line = beatById["ch0.greeting"].lines[0];

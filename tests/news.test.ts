@@ -41,7 +41,10 @@ import { draftSendAction } from "../src/content/media";
 import { storyRules, toolUnlocks } from "../src/content/chapters";
 import { drafts } from "../src/content/library";
 import { evidenceById } from "../src/content/evidence";
-import { chapterStartState } from "../src/engine/state/startAtChapter";
+import {
+  chapterStartState,
+  puzzleDots,
+} from "../src/engine/state/startAtChapter";
 import {
   GameData,
   initialData,
@@ -68,10 +71,13 @@ import { triggers } from "../src/engine/systems/triggers";
 const state = () => useGame.getState();
 /** Let the news system run (it waits for the current action to finish). */
 const settle = () => new Promise((r) => setTimeout(r, 0));
+/** A chapter's starting state with nothing marked new. */
 const at = (chapter: number): GameData => ({
   ...chapterStartState(chapter, initialData()),
   started: true,
   run: "main",
+  fresh: [],
+  appNews: [],
 });
 /** Put a state in place the way a load does: nothing in it is new. */
 async function loadState(s: GameData) {
@@ -220,16 +226,22 @@ describe("new marks follow what appears, and nothing else (N2, N3)", () => {
     expect(clearApp(["Desktop::TIDEPOOL"], "TIDEPOOL")).toEqual([]);
   });
 
-  test("a load or a chapter start marks nothing", async () => {
+  test("a load marks nothing; Chapter Select marks only what the chapter's puzzles arrive with", async () => {
     await loadState(at(1));
     expect(state().fresh).toEqual([]);
     useGame.setState({ ...initialData() });
     expect(state().load({ state: pickData(at(6)), version: 1 })).toBe(true);
     await settle();
     expect(state().fresh).toEqual([]);
-    await state().startAtChapter(3);
-    await settle();
-    expect(state().fresh).toEqual([]);
+    for (let c = 0; c <= 7; c++) {
+      await state().startAtChapter(c);
+      await settle();
+      expect(state().fresh, `chapter ${c}`).toEqual(puzzleDots(c));
+      expect(new Set(state().appNews), `chapter ${c}`).toEqual(
+        new Set(puzzleDots(c).map((k) => k.split("::")[0])),
+      );
+    }
+    expect(puzzleDots(3).length).toBeGreaterThan(0);
     // A save's own marks come back with it.
     const saved = {
       ...pickData(at(2)),
