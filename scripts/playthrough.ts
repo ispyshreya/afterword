@@ -10,7 +10,13 @@ import { deductions } from "../src/content/deductions";
 import { evidenceById } from "../src/content/evidence";
 import { contentById, keyRecordingId } from "../src/content";
 import { fileNameOf } from "../src/content/filesystem";
-import { MISNAMED_FILE, MISNAMED_RECORDING } from "../src/content/recovered";
+import {
+  BACKMASK_FILE,
+  BACKMASK_WORDS,
+  MISNAMED_FILE,
+  MISNAMED_RECORDING,
+} from "../src/content/recovered";
+import { RESET_ACCOUNT, securityQuestions } from "../src/content/accounts";
 import { passBoot } from "./boot";
 import { endingCutscenes } from "../src/content/cutscenes";
 import { shotsFor } from "../src/engine/vfx/cutscene";
@@ -395,6 +401,66 @@ async function renameRecording() {
     .locator(".os-window.active .audio-sidebar button.selected")
     .waitFor();
   console.log("PUZZLE renamed recording plays");
+}
+
+/**
+ * The account with no saved login (Chapter 1): open its reset in Close
+ * Account, answer with one answer wrong (it says which don't match), then
+ * with every answer typed loosely (other case, a leading "the", a full
+ * stop); the export opens and the account closes like the others.
+ */
+async function resetAccount() {
+  await openApp("Close Account");
+  const row = page.locator(`[data-account-reset="${RESET_ACCOUNT}"]`);
+  await row.getByRole("button", { name: "Reset password", exact: true }).click();
+  const form = page.getByRole("form", { name: `Reset ${RESET_ACCOUNT} password` });
+  const loose = (a: string) => `The ${a.toUpperCase()}.`;
+  for (const [i, q] of securityQuestions.entries())
+    await form
+      .getByLabel(q.question, { exact: true })
+      .fill(i === 0 ? "nobody" : loose(q.accepts[0]));
+  await form.getByRole("button", { name: "Check answers", exact: true }).click();
+  await form.getByText("Doesn’t match", { exact: true }).waitFor();
+  const first = securityQuestions[0];
+  await form.getByLabel(first.question, { exact: true }).fill(loose(first.accepts[0]));
+  await form.getByRole("button", { name: "Check answers", exact: true }).click();
+  await page.locator(".reset-export .reader").waitFor();
+  for (const name of [
+    "Begin closure",
+    "Confirm account holder",
+    "Confirm family request",
+  ])
+    await row.getByRole("button", { name, exact: true }).click();
+  await row.getByRole("button", { name: "✓ Closed", exact: true }).waitFor();
+  await openApp("Notebook");
+  await page
+    .locator('[data-puzzle="ch1.accountReset"][data-puzzle-state="answered"]')
+    .waitFor();
+  console.log("PUZZLE account reset");
+}
+
+/**
+ * The flipped memo (Chapter 3): it is marked new in Waveline; its
+ * transcript is nonsense until Reverse and half speed are both set; then it
+ * reads as words and plays as speech.
+ */
+async function hearFlippedMemo() {
+  await openApp("Waveline");
+  const waveline = page.locator(".os-window.active .audio-app");
+  const entry = waveline.locator(".audio-sidebar button", {
+    hasText: contentById[BACKMASK_FILE].title,
+  });
+  await entry.click();
+  const words = contentById[BACKMASK_WORDS].title;
+  await waveline.getByRole("button", { name: "Reverse", exact: true }).click();
+  if (await waveline.locator(".reader h1", { hasText: words }).count())
+    throw new Error("The memo read as words with Reverse alone");
+  await waveline.getByRole("button", { name: "0.5×", exact: true }).click();
+  await waveline.locator(".reader h1", { hasText: words }).waitFor();
+  await waveline.getByRole("button", { name: "▷ Play", exact: true }).click();
+  await waveline.locator('.live-transcript[data-heard="speech"]').waitFor();
+  await waveline.getByRole("button", { name: "Ⅱ Pause", exact: true }).click();
+  console.log("PUZZLE flipped memo heard");
 }
 
 /** Open something in an app until the camera light comes on. */
@@ -822,8 +888,12 @@ async function run() {
     }
     // Each chapter's desktop puzzle comes before its first page.
     if (deductions.find((x) => x.chapter === d.chapter) === d) {
+      if (d.chapter === 1) await resetAccount();
       if (d.chapter === 2) await renameRecording();
-      if (d.chapter === 3) await beWatched();
+      if (d.chapter === 3) {
+        await beWatched();
+        await hearFlippedMemo();
+      }
       if (d.chapter === 5) await openClosedNote();
     }
     if (target === "E0" && d.id === "D5.1") break;

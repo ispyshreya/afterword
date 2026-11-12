@@ -43,6 +43,10 @@ import { verifyReduceMotion } from "./verify-reduce-motion";
 import { verifyKeyboardPin } from "./verify-keyboard-pin";
 import { verifyClimax } from "./verify-climax";
 import { verifyCutscenes } from "./verify-cutscenes";
+import { securityQuestions } from "../src/content/accounts";
+import { corruptionLevels } from "../src/content/chapters";
+import { contentById } from "../src/content";
+import { BACKMASK_FILE } from "../src/content/recovered";
 
 const levels = (process.env.AFTERWORD_A11Y_LEVELS || "0,1,2,3,4,5")
   .split(",")
@@ -602,6 +606,74 @@ async function climaxPass(failures: Failure[], counts: { pairs: number }, missin
   }
 }
 
+// ------------------------------------------------------------ desktop puzzles
+
+/** A profile at the start of `chapter`, at that chapter's corruption. */
+async function chapterProfile(chapter: number) {
+  const profile = await profileAt(corruptionLevels[chapter]);
+  const state = {
+    ...pickData({ ...chapterStartState(chapter, initialData()), started: true }),
+    corruption: corruptionLevels[chapter],
+  };
+  await writeFile(
+    join(profile, "saves", "autosave.json"),
+    JSON.stringify({ state, version: 1, savedAt: "2026-11-12T00:00:00Z" }),
+  );
+  return launch(profile);
+}
+
+/**
+ * The Chapter 1 account reset (its questions with every "doesn't match"
+ * message, then the export it brings out) and the Chapter 3 flipped memo
+ * (Waveline's direction and speed row, the caption while it plays the wrong
+ * way, then its words), each at its own chapter's corruption level.
+ */
+async function puzzlePass(failures: Failure[], counts: { pairs: number }, missing: Set<string>) {
+  {
+    const { app, page } = await chapterProfile(1);
+    const level = corruptionLevels[1];
+    try {
+      await toDesktop(page);
+      await openSurface(page, "tool", "Close Account");
+      const win = page.locator(".os-window.active");
+      await win.getByRole("button", { name: "Reset password", exact: true }).click();
+      await win.getByRole("button", { name: "Check answers", exact: true }).click();
+      if (!(await win.locator(".reset-miss").count())) missing.add("reset form messages");
+      else await contrastPass(page, level, failures, counts, "puzzle");
+      for (const q of securityQuestions)
+        await win.getByLabel(q.question, { exact: true }).fill(q.accepts[0]);
+      await win.getByRole("button", { name: "Check answers", exact: true }).click();
+      if (!(await win.locator(".reset-export .reader").waitFor({ timeout: 5000 }).then(() => true, () => false)))
+        missing.add("reset export");
+      else await contrastPass(page, level, failures, counts, "puzzle");
+    } finally {
+      await app.evaluate(({ app }) => app.exit()).catch(() => {});
+    }
+  }
+  {
+    const { app, page } = await chapterProfile(3);
+    const level = corruptionLevels[3];
+    try {
+      await toDesktop(page);
+      await openSurface(page, "program", "Waveline");
+      const win = page.locator(".os-window.active");
+      await win.locator(".audio-sidebar button", { hasText: contentById[BACKMASK_FILE].title }).click();
+      await win.getByRole("button", { name: "Reverse", exact: true }).click();
+      await win.getByRole("button", { name: "▷ Play", exact: true }).click();
+      if (!(await win.locator(".heard-caption").waitFor({ timeout: 5000 }).then(() => true, () => false)))
+        missing.add("flipped memo caption");
+      else await contrastPass(page, level, failures, counts, "puzzle");
+      await win.getByRole("button", { name: "0.5×", exact: true }).click();
+      await win.getByRole("button", { name: "▷ Play", exact: true }).click();
+      if (!(await win.locator('.live-transcript[data-heard="speech"]').waitFor({ timeout: 5000 }).then(() => true, () => false)))
+        missing.add("flipped memo words");
+      else await contrastPass(page, level, failures, counts, "puzzle");
+    } finally {
+      await app.evaluate(({ app }) => app.exit()).catch(() => {});
+    }
+  }
+}
+
 // ------------------------------------------------------------ ending cutscenes
 
 /**
@@ -953,6 +1025,7 @@ async function main() {
   }
 
   await climaxPass(failures, counts, missing);
+  await puzzlePass(failures, counts, missing);
   await cutscenePass(failures, counts, missing);
 
   for (const size of [115, 130]) {
