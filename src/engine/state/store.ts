@@ -197,6 +197,19 @@ export type GameData = {
   appNews: string[];
   /** Chat log entries the player has seen; Marcus's lines after this are unread. */
   chatSeen: number;
+  /**
+   * Play second until which the laptop is being watched (systems/watch.ts).
+   * Saves from before this field are simply not watched.
+   */
+  watchedUntil: number;
+  /** File node id -> the name the player gave it in My Files. */
+  renamed: Record<string, string>;
+  /**
+   * Seconds the desktop's own clock is set away from the story clock (the
+   * tray's Date & time panel). Only the tray shows it: story time, evidence
+   * dates, chat times and save times never move.
+   */
+  osClockOffset: number;
 };
 export type RunKind = "main" | "select";
 /** Version stamped on every save and expected when restoring the autosave. */
@@ -258,6 +271,9 @@ export const initialData = (): GameData => ({
   fresh: [],
   appNews: [],
   chatSeen: 0,
+  watchedUntil: 0,
+  renamed: {},
+  osClockOffset: 0,
 });
 /** A stored save over the defaults, so fields added later are present. */
 const withDefaults = (saved: unknown): GameData => ({
@@ -285,8 +301,23 @@ export function restoredData(saved: unknown): GameData {
     appNews: Array.isArray((saved as Partial<GameData> | null)?.appNews)
       ? after.appNews
       : appNewsFrom(Array.isArray(after.fresh) ? after.fresh : []),
+    // Round 15 fields: anything unreadable falls back to its default.
+    watchedUntil: finiteOr(after.watchedUntil, 0),
+    osClockOffset: Math.round(finiteOr(after.osClockOffset, 0)),
+    renamed: namesOf(after.renamed),
   };
 }
+const finiteOr = (v: unknown, fallback: number) =>
+  typeof v === "number" && Number.isFinite(v) ? v : fallback;
+/** A saved rename table, keeping only id -> name entries. */
+const namesOf = (v: unknown): Record<string, string> =>
+  v && typeof v === "object" && !Array.isArray(v)
+    ? Object.fromEntries(
+        Object.entries(v).filter(
+          ([, name]) => typeof name === "string" && name.trim() !== "",
+        ),
+      )
+    : {};
 type Actions = {
   newGame: () => void;
   /** Start a separate Chapter Select run at the start of `chapter`. */
@@ -297,6 +328,10 @@ type Actions = {
   perform: (actions: Action[]) => void;
   flag: (id: string) => void;
   openEvidence: (id: string) => void;
+  /** Rename a file in My Files. `kind` is what the new name's ending says it is. */
+  rename: (id: string, name: string, kind: string) => void;
+  /** Set the desktop clock `offset` seconds from the story clock (0 = automatic). */
+  setOsClock: (offset: number) => void;
   /** The player used a console tool or an app's own control. */
   useTool: (tool: string, value?: string) => void;
   /**
@@ -470,6 +505,13 @@ const gameStore = create<Game>()(
         } else if ("readPriya" in a) g.readPriya(a.readPriya);
         else if ("sfx" in a) audio.sfx(a.sfx);
         else if ("checkpoint" in a) void g.save("chapter5");
+        else if ("watch" in a) {
+          set((s) => ({
+            watchedUntil: Math.max(s.watchedUntil, s.playtimeSeconds + a.watch),
+          }));
+          audio.sfx("led");
+          triggers.emit("watch", String(a.watch));
+        }
       }
       return {
         ...initialData(),
@@ -599,7 +641,20 @@ const gameStore = create<Game>()(
             openedFiles: { ...s.openedFiles, [id]: s.playtimeSeconds },
             ...(fresh.length !== s.fresh.length ? { fresh } : {}),
           });
-          get().fire({ type: "fileOpened", id });
+          get().fire({ type: "fileOpened", id, app: contentById[id]?.app });
+        },
+        rename: (id, name, kind) => {
+          set((s) => ({ renamed: { ...s.renamed, [id]: name } }));
+          get().fire({ type: "fileRenamed", id, value: kind });
+        },
+        setOsClock: (offset) => {
+          const osClockOffset = Math.round(offset) || 0;
+          set({ osClockOffset });
+          get().fire({
+            type: "clockSet",
+            value:
+              osClockOffset < 0 ? "back" : osClockOffset > 0 ? "ahead" : "auto",
+          });
         },
         useTool: (tool, value) =>
           get().fire({ type: "toolUsed", id: tool, value }),

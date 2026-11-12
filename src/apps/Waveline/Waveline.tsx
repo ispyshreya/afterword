@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { newsKey } from "../../content/news";
+import { NewsDot, newsProps } from "../../engine/os/NewsDot";
 import { useGame } from "../../engine/state/store";
 import { contentById, keyRecordingId, survivesWipe } from "../../content";
 import { appItems, viewOf } from "../../content/visibility";
@@ -26,6 +28,12 @@ export default function Waveline({ fileId }: { fileId?: string }) {
   // doesn't list it (restored production tape, stems, cues), until the
   // wipe takes the file.
   const opened = fileId ? contentById[fileId] : undefined;
+  const isNew = (id: string) => g.fresh.includes(newsKey("Waveline", id));
+  // A recording opened from elsewhere is seen once it is on screen.
+  const openedNew = !!fileId && isNew(fileId);
+  useEffect(() => {
+    if (openedNew && fileId) g.seen(newsKey("Waveline", fileId));
+  }, [openedNew, fileId]);
   const all =
     opened?.kind === "audio" &&
     survivesWipe(opened, g.wipeSeconds) &&
@@ -178,6 +186,7 @@ export default function Waveline({ fileId }: { fileId?: string }) {
             <button
               key={a.id}
               className={current?.id === a.id ? "selected" : ""}
+              {...newsProps(isNew(a.id))}
               draggable
               onDragStart={(e) => startPinDrag(e, a)}
               onContextMenu={(e) => openContext(e, a, clickTarget(e))}
@@ -191,6 +200,7 @@ export default function Waveline({ fileId }: { fileId?: string }) {
               }}
             >
               {a.title}
+              {isNew(a.id) && <NewsDot />}
             </button>
           ))}
         </aside>

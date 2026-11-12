@@ -27,6 +27,8 @@ type Menu = {
   item?: ContentItem;
   props?: PropertiesView;
   onOpen?: () => void;
+  /** A file the player may rename (My Files): the menu offers Rename. */
+  onRename?: () => void;
   /** What had focus, or was right-clicked: focus returns there. */
   opener?: HTMLElement | null;
 };
@@ -78,6 +80,7 @@ const kindLabel: Record<string, string> = {
 /** One entry of a context menu. */
 export type MenuAction =
   | { type: "open" }
+  | { type: "rename" }
   | { type: "pin" }
   | { type: "unpin" }
   | { type: "properties" }
@@ -92,9 +95,11 @@ export function menuActions(
   item: ContentItem | null,
   opens: boolean,
   pinned: string[],
+  renames = false,
 ): { action: MenuAction; label: string }[] {
   const out: { action: MenuAction; label: string }[] = [];
   if (opens) out.push({ action: { type: "open" }, label: "Open" });
+  if (renames) out.push({ action: { type: "rename" }, label: "Rename" });
   if (item)
     out.push(
       pinned.includes(item.evidenceId || item.id)
@@ -260,6 +265,11 @@ export default function ContextMenu() {
       });
       return;
     }
+    if (action.type === "rename") {
+      close(false);
+      menu.onRename?.();
+      return;
+    }
     if (action.type === "properties") {
       const view = menu.props ?? (item ? itemProperties(item) : null);
       setProperties(view ? { view, item: item ?? undefined } : null);
@@ -282,7 +292,7 @@ export default function ContextMenu() {
           }}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          {menuActions(item, !!menu.onOpen, g.evidence).map(
+          {menuActions(item, !!menu.onOpen, g.evidence, !!menu.onRename).map(
             ({ action, label }) => (
               <Fragment key={label}>
                 {action.type === "tag" && action.tag === TAGS[0] && (
@@ -493,8 +503,9 @@ export function openContext(
   item: ContentItem,
   onOpen?: () => void,
   props?: PropertiesView,
+  onRename?: () => void,
 ) {
-  dispatchMenu(event, { item, onOpen, props });
+  dispatchMenu(event, { item, onOpen, props, onRename });
 }
 /** "Open" for a list row: does what clicking the row does. */
 export function clickTarget(event: React.MouseEvent): () => void {

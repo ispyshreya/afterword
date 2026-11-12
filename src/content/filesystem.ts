@@ -1,4 +1,10 @@
-import { content, contentById, survivesWipe, wipeExemptIds } from "./index";
+import {
+  content,
+  contentById,
+  revealedFlag,
+  survivesWipe,
+  wipeExemptIds,
+} from "./index";
 import { ContentItem } from "./types";
 import { canon } from "./canon";
 import {
@@ -63,6 +69,11 @@ export type FsNode = {
   raw?: boolean;
   /** App the file launches instead of a viewer. */
   opensApp?: string;
+  /**
+   * Renamed so its ending no longer says what it holds: listed under the
+   * new name, but no viewer can read it until it is named back.
+   */
+  mismatch?: boolean;
 };
 
 export const HOME = "C:\\Users\\wren";
@@ -316,8 +327,75 @@ function batchNode(f: DeletedFile, item: ContentItem | null): FsNode {
   };
 }
 
+/** Characters a file name cannot hold. */
+const BAD_NAME = /[\\/:*?"<>|]/;
+export const MAX_FILE_NAME = 64;
+
+/** Can the player rename this file? Ordinary files only, never the drive's. */
+export const canRename = (n: FsNode) =>
+  !!n.contentRef &&
+  !n.opensApp &&
+  !n.indexing &&
+  !n.raw &&
+  n.kind !== "folder" &&
+  n.kind !== "drive" &&
+  n.parent !== T_DRIVE &&
+  !n.parent.startsWith(T_DRIVE + "\\");
+
+/**
+ * Why a new name is refused, in the explorer's own words; null when it is
+ * fine. `siblings` are the other names in the same folder.
+ */
+export function renameProblem(
+  name: string,
+  siblings: readonly string[],
+): string | null {
+  const n = name.trim();
+  if (!n) return "Type a name for the file.";
+  if (BAD_NAME.test(n))
+    return 'A file name can’t contain any of these: \\ / : * ? " < > |';
+  if (n.length > MAX_FILE_NAME)
+    return `Keep the name to ${MAX_FILE_NAME} characters or fewer.`;
+  if (/^\.+$/.test(n) || n.endsWith("."))
+    return "A file name can’t end with a full stop.";
+  if (siblings.some((s) => s.toLowerCase() === n.toLowerCase()))
+    return "This folder already has a file with that name.";
+  return null;
+}
+
+/**
+ * A file under the name the player gave it. The name's ending decides what
+ * the explorer takes the file for: a file whose ending no longer matches
+ * what it holds will not open (`mismatch`) until it is named back. A file
+ * that was misnamed all along (`disguises`) opens as what it really is once
+ * its ending says so.
+ */
+function renamedNode(n: FsNode, v: PlayerView, source: readonly ContentItem[]) {
+  const item = n.contentRef
+    ? source.find((i) => i.id === n.contentRef)
+    : undefined;
+  const real = item?.disguises
+    ? source.find((i) => i.id === item.disguises)
+    : undefined;
+  const given = v.renamed?.[n.id];
+  // Its real item already revealed (a chapter started later): it has its
+  // proper name unless the player chose another.
+  const name =
+    given ??
+    (real && v.flags.includes(revealedFlag(real.id)) ? fileNameOf(real) : null);
+  if (!name || name === n.name || !canRename(n)) return n;
+  const kind = kindOfName(name);
+  const out = { ...n, name, path: `${n.parent}\\${name}`, kind };
+  if (real && kind === kindOfName(fileNameOf(real)))
+    return { ...out, contentRef: real.id, evidenceId: real.evidenceId };
+  return kind === n.kind ? out : { ...out, mismatch: true };
+}
+
 /** Every file the player can see right now. */
 export function visibleFiles(v: PlayerView, source = content): FsNode[] {
+  return authoredFiles(v, source).map((n) => renamedNode(n, v, source));
+}
+function authoredFiles(v: PlayerView, source = content): FsNode[] {
   const items = myFilesItems(v, source);
   const shown = new Set(items.map((i) => i.id));
   const out: FsNode[] = items

@@ -2864,6 +2864,35 @@ button.process-row:focus-visible {
   box-shadow: 0 0 5px #7cffb2;
   z-index: 2600;
 }
+/* Watched: the light blinks slowly for as long as it lasts. */
+.webcam-led.on.watching {
+  animation: led-watching 1.2s steps(1, end) infinite;
+}
+@keyframes led-watching {
+  0% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.2;
+  }
+}
+/* Reduce Flashing: a soft fade instead of a blink. */
+[data-reduce-flashing="true"] .webcam-led.on.watching {
+  animation: led-watching-soft 2.4s ease-in-out infinite alternate;
+}
+@keyframes led-watching-soft {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+/* Reduce Motion: the light is simply on. */
+[data-reduce-motion="true"] .webcam-led.on.watching {
+  animation: none !important;
+  opacity: 1;
+}
 .story-piece {
   position: absolute;
   inset: 0;
@@ -3053,6 +3082,31 @@ button.process-row:focus-visible {
 .properties-dialog {
   text-align: left;
   max-width: 500px;
+}
+.rename-dialog {
+  text-align: left;
+  width: 360px;
+  padding: 24px 28px;
+}
+.rename-dialog label {
+  display: block;
+  font-size: 12px;
+  color: var(--plum);
+  margin-bottom: 6px;
+}
+.rename-dialog input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.rename-problem {
+  min-height: 18px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #8a1f3d;
+}
+.rename-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 .properties-dialog dl {
   display: grid;
@@ -4164,6 +4218,79 @@ button.saved-frame:focus-visible {
   padding: 0 4px 0 6px;
   white-space: nowrap;
 }
+button.tray-clock {
+  height: 24px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  cursor: pointer;
+}
+button.tray-clock:hover,
+button.tray-clock[aria-expanded="true"] {
+  background: #6b4e7a24;
+}
+.datetime-panel {
+  position: absolute;
+  right: 6px;
+  bottom: 38px;
+  z-index: 2400;
+  width: 260px;
+  padding: 14px 16px 12px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 #2a1b3340;
+  font-size: 12px;
+}
+.datetime-panel h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.datetime-now {
+  margin: 0 0 10px;
+  font-family: "Silkscreen";
+  font-size: 11px;
+}
+.datetime-auto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.datetime-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.datetime-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--plum);
+}
+.datetime-fields input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.datetime-fields input:disabled {
+  opacity: 0.6;
+}
+.datetime-problem {
+  min-height: 16px;
+  margin: 6px 0 0;
+  color: #8a1f3d;
+}
+.datetime-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.datetime-actions button {
+  margin: 0;
+}
 .task-tab {
   gap: 5px;
 }
@@ -5088,8 +5215,14 @@ button.bin-group-header.selected {
   margin-right: 5px;
   vertical-align: 1px;
 }
-.app-sidebar button .news-dot {
+.app-sidebar button .news-dot,
+.notes-sidebar button .news-dot,
+.audio-sidebar button .news-dot {
   margin-left: 6px;
+}
+.closed-note-clock {
+  font-size: 12px;
+  color: var(--plum);
 }
 .tree-label .news-dot {
   margin-left: 4px;

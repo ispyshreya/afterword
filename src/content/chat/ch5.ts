@@ -4,6 +4,13 @@ import type { Beat } from "./types";
 
 export const ch5: Beat[] = [
   {
+    // The note that closed itself (chapters/ch5.ts).
+    id: "ch5.timedNote",
+    lines: [
+      "those timed notes lock for good once they expire. clock drift probably made it worse. it's a to-do list, let it go",
+    ],
+  },
+  {
     id: "ch5.greeting",
     lines: [
       "if you think anyone's responsible, file it here, we pass reports to the authorities. honestly? the producer lied about being there. just saying.",

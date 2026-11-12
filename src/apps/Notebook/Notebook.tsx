@@ -5,11 +5,15 @@ import {
   TIDEPOOL_HINT,
   tidepoolHints,
   SETTLING_NOTE,
+  puzzleHints,
 } from "../../content/chapters";
+import { meets } from "../../content/rules";
 import { useGame } from "../../engine/state/store";
 import {
+  chapterHeld,
   chapterSettling,
   heldNotes,
+  missingMustDo,
   queueClearNote,
 } from "../../engine/state/progression";
 import {
@@ -129,6 +133,17 @@ export function QuestionsTab() {
             {n}
           </p>
         ))}
+        {/* Professor's hints for this chapter's desktop puzzle, once it is
+            in front of the player or the chapter is held on it. */}
+        {puzzleHints
+          .filter(
+            (p) =>
+              meets(p.open, g) ||
+              (chapterHeld(g) && missingMustDo(g).some((m) => m.id === p.mustDo)),
+          )
+          .map((p) => (
+            <ProfessorHint key={p.id} id={p.id} hints={p.hints} />
+          ))}
         {chapterSettling(g) && (
           // The last page is solved and the chapter only waits a moment for
           // something already on its way: the pen is still moving.

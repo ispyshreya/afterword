@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { isWatched } from "../systems/watch";
 import { motion } from "framer-motion";
 import { useGame } from "../state/store";
 import { triggers } from "../systems/triggers";
@@ -39,6 +40,8 @@ export default function StoryEffects({
   const g = useGame(),
     [piece, setPiece] = useState<RevealPiece | null>(null),
     [led, setLed] = useState(false),
+    // While the laptop is watched the light stays on (systems/watch.ts).
+    watched = useGame(isWatched),
     [flights, setFlights] = useState<Flight[]>([]),
     [sparkles, setSparkles] = useState<Flight[]>([]);
   const settings = useRef(g.settings);
@@ -127,7 +130,9 @@ export default function StoryEffects({
       <FilmGrain />
       {g.corruption >= 4 && <div className="scanline-layer" />}
       <GlitchLayer />
-      {led && <div className="webcam-led on" />}
+      {(led || watched) && (
+        <div className={`webcam-led on${watched ? " watching" : ""}`} />
+      )}
       <ChapterCard />
       {flights.map((f) => (
         <motion.div

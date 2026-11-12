@@ -4,6 +4,13 @@ import type { Beat } from "./types";
 
 export const ch2: Beat[] = [
   {
+    // The memo that opens as noise (chapters/ch2.ts).
+    id: "ch2.misnamed",
+    lines: [
+      "oh that one's just corrupted, the old recorder did that constantly lol. skip it, nobody's going to miss a garbled file",
+    ],
+  },
+  {
     id: "ch2.greeting",
     lines: [
       "the rough cuts finished indexing! can you review eps 1-4 for the family archive?",

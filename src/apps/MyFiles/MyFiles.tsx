@@ -14,8 +14,10 @@ import {
   viewOf,
 } from "../../content/visibility";
 import {
+  canRename,
   countUnder,
   displayPath,
+  renameProblem,
   folderOf,
   FsNode,
   FsView,
@@ -103,6 +105,7 @@ function Explorer({ open, start = HOME }: { open: OpenApp; start?: string }) {
       desc: false,
     }),
     [selected, setSelected] = useState<string | null>(null),
+    [renaming, setRenaming] = useState<FsNode | null>(null),
     [address, setAddress] = useState<string | null>(null),
     [expanded, setExpanded] = useState<string[]>(["C:", "C:\\Users", HOME]);
   useSearchReport("My Files", query);
@@ -316,6 +319,10 @@ function Explorer({ open, start = HOME }: { open: OpenApp; start?: string }) {
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") activate(n);
+                  if (e.key === "F2" && canRename(n)) {
+                    e.preventDefault();
+                    setRenaming(n);
+                  }
                 }}
                 draggable={!isFolder(n)}
                 onDragStart={(e) => startPinDrag(e, nodeItem(n))}
@@ -324,9 +331,13 @@ function Explorer({ open, start = HOME }: { open: OpenApp; start?: string }) {
                   if (isFolder(n))
                     openPlainContext(e, nodeProperties(n), () => go(n.path));
                   else
-                    openContext(e, nodeItem(n), () => activate(n), {
-                      ...nodeProperties(n),
-                    });
+                    openContext(
+                      e,
+                      nodeItem(n),
+                      () => activate(n),
+                      { ...nodeProperties(n) },
+                      canRename(n) ? () => setRenaming(n) : undefined,
+                    );
                 }}
               >
                 <Icon name={iconOf(n)} size={details ? 20 : 34} />
@@ -343,6 +354,32 @@ function Explorer({ open, start = HOME }: { open: OpenApp; start?: string }) {
           </div>
         </div>
       </div>
+      {renaming && (
+        <RenameDialog
+          node={renaming}
+          siblings={fs
+            .children(renaming.parent)
+            .filter((f) => f.id !== renaming.id)
+            .map((f) => f.name)}
+          onDone={(name) => {
+            const node = renaming;
+            setRenaming(null);
+            if (name && name !== node.name) {
+              g.rename(node.id, name, kindOfName(name));
+              setSelected(`${node.parent}\\${name}`);
+            }
+            requestAnimationFrame(() =>
+              document
+                .querySelector<HTMLElement>(
+                  `.explorer [data-path="${CSS.escape(
+                    name ? `${node.parent}\\${name}` : node.path,
+                  )}"]`,
+                )
+                ?.focus({ preventScroll: true }),
+            );
+          }}
+        />
+      )}
       <div className="file-summary">
         <span>
           {listing.length} {listing.length === 1 ? "object" : "objects"}
@@ -357,6 +394,96 @@ function Explorer({ open, start = HOME }: { open: OpenApp; start?: string }) {
       </div>
     </div>
   );
+}
+
+/**
+ * Rename, as the explorer asks it: the name in a box, the reason a name
+ * won't do under it, Cancel and Rename. Enter renames, Escape cancels.
+ */
+function RenameDialog({
+  node,
+  siblings,
+  onDone,
+}: {
+  node: FsNode;
+  siblings: string[];
+  onDone: (name: string | null) => void;
+}) {
+  const [name, setName] = useState(node.name),
+    [tried, setTried] = useState(false);
+  const problem = renameProblem(name, siblings);
+  const submit = () => {
+    setTried(true);
+    if (!problem) onDone(name.trim());
+  };
+  const stage =
+    typeof document === "undefined" ? null : document.querySelector(".stage");
+  const dialog = (
+    <div
+      className="modal-overlay"
+      onPointerDown={(e) => {
+        if (e.target === e.currentTarget) onDone(null);
+      }}
+    >
+      <section
+        className="dialog rename-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Rename"
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === "Escape") onDone(null);
+          if (e.key === "Enter") {
+            e.preventDefault();
+            submit();
+          }
+          if (e.key === "Tab") {
+            const all = [
+              ...e.currentTarget.querySelectorAll<HTMLElement>(
+                "input, button:not([disabled])",
+              ),
+            ];
+            const at = all.indexOf(document.activeElement as HTMLElement);
+            const next =
+              (at + (e.shiftKey ? -1 : 1) + all.length) % all.length;
+            e.preventDefault();
+            all[next]?.focus();
+          }
+        }}
+      >
+        <h2>Rename</h2>
+        <label htmlFor="rename-input">New name</label>
+        <input
+          id="rename-input"
+          value={name}
+          autoFocus
+          spellCheck={false}
+          maxLength={80}
+          aria-invalid={tried && !!problem}
+          aria-describedby={tried && problem ? "rename-problem" : undefined}
+          onFocus={(e) => {
+            // As in most explorers: the name is selected, not its ending.
+            const dot = e.currentTarget.value.lastIndexOf(".");
+            const v = e.currentTarget.value;
+            e.currentTarget.setSelectionRange(0, dot > 0 ? dot : v.length);
+          }}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <p className="rename-problem" id="rename-problem" role="alert">
+          {tried && problem ? problem : ""}
+        </p>
+        <div className="rename-actions">
+          <button type="button" onClick={() => onDone(null)}>
+            Cancel
+          </button>
+          <button type="button" className="primary" onClick={submit}>
+            Rename
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+  return stage ? createPortal(dialog, stage) : dialog;
 }
 
 /** Which folders are new, and which hold a new folder somewhere inside. */

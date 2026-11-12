@@ -5,6 +5,12 @@
 // load-time repair and the deduction gates are untouched, and older saves
 // load without anything put into chapters they have already passed.
 // Ids only; no story prose lives in this file.
+import {
+  watchApps,
+  watchBeat,
+  WATCH_SECONDS,
+} from "../src/content/chapters/ch3";
+import type { Rule } from "../src/content/rules";
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
@@ -242,7 +248,44 @@ describe("it can't be used as a card", () => {
 describe("additions only", () => {
   const digest = (v: unknown) =>
     createHash("sha256").update(JSON.stringify(v)).digest("hex");
-  const added = (id: string) => /^ch[1-6]\.queueClear$/.test(id);
+  const added = (id: string) =>
+    /^ch[1-6]\.queueClear$/.test(id) || round15.has(id);
+  /**
+   * Round 15 desktop puzzles: their own beats, rules and must-do items. The
+   * one earlier rule they touch (the smart-home log's reaction) now starts
+   * the watched state where it blinked the light; it is compared in its
+   * earlier shape and the change is checked on its own.
+   */
+  const round15 = new Set([
+    ...watchApps.map(watchBeat),
+    "ch3.watchNoticed",
+    "ch3.watchNote",
+    "ch2.misnamed",
+    "ch2.misnamedSeen",
+    "ch2.misnamedRenamed",
+    "ch5.timedNote",
+    "ch5.timedNoteSeen",
+    "ch5.timedNoteOpened",
+  ]);
+  const earlierShape = (r: Rule): Rule =>
+    r.id === "ch3.unlockSeen"
+      ? {
+          ...r,
+          do: [
+            { setFlag: "saw_unlock" },
+            { ledBlink: 1 },
+            { chat: "ch3.unlockReact" },
+          ],
+        }
+      : r;
+  test("the smart-home reaction now starts the watched state", () => {
+    const r = storyRules.find((x) => x.id === "ch3.unlockSeen")!;
+    expect(r.do).toEqual([
+      { watch: WATCH_SECONDS },
+      { chat: "ch3.unlockReact" },
+      { setFlag: "saw_unlock" },
+    ]);
+  });
 
   test("every earlier chat beat and rule is unchanged", () => {
     // Digests of the chat scripts and story rules as they were before the
@@ -250,20 +293,26 @@ describe("additions only", () => {
     expect(digest(beats.filter((b) => !added(b.id)))).toBe(
       "ea4544d8daf405b2e6ab156e7ac714533f5834dea6e42deeecfbcb25df1b4bf0",
     );
-    expect(digest(storyRules.filter((r) => !added(r.id)))).toBe(
+    expect(
+      digest(storyRules.filter((r) => !added(r.id)).map(earlierShape)),
+    ).toBe(
       "710deab63c745f0930e6294d5e57f9cfd237e81f53f796313f43bce306dd9086",
     );
-    expect(beats.filter((b) => added(b.id))).toHaveLength(6);
+    expect(
+      beats.filter((b) => /^ch[1-6]\.queueClear$/.test(b.id)),
+    ).toHaveLength(6);
   });
 
   test("required lines and the must-do lists are unchanged", () => {
     expect(
       digest({
         chatDeliveries,
-        mustDo: [0, 1, 2, 3, 4, 5, 6, 7].map(mustDoFor),
+        mustDo: [0, 1, 2, 3, 4, 5, 6, 7].map((c) =>
+          mustDoFor(c).filter((m) => !round15.has(m.id)),
+        ),
       }),
     ).toBe("5c8fe6d7b5c6dbde7ba105976b0a595a3235b7f82df3f5f0aa72fcf67c9d7b82");
-    for (const b of beats.filter((x) => added(x.id)))
+    for (const b of beats.filter((x) => /^ch[1-6]\.queueClear$/.test(x.id)))
       for (const line of b.lines)
         expect(typeof line === "object" && "evidence" in line).toBe(false);
   });

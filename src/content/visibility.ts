@@ -1,5 +1,11 @@
-import { content, survivesWipe, visibleContent } from "./index";
+import {
+  content,
+  revealedFlag,
+  survivesWipe,
+  visibleContent,
+} from "./index";
 import { ContentItem } from "./types";
+import { timedNote } from "./recovered";
 import { doorbellFrames, hearthLog, lockEvents } from "./smarthome";
 import { health, healthDayItem } from "./health";
 import { processRows, networkRows, systemLog } from "./processes";
@@ -24,6 +30,8 @@ export type PlayerView = {
   tool: (name: string) => boolean;
   /** Recycle Bin entries restored one by one (Restore All sets `recovered`). */
   restored?: readonly string[];
+  /** File id -> the name the player gave it in My Files. */
+  renamed?: Readonly<Record<string, string>>;
 };
 
 export function viewOf(
@@ -31,6 +39,7 @@ export function viewOf(
     mounted: boolean;
     wipeSeconds: number | null;
     restoredFiles?: readonly string[];
+    renamed?: Readonly<Record<string, string>>;
   },
 ): PlayerView {
   return {
@@ -40,6 +49,7 @@ export function viewOf(
     wipeSeconds: s.wipeSeconds,
     tool: (name) => isToolAvailable(name, s),
     restored: s.restoredFiles ?? [],
+    renamed: s.renamed ?? {},
   };
 }
 
@@ -84,13 +94,30 @@ export function myFilesItems(v: PlayerView, source: Source = content) {
     (i) =>
       ["My Files", "Notes", "Tally", "Waveline", "Snapshots"].includes(i.app) &&
       i.chapter <= v.chapter &&
-      (!i.requires || v.mounted) &&
+      (!i.requires ||
+        (i.requires === "mounted" && v.mounted) ||
+        // A revealed file is listed, unless another file here already holds it.
+        (i.requires === "revealed" &&
+          v.flags.includes(revealedFlag(i.id)) &&
+          !source.some((o) => o.disguises === i.id))) &&
       (!isHiddenFile(i) || hiddenShown(v)) &&
       (i.id !== "listener" || v.flags.includes("listenerAppeared")) &&
       (i.id !== "E_SESSION_NOTES" || v.flags.includes("sessionDecrypted")) &&
       // Season 2 files were deleted; they are back once restored.
       (!batchFileFor[i.id] || isRestored(batchFileFor[i.id].id, v)),
   );
+}
+
+/**
+ * Notes that closed themselves on a timer show as a closed card until they
+ * are opened (chapters/ch5.ts). The ids of the cards showing now.
+ */
+export function closedNoteCards(v: PlayerView): string[] {
+  return v.chapter >= timedNote.chapter &&
+    !v.flags.includes(revealedFlag(timedNote.id)) &&
+    v.wipeSeconds === null
+    ? [timedNote.card]
+    : [];
 }
 
 /** Postbox: one message stays invisible until its headers can be read. */

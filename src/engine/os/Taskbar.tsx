@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Icon, PixelSprite } from "../../art-next/PixelSprite";
 import { useGame } from "../state/store";
+import { isWatched } from "../systems/watch";
+import DateTimePanel from "./DateTimePanel";
+import { AFTIE_TRAY_ASLEEP } from "../../art-next/icons";
 import { trayClockLabel } from "../systems/clock";
 import { pinDropped } from "./ContextMenu";
 import type { OpenApp, WindowSystem } from "./WindowManager";
@@ -26,6 +29,11 @@ export default function Taskbar({
 }) {
   const playtimeSeconds = useGame((s) => s.playtimeSeconds);
   const corrupt = useGame((s) => s.corruption >= 4);
+  const watched = useGame(isWatched);
+  // The tray clock is the laptop's own clock (the Date & time panel sets it).
+  const osClockOffset = useGame((s) => s.osClockOffset);
+  const clock = trayClockLabel(playtimeSeconds, osClockOffset);
+  const [clockOpen, setClockOpen] = useState(false);
   const fresh = useGame((s) => s.fresh);
   const appNews = useGame((s) => s.appNews);
   const chapter = useGame((s) => s.chapter);
@@ -130,16 +138,31 @@ export default function Taskbar({
           className="tray-icon tray-aftie"
           title={`${assist} · connected`}
           aria-label={`Open chat${unread ? `, ${unreadLabel(unread)}` : ""}`}
+          data-watched={watched || undefined}
           onClick={() => open("Chat")}
         >
-          <PixelSprite size={18} corrupt={corrupt} />
+          {/* Eyes open only while the laptop is watched (systems/watch.ts). */}
+          <PixelSprite
+            size={18}
+            corrupt={corrupt}
+            sprite={watched ? undefined : AFTIE_TRAY_ASLEEP}
+          />
           {unread > 0 && (
             <span className="news-badge" aria-hidden="true">
               {unread}
             </span>
           )}
         </button>
-        <span className="tray-clock">{trayClockLabel(playtimeSeconds)}</span>
+        <button
+          className="tray-clock"
+          aria-label={`Date and time, ${clock}`}
+          aria-expanded={clockOpen}
+          title="Date & time"
+          onClick={() => setClockOpen(!clockOpen)}
+        >
+          {clock}
+        </button>
+        {clockOpen && <DateTimePanel onClose={() => setClockOpen(false)} />}
       </div>
     </footer>
   );

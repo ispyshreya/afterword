@@ -19,6 +19,19 @@ import { CorkSurface } from "../src/apps/Corkboard/Corkboard";
 import Driftwood from "../src/apps/Driftwood/Driftwood";
 import Postbox from "../src/apps/Postbox/Postbox";
 import AttachPicker from "../src/engine/os/AttachPicker";
+import { chapterStartState } from "../src/engine/state/startAtChapter";
+import { fsView } from "../src/content/filesystem";
+import {
+  appItems,
+  closedNoteCards,
+  viewOf,
+} from "../src/content/visibility";
+import {
+  laptopNote,
+  MISNAMED_FILE,
+  MISNAMED_RECORDING,
+  timedNote,
+} from "../src/content/recovered";
 
 const CHAPTERS = [0, 1, 2, 3, 4, 5, 6, 7];
 type NameKey = keyof typeof canon.names;
@@ -326,4 +339,21 @@ test("every reveal table entry refers to real content", () => {
   for (const c of corkCards) expect(corkFrom[c.id], c.id).toBeTypeOf("number");
   for (const c of corkCards)
     if (c.opens) expect(evidenceById[c.opens], c.id).toBeDefined();
+});
+
+test("the desktop puzzles' files keep to their chapters", () => {
+  for (const c of CHAPTERS) {
+    const v = viewOf(chapterStartState(c, initialData()));
+    const has = (app: string, id: string) =>
+      appItems(app, v).some((i) => i.id === id);
+    expect(fsView(v).files.some((f) => f.id === MISNAMED_FILE), `${c}`).toBe(
+      c >= 2,
+    );
+    expect(has("Notes", laptopNote.id), `${c}`).toBe(c >= 2);
+    // The recording shows once it has been found (in its own chapter).
+    expect(has("Waveline", MISNAMED_RECORDING), `${c}`).toBe(c >= 3);
+    // The note is a closed card in its chapter, then open from the next.
+    expect(closedNoteCards(v).length > 0, `${c}`).toBe(c === 5);
+    expect(has("Notes", timedNote.id), `${c}`).toBe(c >= 6);
+  }
 });

@@ -6,6 +6,7 @@
 // only report what the player did; they never decide what the story does.
 
 import type { EndingId } from "./endings";
+import { wallSeconds } from "./dates";
 
 /** Events on the trigger bus. The first nine are the spec's list. */
 export type EventType =
@@ -26,7 +27,11 @@ export type EventType =
   | "reportSubmitted"
   | "finishAttempt"
   | "wipeStarted"
-  | "toolLocked";
+  | "toolLocked"
+  // A file in My Files was given a new name (value: the new name's kind).
+  | "fileRenamed"
+  // The desktop clock was set by hand (value: "back", "ahead" or "auto").
+  | "clockSet";
 
 export type GameEvent = {
   type: EventType;
@@ -84,6 +89,16 @@ export type Condition =
   | { tasksDone: number }
   | { count: Counter; min: number }
   | { wiping: boolean }
+  // The watched state (engine/systems/watch.ts).
+  | { watched: boolean }
+  /** At least this many seconds since the last watch ended (or none yet). */
+  | { watchRested: number }
+  /** At least this many seconds into the current chapter. */
+  | { chapterTime: number }
+  /** The supervisor is not in the middle of a long scripted silence. */
+  | { chatFree: true }
+  /** The desktop clock shows a moment before this ISO date. */
+  | { clockBefore: string }
   | { any: Condition[] }
   | { all: Condition[] }
   | { not: Condition };
@@ -109,7 +124,9 @@ export type Action =
   | { lockdown: true }
   | { readPriya: string }
   | { sfx: string }
-  | { checkpoint: true };
+  | { checkpoint: true }
+  /** Start (or extend) the watched state for this many seconds. */
+  | { watch: number };
 
 export type Rule = {
   /** Unique, stable id; shown in the debug trigger log. */
@@ -128,7 +145,7 @@ export type RuleState = {
   deductionsSolved: readonly string[];
   evidence: readonly string[];
   openedFiles: Readonly<Record<string, number>>;
-  chatLog: readonly { evidenceId?: string }[];
+  chatLog: readonly { evidenceId?: string; at?: number; holdAfter?: number }[];
   chatChoices: readonly string[];
   closedAccounts: readonly string[];
   tags: Readonly<Record<string, string>>;
@@ -139,7 +156,18 @@ export type RuleState = {
   extraObjectives: readonly ObjectiveDef[];
   photosTagged: readonly string[];
   wipeSeconds?: number | null;
+  playtimeSeconds?: number;
+  chapterSeconds?: number;
+  /** Play second the watched state ends (0: never watched). */
+  watchedUntil?: number;
+  /** Seconds the desktop clock is set away from the true time. */
+  osClockOffset?: number;
+  /** ISO time the desktop clock would show with no offset. */
+  inGameClock?: string;
 };
+
+/** Seconds of margin kept around a long scripted chat silence. */
+const CHAT_HOLD_MARGIN = 30;
 
 /**
  * Something countable in the game state, for task counters such as
@@ -214,6 +242,11 @@ export type MustDo = {
    * line already scheduled is on its way, so its note stays hidden.
    */
   line?: string;
+  /**
+   * What Chapter Select replays before `done` is made to hold, when a
+   * player meets the item through the supervisor (his lines, in order).
+   */
+  replay?: Action[];
 };
 
 /** Shown when a chapter's work is done but its must-do list is not. */
@@ -275,6 +308,23 @@ export function meets(c: Condition | undefined, s: RuleState): boolean {
   if ("lockdown" in c) return (s.lockdownAt !== null) === c.lockdown;
   if ("count" in c) return countOf(c.count, s) >= c.min;
   if ("wiping" in c) return (s.wipeSeconds != null) === c.wiping;
+  const now = s.playtimeSeconds ?? 0;
+  if ("watched" in c) return (now < (s.watchedUntil ?? 0)) === c.watched;
+  if ("watchRested" in c)
+    return !s.watchedUntil || now >= s.watchedUntil + c.watchRested;
+  if ("chapterTime" in c) return (s.chapterSeconds ?? 0) >= c.chapterTime;
+  if ("chatFree" in c)
+    return !s.chatLog.some(
+      (m) =>
+        !!m.holdAfter &&
+        (m.at ?? 0) + m.holdAfter / 1000 + CHAT_HOLD_MARGIN > now,
+    );
+  if ("clockBefore" in c)
+    return (
+      !!s.inGameClock &&
+      wallSeconds(s.inGameClock) + (s.osClockOffset ?? 0) <
+        wallSeconds(c.clockBefore)
+    );
   if ("tasksDone" in c) {
     const tasks = objectivesFor(s, c.tasksDone);
     return tasks.length > 0 && tasks.every((o) => objectiveDone(o, s));

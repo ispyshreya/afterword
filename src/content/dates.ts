@@ -42,6 +42,9 @@ export function addSeconds(wall: string, seconds: number): string {
   return `${r.date}T${r.time}`;
 }
 
+/** Seconds on the wall-clock time line, for comparing two moments. */
+export const wallSeconds = (wall: string) => toUtcMs(wall) / 1000;
+
 /** Day of week, 0 = Sunday. */
 export function weekday(date: string): number {
   return new Date(toUtcMs(date)).getUTCDay();

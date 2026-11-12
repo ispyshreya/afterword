@@ -18,6 +18,7 @@ import {
 import { decodeSave, readSaves, writeSave } from "../src/engine/state/saves";
 import { toolsForChapter } from "../src/engine/systems/tools";
 import { flagSources, viewOf } from "../src/content/visibility";
+import { playDesktopPuzzles } from "./desktop-puzzles";
 
 const state = () => useGame.getState();
 beforeEach(() => {
@@ -50,6 +51,7 @@ function playTo(chapter: number) {
     }
     for (const d of chatDeliveries)
       if (!d.reply && d.fromChapter === c) state().sayEvidence(d.evidenceId);
+    playDesktopPuzzles(c);
     for (const d of deductions.filter((x) => x.chapter === c)) {
       for (const slot of d.slots)
         if (slot.type === "card") state().pin(slot.answer);

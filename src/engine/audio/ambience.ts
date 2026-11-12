@@ -34,13 +34,19 @@ export const FOGHORN_HZ = 98;
 export const RAIN_HIGHPASS = 1000;
 export const BIRD_SWEEP: [number, number] = [3000, 5000];
 
-/** Which layers play, and how strongly, at a corruption level (0-5). */
-export function ambienceMix(level: number): AmbienceMix {
+/** How much harder the fan works while the laptop is being watched. */
+export const WATCHED_FAN_BOOST = 0.9;
+
+/**
+ * Which layers play, and how strongly, at a corruption level (0-5). While
+ * the laptop is watched (engine/systems/watch.ts) the fan hum rises.
+ */
+export function ambienceMix(level: number, watched = false): AmbienceMix {
   const l = Math.max(0, Math.min(5, Math.round(level)));
   return {
     room: 1,
     // The fan works a little harder as the laptop does.
-    fan: 0.8 + 0.08 * l,
+    fan: 0.8 + 0.08 * l + (watched ? WATCHED_FAN_BOOST : 0),
     // Morning birds at levels 0-1, fewer at 1.
     birds: l === 0 ? [5, 12] : l === 1 ? [10, 24] : null,
     // Rain from level 3, heavier with each level.

@@ -1,4 +1,6 @@
-import { Action, chapterRules, ObjectiveDef } from "../rules";
+import { Action, chapterRules, Condition, MustDo, ObjectiveDef } from "../rules";
+import { revealedFlag } from "../index";
+import { timedNote } from "../recovered";
 import { episodeMaterials } from "./taskLists";
 
 // Chapter 5 — "Undertow". The false ending lives here.
@@ -16,6 +18,32 @@ export const tasks: ObjectiveDef[] = [
     counter: { of: { openedAny: episodeMaterials(5, 8) }, target: 4 },
   },
 ];
+
+/**
+ * A note that closed itself on a date by the laptop's own clock (content/
+ * recovered.ts). Opening its card in Notes while the desktop clock reads a
+ * moment before that date opens it for good. The clock is the tray's Date &
+ * time panel; story time never moves (engine/systems/clock.ts).
+ */
+export const TIMED_SOLVED = revealedFlag(timedNote.id);
+export const TIMED_SEEN_NOTE =
+  "That note closed itself the night it was written… by the laptop’s clock. A laptop only knows the time it’s told.";
+export const mustDo: MustDo[] = [
+  {
+    id: "ch5.timedNote",
+    done: { flag: TIMED_SOLVED },
+    note: "There’s a note in Notes that locked itself before I could read it. I wonder what day the laptop thinks it is.",
+  },
+];
+export const TIMED_HINT = "ch5.timedNote";
+export const timedHints: readonly [string, string, string] = [
+  "Professor is asleep on the closed note in Notes. It goes by the laptop’s clock, not by the real day.",
+  "Wren’s list of the laptop’s habits in Notes says what her timed notes follow. The clock in the taskbar opens Date & time.",
+  "Click the taskbar clock, switch off Set time automatically, choose any day before the note closed, apply, then open the note in Notes again.",
+];
+export const timedHintOpen: Condition = {
+  all: [{ chapter: 5 }, { opened: timedNote.card }, { notFlag: TIMED_SOLVED }],
+};
 
 /** People an incident report can never reach. */
 const staff = ["marcus", "kessler"];
@@ -78,6 +106,26 @@ export const rules = chapterRules(5, [
     },
     if: { notFlag: "sessionDecrypted" },
     do: [{ setFlag: "sessionDecrypted" }],
+  },
+  {
+    id: "ch5.timedNoteSeen",
+    when: { event: "fileOpened", id: timedNote.card, chapter: { min: 5 } },
+    once: true,
+    if: {
+      all: [
+        { notFlag: TIMED_SOLVED },
+        { not: { clockBefore: timedNote.closes } },
+      ],
+    },
+    do: [{ chat: "ch5.timedNote" }, { notebookNote: TIMED_SEEN_NOTE }],
+  },
+  {
+    id: "ch5.timedNoteOpened",
+    when: { event: "fileOpened", id: timedNote.card, chapter: { min: 5 } },
+    if: {
+      all: [{ notFlag: TIMED_SOLVED }, { clockBefore: timedNote.closes }],
+    },
+    do: [{ revealFile: timedNote.id }, { sfx: "unlock" }],
   },
   {
     id: "ch5.watching",

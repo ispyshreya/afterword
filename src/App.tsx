@@ -11,6 +11,7 @@ import {
 import { startDrip } from "./engine/os/cursors";
 import { audio, Track } from "./engine/audio/AudioEngine";
 import { useGame, slotKey, GameData } from "./engine/state/store";
+import { isWatched } from "./engine/systems/watch";
 import { readSaves } from "./engine/state/saves";
 import { chapterNames, CHECKPOINT_CHAPTER, musicFor } from "./content/chapters";
 import { persona } from "./content/chat";
@@ -199,6 +200,11 @@ export default function App() {
       portal ? 0 : g.corruption / 5,
     );
   }, [g.chapter, g.corruption, g.wipeSeconds === null, g.ending, screen]);
+  // The fan works harder while the laptop is watched (desktop only).
+  const watched = useGame(isWatched);
+  useEffect(() => {
+    audio.setWatched(watched && screen === "desktop" && !g.ending);
+  }, [watched, screen, g.ending]);
   useEffect(() => {
     audio.setVolumes({
       master: g.settings.master,
@@ -272,6 +278,9 @@ export default function App() {
         data-corruption={g.corruption}
         data-reduce-motion={g.settings.reduceMotion}
         data-reduce-flashing={g.settings.reduceFlashing}
+        data-watched={
+          (watched && screen === "desktop" && !g.ending) || undefined
+        }
         data-entering={entering || undefined}
         className={`stage text-${g.settings.textSize} ${g.settings.crt ? "crt" : ""}`}
         style={{ transform: `translate(-50%,-50%) scale(${scale})` }}

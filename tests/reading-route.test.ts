@@ -6,6 +6,7 @@
 // sound is played), and a second route waits for the timer instead.
 // Ids only; no story prose lives in this file.
 import { beforeAll, describe, expect, test } from "vitest";
+import { playDesktopPuzzles } from "./desktop-puzzles";
 import { content, contentById } from "../src/content";
 import { chapterTasks, mustDoFor, storyRules } from "../src/content/chapters";
 import {
@@ -173,6 +174,8 @@ describe("the whole game, reading only", () => {
   const tasksDone = (chapter: number) => meets({ tasksDone: chapter }, state());
   /** Read every card a page needs, pin it and solve the page. */
   function solveChapter(chapter: number) {
+    // The chapter's desktop puzzle needs no sound either.
+    playDesktopPuzzles(chapter);
     for (const d of deductions.filter((x) => x.chapter === chapter)) {
       const answers = d.slots.map((slot) => {
         if (slot.type !== "card") return slot.answer;

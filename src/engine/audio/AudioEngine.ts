@@ -79,6 +79,7 @@ export class AudioEngine {
   /** What the game wants playing (the Sound Test can override it). */
   track: Track = "Low Tide";
   tension = 0;
+  watched = false;
   volumes: Record<string, number> = {
     master: 60,
     music: 32,
@@ -134,7 +135,7 @@ export class AudioEngine {
     this.ambience = new AmbienceRunner(
       ctx,
       this.buses.ambience,
-      ambienceMix(this.level()),
+      ambienceMix(this.level(), this.watched),
       now,
     );
     this.playTrack(this.track, this.tension, 1.5);
@@ -217,6 +218,13 @@ export class AudioEngine {
     this.extras.add(this.typingClicks);
   }
 
+  /** The laptop is being watched: the fan hum rises (and settles after). */
+  setWatched(on: boolean) {
+    if (this.watched === on) return;
+    this.watched = on;
+    if (this.ctx && !this.previewing) this.applyTension(1.2);
+  }
+
   /** The game's music for this moment (cross-fades on a change). */
   setTrack(track: Track, tension = 0) {
     this.track = track;
@@ -264,7 +272,7 @@ export class AudioEngine {
       this.musicFilter.frequency.setValueAtTime(params.cutoff, ctx.currentTime);
     if (!this.previewing)
       this.ambience?.setMix(
-        ambienceMix(this.level()),
+        ambienceMix(this.level(), this.watched),
         ctx.currentTime,
         ramp || 0.01,
       );

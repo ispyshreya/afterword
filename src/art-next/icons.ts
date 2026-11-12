@@ -86,10 +86,13 @@ function picture(g: Ink,x=1,y=2,w=14,h=12) {
   g.p([[x+2,y+h-4],[x+5,y+4],[x+9,y+h-4]],shade(C.mint));
   g.p([[x+5,y+h-4],[x+9,y+5],[x+w-2,y+h-4]],C.mint);
 }
-function ghost(g:Ink) {
+function ghost(g:Ink, closed=false) {
   g.p([[3,5],[4,3],[6,2],[9,2],[11,4],[12,11],[10,14],[8,12],[6,14],[4,12],[2,14],[2,6]],C.ink);
   g.p([[4,5],[5,4],[6,3],[9,3],[10,4],[11,11],[10,12],[8,11],[6,12],[4,11],[3,12],[3,6]],C.cream);
-  g.r(10,5,1,6,C.lilac);g.r(5,6,1,2,C.ink);g.r(8,6,1,2,C.ink);
+  g.r(10,5,1,6,C.lilac);
+  // Eyes: open, or shut as two short lines.
+  if (closed) { g.r(4,7,2,1,C.ink); g.r(8,7,2,1,C.ink); }
+  else { g.r(5,6,1,2,C.ink); g.r(8,6,1,2,C.ink); }
   g.r(4,8,2,1,C.blush);g.r(8,8,2,1,C.blush);g.r(6,9,2,1,C.ink);
   g.box(11,9,4,5,C.butter);g.r(12,7,2,2,C.ink);g.r(12,10,1,2,C.cream);
 }
@@ -274,6 +277,7 @@ function draw(name:string,size:16|32):Sprite {
     case "Volume": P([[1,6],[4,6],[8,2],[8,14],[4,10],[1,10]],C.ink);P([[2,7],[4,7],[7,4],[7,12],[4,9],[2,9]],C.lilac);L(10,5,11,6,C.plum);L(11,6,11,10,C.plum);L(11,10,10,11,C.plum);L(12,3,14,5,C.ink);L(14,5,14,11,C.ink);L(14,11,12,13,C.ink);break;
     case "Battery": g.box(1,4,13,8,C.cream);R(14,6,1,4,C.ink);R(3,6,7,4,C.mint);R(3,6,6,1,light(C.mint));R(4,9,6,1,shade(C.mint));break;
     case "Executor Console": case "Aftie": ghost(g);break;
+    case "Aftie Asleep": ghost(g, true);break;
     default: throw new Error("Unknown art-next icon ID");
   }
   // A few single native pixels give the larger grid a clean specular/material finish.
@@ -305,6 +309,8 @@ export const ICONS_32: Record<string,Sprite> = Object.fromEntries(ICON_IDS.map(n
 ICONS_16.Pin = ICONS_16.Tag;
 ICONS_32.Pin = ICONS_32.Tag;
 export const appNames = ICON_IDS.slice(0,19);
+/** The tray ghost with its eyes shut: the laptop is not being watched. */
+export const AFTIE_TRAY_ASLEEP: Sprite = draw("Aftie Asleep",16);
 export function icon(name:string,size:16|32=32):Sprite {
   return (size===16?ICONS_16:ICONS_32)[name] ?? (size===16?ICONS_16:ICONS_32)["My Files"];
 }

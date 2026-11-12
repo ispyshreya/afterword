@@ -24,7 +24,10 @@ export type ContentItem = {
   deleted?: boolean;
   path?: string;
   duration?: number;
+  /** "mounted": on the encrypted drive. "revealed": shown once a rule reveals it. */
   requires?: string;
+  /** This file's name hides what it is: the id of the item it really holds. */
+  disguises?: string;
   thread?: string;
 };
 export type Evidence = ContentItem & { evidenceId: string };

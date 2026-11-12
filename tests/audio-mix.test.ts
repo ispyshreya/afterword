@@ -411,7 +411,7 @@ describe("ambience follows the corruption level", () => {
     expect(ambienceLayers).toEqual(["room", "fan", "birds", "rain", "foghorn"]);
     expect(ROOM_TONE_DB).toBe(-38);
     expect(ROOM_TONE_CUTOFF).toBe(300);
-    const mixes = [0, 1, 2, 3, 4, 5].map(ambienceMix);
+    const mixes = [0, 1, 2, 3, 4, 5].map((l) => ambienceMix(l));
     for (const m of mixes) {
       expect(m.room).toBe(1);
       expect(m.fan).toBeGreaterThan(0);

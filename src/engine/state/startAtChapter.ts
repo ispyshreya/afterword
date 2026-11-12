@@ -64,6 +64,9 @@ export function chapterStartState(chapter: number, base: GameData): GameData {
     closedAccounts: [],
     tags: {},
     priyaNotes: [],
+    watchedUntil: 0,
+    renamed: {},
+    osClockOffset: 0,
   };
   let t = 0;
   const push = (m: Omit<ChatMessage, "chapter" | "at">) => {
@@ -187,7 +190,10 @@ export function chapterStartState(chapter: number, base: GameData): GameData {
     for (const d of chatDeliveries)
       if (!d.reply && d.fromChapter === c) sayEvidence(d.evidenceId);
     // The chapter's must-do list, done the way a player does it.
-    for (const item of mustDoFor(c)) satisfy(item.done);
+    for (const item of mustDoFor(c)) {
+      for (const a of item.replay ?? []) run(a);
+      satisfy(item.done);
+    }
     for (const d of deductions.filter((x) => x.chapter === c)) {
       for (const slot of d.slots) {
         if (slot.type !== "card" || s.evidence.includes(slot.answer)) continue;

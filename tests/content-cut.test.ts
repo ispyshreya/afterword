@@ -2,6 +2,11 @@
 // few ordinary items around each required one, and nothing else. This file
 // proves it against the pre-cut snapshot (tests/fixtures/content-before-cut
 // .json: ids, metadata and hashes, no text). Ids and counts only.
+import {
+  laptopNote,
+  recoveredFiles,
+  timedNotes,
+} from "../src/content/recovered";
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
@@ -145,9 +150,21 @@ describe("required content survives the cut", () => {
   });
 });
 
+/** Files added after the cut, for the desktop puzzles (Round 15). */
+const addedSinceCut = new Set(
+  [...recoveredFiles, laptopNote, ...timedNotes].map((i) => i.id),
+);
+
 describe("the cut only removes", () => {
+  test("only the desktop puzzles' own files were added since the cut", () => {
+    expect(content.filter((c) => !old[c.id]).map((c) => c.id).sort()).toEqual(
+      [...addedSinceCut].sort(),
+    );
+  });
+
   test("every kept item is byte-identical to its pre-cut self, and nothing is new", () => {
-    for (const c of content) {
+    // Round 15 desktop puzzles added their own files (content/recovered.ts).
+    for (const c of content.filter((i) => !addedSinceCut.has(i.id))) {
       expect(old[c.id], c.id).toBeDefined();
       expect(hash(atCut(c)), c.id).toBe(old[c.id][0]);
     }

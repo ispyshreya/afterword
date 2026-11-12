@@ -545,6 +545,8 @@ function Route({ app, id, open }: { app: string; id: string; open: OpenApp }) {
  * A file's own viewer window. Every file opens its reader (photos with their
  * picture); a restored file whose chapter hasn't come yet is still indexing.
  */
+const article = (label: string) =>
+  `${/^[AEIOU]/i.test(label) && !/^(MP|M4)/.test(label) ? "an" : "a"} ${label}`;
 function FileViewer({ windowId }: { windowId: string }) {
   const g = useGame();
   // A viewer closes over its file when the remote wipe deletes it, at the
@@ -552,7 +554,7 @@ function FileViewer({ windowId }: { windowId: string }) {
   const opened = nodeForViewer(windowId),
     node = opened && nodeSurvivesWipe(opened, g.wipeSeconds) ? opened : null;
   const item = node?.contentRef ? contentById[node.contentRef] : undefined;
-  if (item && !node?.indexing)
+  if (item && !node?.indexing && !node?.mismatch)
     return (
       <div className="file-viewer">
         {item.app === "Snapshots" && (
@@ -563,14 +565,16 @@ function FileViewer({ windowId }: { windowId: string }) {
         <EvidenceReader item={item} />
       </div>
     );
-  if (!node?.indexing && !node?.raw)
+  if (!node?.indexing && !node?.raw && !node?.mismatch)
     return (
       <div className="app-empty">
         <h2>This file is no longer here.</h2>
         <p>Open it again from My Files.</p>
       </div>
     );
-  const note = node.raw
+  const note = node.mismatch
+    ? `Bramble can’t read this file as ${article(typeLabel(node))}. What is inside does not match its name. Give it back the ending it had and it will open again.`
+    : node.raw
     ? node.kind === "audio"
       ? "Raw production audio. No transcript was made for this recording, so there is nothing to read."
       : "No preview available. Bramble has no viewer for this production file."

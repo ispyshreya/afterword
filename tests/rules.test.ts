@@ -1,5 +1,6 @@
 // The rule engine and its actions (BUILD_SPEC section 7, "Trigger system").
 // Rules are looked up by id; no story prose in this file.
+import { isWatched } from "../src/engine/systems/watch";
 import { beforeEach, describe, expect, test } from "vitest";
 import { storyRules } from "../src/content/chapters";
 import {
@@ -324,11 +325,15 @@ describe("chapter beats", () => {
 
   test("the webcam light and a reaction answer the first look at a log entry", () => {
     const seen: string[] = [];
-    const off = triggers.subscribe((e) => e.type === "led" && seen.push("led"));
+    const off = triggers.subscribe(
+      (e) => e.type === "watch" && seen.push("watch"),
+    );
     trigger("ch3.unlockSeen");
     trigger("ch3.unlockSeen");
     off();
-    expect(seen).toEqual(["led"]);
+    // The light comes on as the watched state (engine/systems/watch.ts).
+    expect(seen).toEqual(["watch"]);
+    expect(isWatched(state())).toBe(true);
     expect(state().openBeats).toContain("ch3.unlockReact");
   });
 

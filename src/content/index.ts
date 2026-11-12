@@ -12,6 +12,7 @@ import { ContentItem } from "./types";
 import { emails } from "./emails";
 import { messages } from "./messages";
 import { episodes, voiceMemos, scripts } from "./audio";
+import { laptopNote, recoveredFiles, timedNotes } from "./recovered";
 import { calendar, sharedCalendar } from "./calendar";
 import { homeFiles } from "./files";
 import { seasonTwoFiles } from "./seasonTwo";
@@ -29,6 +30,9 @@ export const content: ContentItem[] = [
   ...messages,
   ...episodes,
   ...voiceMemos,
+  ...recoveredFiles,
+  laptopNote,
+  ...timedNotes,
   ...scripts,
   ...seasonTwoFiles,
   ...calendar,
@@ -80,7 +84,10 @@ export function visibleContent(
     (item) =>
       item.app === app &&
       (item.chapter <= chapter || flags.includes(revealedFlag(item.id))) &&
-      (!item.requires || (item.requires === "mounted" && mounted)) &&
+      (!item.requires ||
+        (item.requires === "mounted" && mounted) ||
+        (item.requires === "revealed" &&
+          flags.includes(revealedFlag(item.id)))) &&
       (!item.hidden || flags.includes("showHidden")) &&
       (item.id !== "E_AGEPROG" || flags.includes("showHidden")) &&
       (item.id !== "E_SESSION_NOTES" || flags.includes("sessionDecrypted")) &&

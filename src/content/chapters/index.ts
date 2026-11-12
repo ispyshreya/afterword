@@ -89,6 +89,39 @@ export const mustDoFor = (chapter: number): readonly MustDo[] => {
 /** Task text only, by chapter. */
 export const surfaceTasks = chapters.map((c) => c.tasks.map((t) => t.text));
 
+/**
+ * Professor's three-tier hints for the desktop puzzles that are not
+ * deduction pages. Each shows in the Notebook while `open` holds, or while
+ * its chapter is held on its must-do item.
+ */
+export type PuzzleHint = {
+  id: string;
+  hints: readonly [string, string, string];
+  open: Condition;
+  /** The must-do item the puzzle completes. */
+  mustDo: string;
+};
+export const puzzleHints: PuzzleHint[] = [
+  {
+    id: ch2.MISNAMED_HINT,
+    hints: ch2.misnamedHints,
+    open: ch2.misnamedHintOpen,
+    mustDo: "ch2.misnamed",
+  },
+  {
+    id: ch3.WATCH_HINT,
+    hints: ch3.watchHints,
+    open: ch3.watchHintOpen,
+    mustDo: "ch3.watchNoticed",
+  },
+  {
+    id: ch5.TIMED_HINT,
+    hints: ch5.timedHints,
+    open: ch5.timedHintOpen,
+    mustDo: "ch5.timedNote",
+  },
+];
+
 /** The Notebook's page for chapters without deductions. */
 export { TIDEPOOL_HINT, tidepoolHints } from "./ch7";
 export type NotebookIntro = { title: string; lines: string[]; note?: string };

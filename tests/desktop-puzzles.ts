@@ -1,0 +1,57 @@
+// Test helper: the desktop puzzles a chapter needs before it can end
+// (chapters ch2, ch3, ch5 must-do lists), done with real store actions the
+// way a player does them. Ids only; no story prose.
+import { content, contentById } from "../src/content";
+import { fileNameOf } from "../src/content/filesystem";
+import {
+  MISNAMED_FILE,
+  MISNAMED_RECORDING,
+  timedNote,
+} from "../src/content/recovered";
+import { WATCH_SECONDS, WATCH_SETTLE } from "../src/content/chapters/ch3";
+import { useGame } from "../src/engine/state/store";
+import { offsetFor } from "../src/engine/systems/clock";
+
+const g = () => useGame.getState();
+const ticks = (n: number) => {
+  for (let i = 0; i < n; i++) g().tick();
+};
+
+/** A day well before the timed note closed. */
+export const EARLIER_DAY = "2026-01-15T12:00:00";
+
+/** Ordinary items (no card) a player opens while being watched. */
+export const watchedOpens = () => [
+  content.find(
+    (i) => i.app === "Snapshots" && i.chapter === 0 && !i.evidenceId,
+  )!.id,
+  content.find((i) => i.app === "Notes" && i.chapter === 0 && !i.evidenceId)!
+    .id,
+];
+
+/** Rename the misnamed memo so its ending says what it is. */
+export function renameMemo() {
+  g().rename(MISNAMED_FILE, fileNameOf(contentById[MISNAMED_RECORDING]), "audio");
+}
+
+/** Be watched twice: open a photo, wait, open a note. */
+export function beWatchedTwice() {
+  const [photo, note] = watchedOpens();
+  ticks(Math.max(0, WATCH_SETTLE - g().chapterSeconds));
+  g().openEvidence(photo);
+  ticks(WATCH_SECONDS + WATCH_SETTLE);
+  g().openEvidence(note);
+}
+
+/** Set the desktop clock back and open the timed note. */
+export function openTimedNote() {
+  g().setOsClock(offsetFor(EARLIER_DAY, g().playtimeSeconds));
+  g().openEvidence(timedNote.card);
+}
+
+/** Whatever the current chapter's desktop puzzle needs. */
+export function playDesktopPuzzles(chapter = g().chapter) {
+  if (chapter === 2) renameMemo();
+  if (chapter === 3) beWatchedTwice();
+  if (chapter === 5) openTimedNote();
+}

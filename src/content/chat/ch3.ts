@@ -72,6 +72,52 @@ export const ch3: Beat[] = [
     ],
     closes: { chapter: 5 },
   },
+  // The watched desktop (chapters/ch3.ts): a friendly word about whatever
+  // was just opened. Never how he knows.
+  {
+    id: "ch3.watch.Snapshots",
+    lines: ["ooh is that one of her photos? she had such a good eye :)"],
+  },
+  {
+    id: "ch3.watch.Notes",
+    lines: [
+      "her notes are a whole mood lol. you don't have to read every one, promise",
+    ],
+  },
+  {
+    id: "ch3.watch.Postbox",
+    lines: ["inbox archaeology! skim it, most of that is newsletters"],
+  },
+  {
+    id: "ch3.watch.Relay",
+    lines: [
+      "messages are the hardest part of this job honestly. take a breath if you need one",
+    ],
+  },
+  {
+    id: "ch3.watch.Waveline",
+    lines: ["ooh the podcast stuff. her voice is so calming right?"],
+  },
+  {
+    id: "ch3.watch.Driftwood",
+    lines: ["browser history is mostly recipes and cat videos, trust me lol"],
+  },
+  {
+    id: "ch3.watch.Calendar",
+    lines: ["her calendar was PACKED. no idea how she kept up"],
+  },
+  {
+    id: "ch3.watch.Pulse",
+    lines: ["health data's on the boring list, you can skim that one :)"],
+  },
+  {
+    id: "ch3.watch.Tally",
+    lines: ["spreadsheets lol. she color coded everything didn't she"],
+  },
+  {
+    id: "ch3.watch.MyFiles",
+    lines: ["digging through documents! thorough, I like it"],
+  },
   {
     id: "ch3.nudge",
     lines: [

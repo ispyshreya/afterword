@@ -50,6 +50,7 @@ import {
 import { toolsForChapter } from "../src/engine/systems/tools";
 import { QuestionsTab } from "../src/apps/Notebook/Notebook";
 import pinsFixture from "./fixtures/checkpoint-pins.json";
+import { playDesktopPuzzles } from "./desktop-puzzles";
 import chatFixture from "./fixtures/checkpoint-chat.json";
 
 const state = () => useGame.getState();
@@ -106,8 +107,11 @@ function solvePage(id: string) {
   });
   expect(state().solve(id, answers), id).toBe(true);
 }
-const solveChapter = (c: number) =>
+/** Do the chapter's desktop puzzle, then solve every page. */
+const solveChapter = (c: number) => {
+  playDesktopPuzzles(c);
   deductions.filter((d) => d.chapter === c).forEach((d) => solvePage(d.id));
+};
 
 /** A started run at the start of `chapter`, as Chapter Select builds it. */
 function startAt(chapter: number) {
@@ -279,6 +283,7 @@ describe("a chapter cannot end while something on its list is missing", () => {
   test("solving the last page with the line already on its way settles instead of holding", () => {
     startAt(timed.chapter);
     const pages = deductions.filter((x) => x.chapter === timed.chapter);
+    playDesktopPuzzles(timed.chapter);
     pages.slice(0, -1).forEach((x) => solvePage(x.id));
     state().openEvidence(d.onOpen![0]);
     tick(2);

@@ -20,6 +20,10 @@ export const nodeForViewer = (windowId: string) =>
 
 export function openNode(open: OpenApp, node: FsNode) {
   if (node.opensApp) return open(node.opensApp);
+  if (node.mismatch) {
+    nodes.set(node.id, node);
+    return open("Document", viewerId(node.id), node.name);
+  }
   const item = node.contentRef ? contentById[node.contentRef] : undefined;
   if (item?.kind === "audio" && !node.indexing)
     return open("Waveline", item.id, item.title);
@@ -32,7 +36,8 @@ export function openNode(open: OpenApp, node: FsNode) {
 /** The item a file stands for in menus, pins and drags. */
 export function nodeItem(node: FsNode): ContentItem {
   const item = node.contentRef ? contentById[node.contentRef] : undefined;
-  if (item && !node.indexing) return { ...item, path: node.path };
+  if (item && !node.indexing && !node.mismatch)
+    return { ...item, path: node.path };
   return {
     id: "file:" + node.path,
     title: node.name,

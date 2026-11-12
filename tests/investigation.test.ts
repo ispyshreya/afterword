@@ -8,6 +8,7 @@ import { decodeSave } from "../src/engine/state/saves";
 import { initialData, pickData, useGame } from "../src/engine/state/store";
 import { chatLineEvidence } from "../src/content/pins";
 import { mustDoFor } from "../src/content/chapters";
+import { playDesktopPuzzles } from "./desktop-puzzles";
 beforeEach(() => useGame.setState(initialData()));
 describe("fair deductions", () => {
   for (const d of deductions) {
@@ -64,6 +65,9 @@ test("every deduction can advance the actual store from chapter 1 to chapter 7",
     // Each chapter's required supervisor lines arrive while it is played.
     for (const item of mustDoFor(d.chapter))
       if (item.line) useGame.getState().sayEvidence(item.line);
+    // ...and its desktop puzzle is done once, before its first page.
+    if (deductions.find((x) => x.chapter === d.chapter) === d)
+      playDesktopPuzzles(d.chapter);
     for (const slot of d.slots)
       if (slot.type === "card") {
         // Chat-line evidence must be delivered before it can be pinned.
