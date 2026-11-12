@@ -93,3 +93,19 @@ every solved page kept. %APPDATA% was not touched.
   checkpoint included). Later chapters are unaffected.
 - On your next play, check the new supervisor lines, the Notebook lines and
   the two new Notes entries read the way you want.
+
+## Continuation 1: CI Route E0
+
+1. Root cause: a route-script assumption, not an app bug. Pressing Escape
+   closes the top window, which stays in the page for its short exit
+   animation. The script's close-everything loop counted that fading frame
+   as a window. On a slower machine the fading frame was still there when
+   the loop closed the last real window, so the loop then saw one "window"
+   left, none of them active, and timed out trying to close it. The app was
+   correct throughout: the remaining window became active at once and a
+   fading frame is never active. Reproduced locally with a 4x CPU
+   throttle; the fixed loop passed the same repro repeatedly.
+2. Fix: the loop counts only windows that are still open (not fading
+   out). No retries or longer timeouts were added.
+3. Checks, all passing: npm test (852), build, test:shell, routes E0, A,
+   B, C, D (0 renderer errors each).

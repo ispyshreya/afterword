@@ -24,16 +24,23 @@ const target = process.env.AFTERWORD_ENDING || "C";
 // (used for the install check: "play the first five minutes").
 const appExe = process.env.AFTERWORD_APP_EXE;
 const routeMinutes = Number(process.env.AFTERWORD_ROUTE_MINUTES || 0);
+/**
+ * Close every window. A window that was just closed stays in the page for
+ * its exit animation (class "exiting"); it is never active and can't be
+ * closed again, so only windows still open are counted. (Frames still
+ * fading out don't matter to the steps that follow: they are never active.)
+ */
+const OPEN_WINDOW = ".os-window:not(.exiting)";
 async function closeAll() {
-  while (await page.locator(".os-window").count()) {
+  while (await page.locator(OPEN_WINDOW).count()) {
     const active = page.locator(
-      '.os-window.active .window-controls button[title="Close"]',
+      `${OPEN_WINDOW}.active .window-controls button[title="Close"]`,
     );
-    const count = await page.locator(".os-window").count();
+    const count = await page.locator(OPEN_WINDOW).count();
     await active.last().click();
     await page.waitForFunction(
-      (n) => document.querySelectorAll(".os-window").length < n,
-      count,
+      ([sel, n]) => document.querySelectorAll(sel as string).length < (n as number),
+      [OPEN_WINDOW, count] as const,
     );
   }
 }
