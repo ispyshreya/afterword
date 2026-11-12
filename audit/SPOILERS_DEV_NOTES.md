@@ -882,3 +882,48 @@ word blank ("The vice president in {2} is the same man as the founder in
   hand-over button is usable in the last stage; B/C/D forward into the melt
   stage and act while Notes melts behind them. Hand-over A stays covered by
   tests/climax.test.ts and tests/reading-route.test.ts.
+
+## Round 15 (helper 15-4): E2 ending cutscenes, R5 Episode 9, E3 closure, E4
+
+- Shot lists: src/content/cutscenes.ts (`endingCutscenes`), played by the
+  new `cutscene` step in content/endingSteps.ts (replaces the old `news`
+  step; every spec headline is kept verbatim, in order, on its own shot).
+  Painters: src/art-next/cutscenePainters.ts (160x90, fillRect only).
+- E0: chat -> [producer (Tess's dark bob) walked to a police car, laptop
+  wipe finishes] -> silent black card (kept) -> short credits -> menu.
+- A: chat -> $500 toast -> [empty Low Tide studio, Tess boards a night bus
+  north, Owen sworn in as sheriff with Kessler-family flowers up front
+  (canon: Kesslers pay his mother's care home), (flaggedDevan) Devan leaves
+  the station in the rain] -> red credits -> FINAL camera light (ledShot
+  `final: true`): stays on through the closing screen ("Your camera light is
+  on." caption, then "The case is closed."). The held light is now rendered
+  as a sibling of the notch (it was inside .ending-screen's z-index 1000
+  layer, under the notch at 2590, so the old 1 s light never actually showed).
+- B: wipe to 100% -> [front page, Afterword podium statement, law-firm
+  letter, (pressTestimony) TV panel disputing audio, new name plate on the
+  door, Marcus Hale's cleared desk with "away" chat status, closing shot
+  Tess/Callie from behind at a rain window with the card line "Some of it
+  got out. Not enough. Callie stayed hidden." as its caption] -> flicker
+  credits. Headline shots still total 30 s with the conditional one 4th.
+- C/D: finale -> [E3 Owen opens Wren's email and presses play (close-up, his
+  portrait model), Wharf Row divers (Reyes reopened), jail log bars lift
+  (Voss), airport arrest of Marcus (grey receding hair + moustache figure),
+  officers carry servers out of Afterword (Kessler resigns), E3 Devan at
+  Ember & Salt after close ("The messages were never his, and now everyone
+  knows."), Callie (natural brown bob) walks into the Port Ellery sheriff's
+  office with Owen holding the door] -> Episode 9 -> yellow credits (D then
+  its last chat / Priya mail / title card unchanged).
+- R5 Episode 9: `episodeSpeaker` = portraitSpec("Tess") (heart face, skin,
+  scar at SCAR_PIXELS) with natural brown hair #684536 (Owen's and the 2009
+  photo's colour), brown brows, "small" mouth, lilac cardigan. Not a pixel
+  copy of Tess or CallieAged (test). Seated: chair back behind, desk, both
+  hands on the script, headphones (band on the crown, lilac cups over the
+  ears, scar left clear), boom mic to her right, steady ON AIR sign, lantern.
+  Mouth open/mid frames follow `speechSchedule` (one Callie blip per
+  syllable, 150 ms apart; the blip itself is 70 ms) and the same schedule
+  plays the blips; blinks every 3-6 s. The old 260 ms voice loop and the
+  TypedTranscript blips are gone (double voices). Caption: CALLIE + line.
+- content/portraits.ts is hash-locked (owner-portrait test), so the
+  speaker spec lives in content/cutscenes.ts and spreads portraitSpec("Tess").
+- Gallery replay passes no run flags, so replays show no conditional shot
+  (Devan station in A, disputed audio in B).
