@@ -204,7 +204,9 @@ describe("the Notebook notices (S3) and Professor helps (S8)", () => {
     for (const p of puzzleHints) {
       expect(p.hints).toHaveLength(3);
       if (p.id !== "ch3.watch")
-        expect(p.hints[0]).toMatch(/My Files|Notes|Snapshots/);
+        expect(p.hints[0]).toMatch(
+          /My Files|Notes|Snapshots|Waveline|Executor Console/,
+        );
     }
   });
 

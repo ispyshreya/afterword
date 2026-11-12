@@ -233,6 +233,7 @@ describe("the whole game, reading only", () => {
       true,
     );
     bankStatementIds.slice(0, 3).forEach((id) => state().tag(id, "Financial"));
+    meetDesktopPuzzles(1);
     expect(tasksDone(1)).toBe(true);
     solveChapter(1);
     expect(state().chapter).toBe(2);

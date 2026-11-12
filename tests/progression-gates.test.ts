@@ -160,7 +160,7 @@ describe("each chapter's must-do list", () => {
   });
 
   test("notes point at an app in the player's voice, never at a file", () => {
-    const apps = [...browsableApps, "chat", "Chat"];
+    const apps = [...browsableApps, "chat", "Chat", "Executor Console"];
     const ids = new Set(content.map((i) => i.id));
     for (const { item } of allMustDo) {
       expect(

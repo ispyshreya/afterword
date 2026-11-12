@@ -7,6 +7,7 @@ import {
   recoveredFiles,
   timedNotes,
 } from "../src/content/recovered";
+import { loginsNote, resetExport } from "../src/content/accounts";
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
@@ -152,7 +153,13 @@ describe("required content survives the cut", () => {
 
 /** Files added after the cut, for the desktop puzzles (Round 15). */
 const addedSinceCut = new Set(
-  [...recoveredFiles, laptopNote, ...timedNotes].map((i) => i.id),
+  [
+    ...recoveredFiles,
+    laptopNote,
+    ...timedNotes,
+    loginsNote,
+    resetExport,
+  ].map((i) => i.id),
 );
 
 describe("the cut only removes", () => {

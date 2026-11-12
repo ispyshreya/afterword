@@ -13,6 +13,7 @@ import { emails } from "./emails";
 import { messages } from "./messages";
 import { episodes, voiceMemos, scripts } from "./audio";
 import { laptopNote, recoveredFiles, timedNotes } from "./recovered";
+import { loginsNote, resetExport } from "./accounts";
 import { calendar, sharedCalendar } from "./calendar";
 import { homeFiles } from "./files";
 import { seasonTwoFiles } from "./seasonTwo";
@@ -33,6 +34,8 @@ export const content: ContentItem[] = [
   ...recoveredFiles,
   laptopNote,
   ...timedNotes,
+  loginsNote,
+  resetExport,
   ...scripts,
   ...seasonTwoFiles,
   ...calendar,

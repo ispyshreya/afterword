@@ -63,7 +63,17 @@ const Relay = lazyApp(() => import("./Relay/Relay"));
 const Notes = lazyApp(() => import("./Notes/Notes"));
 const Processes = lazyApp(() => import("./Processes/Processes"));
 const MedDrop = lazyApp(() => import("./MedDrop/MedDrop"));
-import { contentById } from "../content";
+import { contentById, revealedFlag } from "../content";
+import {
+  answersQuestion,
+  RESET_ACCOUNT,
+  RESET_EXPORT,
+  RESET_FORM,
+  RESET_TOOL,
+  RESET_VALUE,
+  resetAccepted,
+  securityQuestions,
+} from "../content/accounts";
 import { appItems, viewOf } from "../content/visibility";
 import Scene, { Portrait } from "../engine/procedural/Scene";
 import {
@@ -599,41 +609,155 @@ function FileViewer({ windowId }: { windowId: string }) {
     </div>
   );
 }
+/** Accounts with saved logins: closed in three confirmations. */
+const vaultAccounts = ["Streamly", "Tunebox", "CorePDX Gym", "Cloudnest Storage"];
 function CloseAccounts() {
   const g = useGame(),
     [step, setStep] = useState<Record<string, number>>({});
+  const closing = (name: string) => (
+    <button
+      disabled={g.closedAccounts.includes(name)}
+      onClick={() => {
+        const n = (step[name] || 0) + 1;
+        setStep({ ...step, [name]: n });
+        if (n >= 3) g.closeAccount(name);
+      }}
+    >
+      {g.closedAccounts.includes(name)
+        ? "✓ Closed"
+        : ["Begin closure", "Confirm account holder", "Confirm family request"][
+            step[name] || 0
+          ]}
+    </button>
+  );
   return (
     <div className="padded">
       <div className="eyebrow">ONE LESS THING FOR THE FAMILY</div>
       <h1>Close accounts</h1>
       <p>Confirm the account holder and the family’s request.</p>
-      {["Streamly", "Tunebox", "CorePDX Gym", "Cloudnest Storage"].map(
-        (name) => (
-          <article className="catalog-row" key={name}>
-            <span>
-              <strong>{name}</strong>
-              <small>Wren Castellano · active subscription</small>
-            </span>
-            <button
-              disabled={g.closedAccounts.includes(name)}
-              onClick={() => {
-                const n = (step[name] || 0) + 1;
-                setStep({ ...step, [name]: n });
-                if (n >= 3) g.closeAccount(name);
-              }}
-            >
-              {g.closedAccounts.includes(name)
-                ? "✓ Closed"
-                : [
-                    "Begin closure",
-                    "Confirm account holder",
-                    "Confirm family request",
-                  ][step[name] || 0]}
-            </button>
-          </article>
-        ),
-      )}
+      {vaultAccounts.map((name) => (
+        <article className="catalog-row" key={name}>
+          <span>
+            <strong>{name}</strong>
+            <small>Wren Castellano · active subscription</small>
+          </span>
+          {closing(name)}
+        </article>
+      ))}
+      {g.gate("accountReset") && <ResetAccount closing={closing} />}
     </div>
+  );
+}
+/**
+ * The account with no saved login (content/accounts.ts): its password reset
+ * asks the security questions on file; once through, its export is kept and
+ * it closes like the others.
+ */
+function ResetAccount({
+  closing,
+}: {
+  closing: (name: string) => React.ReactNode;
+}) {
+  const g = useGame(),
+    reset = g.flags.includes(revealedFlag(RESET_EXPORT)),
+    [open, setOpen] = useState(false),
+    [answers, setAnswers] = useState<Record<string, string>>({}),
+    [checked, setChecked] = useState<Record<string, boolean> | null>(null),
+    [showExport, setShowExport] = useState(false);
+  return (
+    <>
+      <article className="catalog-row" data-account-reset={RESET_ACCOUNT}>
+        <span>
+          <strong>{RESET_ACCOUNT}</strong>
+          <small>
+            {reset
+              ? "Wren Castellano · access restored · export kept in My Files"
+              : "Wren Castellano · no saved login"}
+          </small>
+        </span>
+        {reset ? (
+          <>
+            <button
+              type="button"
+              aria-expanded={showExport}
+              onClick={() => setShowExport(!showExport)}
+            >
+              {showExport ? "Hide export" : "Read export"}
+            </button>
+            {closing(RESET_ACCOUNT)}
+          </>
+        ) : (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => {
+              if (!open) g.openEvidence(RESET_FORM);
+              setOpen(!open);
+            }}
+          >
+            {open ? "Cancel reset" : "Reset password"}
+          </button>
+        )}
+      </article>
+      {!reset && open && (
+        <form
+          className="reset-form"
+          aria-label={`Reset ${RESET_ACCOUNT} password`}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const result = Object.fromEntries(
+              securityQuestions.map((q) => [
+                q.id,
+                answersQuestion(q.id, answers[q.id] ?? ""),
+              ]),
+            );
+            setChecked(result);
+            if (resetAccepted(answers)) {
+              g.useTool(RESET_TOOL, RESET_VALUE);
+              setShowExport(true);
+            } else {
+              audio.sfx("error");
+              g.toast("Those answers don’t match the account.");
+            }
+          }}
+        >
+          <h2>Reset your {RESET_ACCOUNT} password</h2>
+          <p>Answer the security questions on file for this account.</p>
+          {securityQuestions.map((q) => (
+            <label key={q.id} className="reset-question">
+              <span>{q.question}</span>
+              <input
+                aria-label={q.question}
+                value={answers[q.id] ?? ""}
+                autoComplete="off"
+                spellCheck={false}
+                data-question={q.id}
+                onChange={(e) => {
+                  setAnswers({ ...answers, [q.id]: e.target.value });
+                  if (checked) setChecked({ ...checked, [q.id]: false });
+                }}
+              />
+              {checked && (
+                <small
+                  className={checked[q.id] ? "reset-ok" : "reset-miss"}
+                  aria-live="polite"
+                >
+                  {checked[q.id] ? "✓ Matches" : "Doesn’t match"}
+                </small>
+              )}
+            </label>
+          ))}
+          <button className="primary" type="submit">
+            Check answers
+          </button>
+        </form>
+      )}
+      {reset && showExport && (
+        <div className="reset-export">
+          <EvidenceReader item={contentById[RESET_EXPORT]} />
+        </div>
+      )}
+    </>
   );
 }
 function PasswordApp({ app }: { app: string }) {

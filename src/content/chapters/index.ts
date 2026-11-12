@@ -231,6 +231,8 @@ export const gates = {
    * remote wipe: the climax can't be skipped by acting before it starts.
    */
   finalActions: { all: [{ chapter: 7 }, { mounted: true }, { wiping: true }] },
+  /** Close Account lists the account with no saved login (content/accounts). */
+  accountReset: { chapter: 1 },
   /** Console status line after permissions change. */
   permissionsUpdated: { chapter: 6 },
   /** The locked note shows in Notes until decrypted. */

@@ -1,6 +1,6 @@
 // Test helper: the desktop puzzles a chapter needs before it can end
-// (chapters ch2, ch3, ch5 must-do lists), done with real store actions the
-// way a player does them. Ids only; no story prose.
+// (chapters ch1, ch2, ch3, ch5 must-do lists), done with real store actions
+// the way a player does them. Ids only; no story prose.
 import { content, contentById } from "../src/content";
 import { fileNameOf } from "../src/content/filesystem";
 import {
@@ -9,6 +9,13 @@ import {
   timedNote,
 } from "../src/content/recovered";
 import { WATCH_SECONDS, WATCH_SETTLE } from "../src/content/chapters/ch3";
+import {
+  RESET_FORM,
+  RESET_TOOL,
+  RESET_VALUE,
+  resetAccepted,
+  securityQuestions,
+} from "../src/content/accounts";
 import { desktopPuzzles } from "../src/content/chapters";
 import { useGame } from "../src/engine/state/store";
 import { offsetFor } from "../src/engine/systems/clock";
@@ -50,8 +57,19 @@ export function openTimedNote() {
   g().openEvidence(timedNote.card);
 }
 
-/** Whatever the current chapter's desktop puzzle needs. */
+/** An answer a player could type for each security question. */
+export const typedAnswers = () =>
+  Object.fromEntries(securityQuestions.map((q) => [q.id, q.accepts[0]]));
+
+/** Open the account reset and answer its questions (what Close Account does). */
+export function resetAccount() {
+  g().openEvidence(RESET_FORM);
+  if (resetAccepted(typedAnswers())) g().useTool(RESET_TOOL, RESET_VALUE);
+}
+
+/** Whatever the current chapter's desktop puzzles need. */
 export function playDesktopPuzzles(chapter = g().chapter) {
+  if (chapter === 1) resetAccount();
   if (chapter === 2) renameMemo();
   if (chapter === 3) beWatchedTwice();
   if (chapter === 5) openTimedNote();

@@ -1289,6 +1289,43 @@ textarea {
   margin-top: 4px;
   color: var(--plum);
 }
+/* Close Account: the security-question reset under its account row. */
+.reset-form {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  margin: 4px 0 12px;
+  background: #f4ecf3;
+  border: 1px solid #6b4e7a35;
+}
+.reset-form h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.reset-form p {
+  margin: 0;
+  font-size: 12px;
+}
+.reset-question {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+.reset-question small {
+  font-size: 11px;
+}
+.reset-ok {
+  color: #2f6b4a;
+}
+.reset-miss {
+  color: #9b2c4c;
+}
+.reset-form .primary {
+  justify-self: start;
+}
+.reset-export {
+  margin: 4px 0 12px;
+}
 .password-app {
   padding: 40px 60px;
   text-align: center;
