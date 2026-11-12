@@ -30,7 +30,8 @@ const routeMinutes = Number(process.env.AFTERWORD_ROUTE_MINUTES || 0);
  * closed again, so only windows still open are counted. (Frames still
  * fading out don't matter to the steps that follow: they are never active.)
  */
-const OPEN_WINDOW = ".os-window:not(.exiting)";
+// A window melting away in the wipe's climax is already leaving.
+const OPEN_WINDOW = ".os-window:not(.exiting):not(.melting)";
 async function closeAll() {
   while (await page.locator(OPEN_WINDOW).count()) {
     const active = page.locator(
@@ -73,6 +74,58 @@ async function openApp(name: string) {
   }
   await page.locator(".os-window.active").waitFor();
 }
+/** Open a program from the Start menu, leaving the open windows open. */
+async function openAlso(name: string) {
+  await page.locator(".taskbar .start").click();
+  await page
+    .locator(".start-menu")
+    .getByRole("button", { name, exact: true })
+    .click();
+  await page
+    .locator(`.os-window[data-app="${name}"]`)
+    .waitFor({ state: "attached" });
+}
+/** Press a debug-menu button (dev runs only). */
+async function debugButton(name: string) {
+  const panel = page.locator(".debug-panel");
+  if (!(await panel.count())) await page.keyboard.press("Control+Shift+D");
+  await panel.getByRole("button", { name, exact: true }).click();
+  await panel.getByRole("button", { name: "Close", exact: true }).click();
+  await panel.waitFor({ state: "detached" });
+}
+/**
+ * Count what the wipe's climax does on screen from here on: windows that
+ * start melting and times the fake crash appears.
+ */
+async function watchClimax() {
+  await page.evaluate(() => {
+    const log = { melts: 0, crashes: 0 };
+    (window as unknown as { __climax: typeof log }).__climax = log;
+    const seen = new Set<Element>();
+    let crash: Element | null = null;
+    new MutationObserver(() => {
+      for (const w of document.querySelectorAll(".os-window.melting"))
+        if (!seen.has(w)) {
+          seen.add(w);
+          log.melts++;
+        }
+      const now = document.querySelector(".crash-screen");
+      if (now && now !== crash) log.crashes++;
+      crash = now;
+    }).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+  });
+}
+const climaxLog = () =>
+  page.evaluate(
+    () =>
+      (window as unknown as { __climax: { melts: number; crashes: number } })
+        .__climax,
+  );
 /** Pin by right-clicking the item and choosing the shared context-menu entry. */
 async function pinFromMenu(target: ReturnType<Page["locator"]>) {
   await target.click({ button: "right" });
@@ -474,15 +527,50 @@ async function finishRoute() {
       .click();
     await closeAll();
     await page.locator(".wipe-bar").waitFor();
-    if (target === "A")
+    // The wipe's climax (dev runs, where the debug menu forwards time): each
+    // route acts while a window of a wiped app melts away behind the one it
+    // works in. Ending A lets the timer run out into the crash and reboot.
+    const climax = !appExe;
+    if (climax) {
+      await watchClimax();
+      for (let i = 0; i < (target === "A" ? 3 : 2); i++)
+        await debugButton("+90 s");
       await page
-        .getByRole("button", {
-          name: "Submit recovered materials to Trust & Safety",
-          exact: true,
-        })
-        .click();
-    else if (target === "B") {
-      await openApp("Driftwood");
+        .locator('.stage[data-climax="melt"], .stage[data-climax="collapse"]')
+        .waitFor();
+    }
+    // The route's window, then (climax) a wiped app's window on top of it,
+    // which melts away and hands focus back while the route acts.
+    const actIn = async (name: string) => {
+      await openApp(name);
+      if (!climax) return;
+      await openAlso("Notes");
+      // It melts within a tick of opening; focus comes back to the route's
+      // window, which the route then uses.
+      await page
+        .locator('.os-window[data-app="Notes"]')
+        .waitFor({ state: "detached" });
+      await page.locator(`.os-window.active[data-app="${name}"]`).waitFor();
+    };
+    if (target === "A") {
+      const handover = page.getByRole("button", {
+        name: "Submit recovered materials to Trust & Safety",
+        exact: true,
+      });
+      if (climax) {
+        await openApp("Notes");
+        await page
+          .locator('.os-window[data-app="Notes"]')
+          .waitFor({ state: "detached" });
+        // The hand-over is still there to press in the last stage.
+        if (!(await handover.isEnabled()))
+          throw new Error("The hand-over button is not usable in the climax");
+        await debugButton("Skip timers");
+        await page.locator(".crash-screen").waitFor();
+        console.log("CLIMAX CRASH");
+      } else await handover.click();
+    } else if (target === "B") {
+      await actIn("Driftwood");
       await page
         .getByRole("textbox", { name: "Cached website address" })
         .fill("portlandtribune.com/tips");
@@ -494,7 +582,7 @@ async function finishRoute() {
         .getByRole("button", { name: "Submit to the newsroom →", exact: true })
         .click();
     } else {
-      await openApp("Postbox");
+      await actIn("Postbox");
       await page
         .locator(".app-toolbar")
         .getByRole("button", { name: "Drafts", exact: true })
@@ -524,6 +612,21 @@ async function finishRoute() {
     );
   }, target);
   console.log("ENDING REACHED", target);
+  if (!appExe && target !== "E0") {
+    // The climax ran around the route's actions; only a wipe that ran out
+    // crashes, once, and nothing of it is left behind.
+    const log = await climaxLog();
+    if (log.melts < 1) throw new Error("No window melted in the climax");
+    if (log.crashes !== (target === "A" ? 1 : 0))
+      throw new Error(`The crash screen showed ${log.crashes} times`);
+    if (
+      await page
+        .locator(".os-window.melting, .climax-tint, .climax-flights")
+        .count()
+    )
+      throw new Error("Climax layers were left on screen after the ending");
+    console.log("CLIMAX VERIFIED", target, log.melts, log.crashes);
+  }
   await page.waitForFunction(
     () => document.querySelector(".ending-screen,.ending-finale") !== null,
   );

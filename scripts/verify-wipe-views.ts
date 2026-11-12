@@ -13,11 +13,16 @@ import { initialData, pickData } from "../src/engine/state/store";
 import { chapterStartState } from "../src/engine/state/startAtChapter";
 import { appItems, viewOf } from "../src/content/visibility";
 import { WIPE_TOTAL_SECONDS } from "../src/engine/systems/clock";
+import { climaxStage } from "../src/engine/vfx/climax";
 
 /** Seconds left on the wipe when the run is loaded. */
-const START = 100;
-/** Sample until this many seconds are left (crosses the 60-second edge). */
-const UNTIL = 55;
+const START = 155;
+/**
+ * Sample until this many seconds are left (crosses the 140-second edge).
+ * The window sits in the climax's second stage, before windows of wiped
+ * apps start melting away (vfx/climax.ts), so both views stay open.
+ */
+const UNTIL = 137;
 
 export async function verifyWipeViews() {
   delete process.env.ELECTRON_RUN_AS_NODE;
@@ -30,6 +35,9 @@ export async function verifyWipeViews() {
   // The run must cross a batch edge in the sampled window, or the check
   // proves nothing about open views.
   assert.notEqual(model("Waveline", START), model("Waveline", UNTIL));
+  // Neither view melts away while it is being sampled.
+  assert.equal(climaxStage(UNTIL), climaxStage(START));
+  assert.ok(["steady", "unease"].includes(climaxStage(UNTIL)!));
 
   const profile = await mkdtemp(join(tmpdir(), "afterword-wipe-views-"));
   await mkdir(join(profile, "saves"), { recursive: true });

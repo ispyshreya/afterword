@@ -17,6 +17,10 @@
 //      at 115% and 130%.
 //   6. Keyboard-only pinning with real key presses (verify-keyboard-pin.ts,
 //      also npm run test:keyboard).
+//   7. The wipe's climax: the supervisor's late chat lines, the fake crash's
+//      stop screen and the reboot card get the contrast check at the top
+//      corruption level; then its motion and flashing variants run
+//      (verify-climax.ts).
 //
 // Prints component selectors, colours and counts only (never the text).
 // Run after `npm run build`:  npm run test:a11y
@@ -32,6 +36,7 @@ import { captureDir } from "./capture-dirs";
 import { passBoot } from "./boot";
 import { verifyReduceMotion } from "./verify-reduce-motion";
 import { verifyKeyboardPin } from "./verify-keyboard-pin";
+import { verifyClimax } from "./verify-climax";
 
 const levels = (process.env.AFTERWORD_A11Y_LEVELS || "0,1,2,3,4,5")
   .split(",")
@@ -549,6 +554,48 @@ async function contrastPass(page: Page, level: number, failures: Failure[], coun
   }
 }
 
+// ------------------------------------------------------------ wipe climax
+
+/**
+ * The wipe's late chat lines, the crash's stop screen and the reboot card,
+ * at the top corruption level, with the reduced-effect settings the sweep
+ * uses (the crash's screens fade; each is measured once it has settled).
+ */
+async function climaxPass(failures: Failure[], counts: { pairs: number }, missing: Set<string>) {
+  const profile = await profileAt(5);
+  const state = {
+    ...pickData({ ...chapterStartState(7, initialData()), started: true }),
+    corruption: 5,
+    mounted: true,
+    // Late in the wipe: its last stage, with time to read the chat first.
+    wipeSeconds: 24,
+  };
+  await writeFile(
+    join(profile, "saves", "autosave.json"),
+    JSON.stringify({ state, version: 1, savedAt: "2026-11-12T00:00:00Z" }),
+  );
+  const { app, page } = await launch(profile);
+  try {
+    await toDesktop(page);
+    await closeAll(page);
+    await openSurface(page, "program", "Chat");
+    const caps = page.locator(".os-window.active .chat-bubble").last();
+    await caps.waitFor({ timeout: 10000 });
+    await contrastPass(page, 5, failures, counts, "climax");
+    for (const phase of ["stop", "reboot"]) {
+      const shown = page.locator(`.crash-screen[data-phase="${phase}"]`);
+      if (!(await shown.waitFor({ timeout: 40000 }).then(() => true, () => false))) {
+        missing.add(`crash ${phase}`);
+        continue;
+      }
+      await page.waitForTimeout(750);
+      await contrastPass(page, 5, failures, counts, "climax");
+    }
+  } finally {
+    await app.evaluate(({ app }) => app.exit()).catch(() => {});
+  }
+}
+
 // ------------------------------------------------------------ camera notch
 
 /** Per corruption level: the notch against the wallpaper, the lit light against the notch. */
@@ -832,6 +879,8 @@ async function main() {
     console.log(`corruption ${level}: ${failures.filter((f) => f.level === level).length} contrast failures`);
   }
 
+  await climaxPass(failures, counts, missing);
+
   for (const size of [115, 130]) {
     ({ app } = await launch(await profileAt(0, size)));
     const page = await app.firstWindow();
@@ -934,6 +983,7 @@ async function main() {
 
 main()
   .then(verifyReduceMotion)
+  .then(verifyClimax)
   .then(verifyKeyboardPin)
   .catch((e) => {
     console.error(e);
