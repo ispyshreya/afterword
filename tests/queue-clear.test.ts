@@ -294,9 +294,10 @@ describe("additions only", () => {
     // Digests of the chat scripts and story rules as they were before the
     // nudge became a chat line (session 14f), leaving out the new beats.
     // The drawer's `reminder` is presentation only (Round 15 reply drawer).
+    // The standing small-talk offer windows were removed (replies never expire).
     const earlierBeat = ({ reminder: _reminder, ...b }: (typeof beats)[number]) => b;
     expect(digest(beats.filter((b) => !added(b.id)).map(earlierBeat))).toBe(
-      "ea4544d8daf405b2e6ab156e7ac714533f5834dea6e42deeecfbcb25df1b4bf0",
+      "80b89463ddb52ccfa720ed4bdddeafaa052813bd9bda0787233da6c5c9d47c9a",
     );
     expect(
       digest(storyRules.filter((r) => !added(r.id)).map(earlierShape)),

@@ -190,7 +190,51 @@ describe("the chat window", () => {
 
   test("with nothing unanswered there is no drawer", () => {
     useGame.setState({ chapter: 7, openBeats: [] });
+    for (const o of availableChoices(state()))
+      state().choose(o.beat.id, o.choice.id);
     expect(availableChoices(state())).toHaveLength(0);
     expect(render()).not.toContain("chat-earlier");
+  });
+});
+
+describe("standing questions never expire", () => {
+  const standing = beats.filter((b) => b.offer && b.choices?.length);
+
+  test("every standing question offered in any chapter stays reachable via the drawer in every later chapter", () => {
+    expect(standing.length).toBeGreaterThan(0);
+    for (let offeredAt = 0; offeredAt <= 7; offeredAt++) {
+      for (let chapter = offeredAt; chapter <= 7; chapter++) {
+        useGame.setState({ ...initialData(), started: true, chapter });
+        const offered = availableChoices(state()).map(
+          (o) => `${o.beat.id}.${o.choice.id}`,
+        );
+        const drawer = replyLayout(state()).earlier.flatMap((g) =>
+          g.questions.flatMap((q) =>
+            q.options.map((o) => `${o.beat.id}.${o.choice.id}`),
+          ),
+        );
+        for (const b of standing)
+          for (const c of b.choices!) {
+            const key = `${b.id}.${c.id}`;
+            expect(offered, `${key} at chapter ${chapter}`).toContain(key);
+            expect(drawer, `${key} at chapter ${chapter}`).toContain(key);
+          }
+        expectAllReachable();
+      }
+    }
+  });
+
+  test("a late answer is sent as written, and the strip never shows more than three", () => {
+    useGame.setState({ chapter: 7 });
+    for (const b of scripted) state().say(b.id);
+    const layout = expectAllReachable();
+    expect(layout.strip?.options.length ?? 0).toBeLessThanOrEqual(STRIP_MAX);
+    const beat = standing[0];
+    const choice = beat.choices![0];
+    expect(state().choose(beat.id, choice.id)).toBe(true);
+    for (const f of choice.flags) expect(state().flags).toContain(f);
+    expect(
+      availableChoices(state()).some((o) => o.choice === choice),
+    ).toBe(false);
   });
 });

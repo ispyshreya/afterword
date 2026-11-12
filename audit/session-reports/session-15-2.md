@@ -98,3 +98,30 @@ or fewer. %APPDATA% was not touched.
 - On your next play, check the two new surface task wordings, the two
   Notebook questions and answers, and the drawer reminders read the way you
   want.
+
+## 15-2b follow-up: small-talk replies never expire
+
+Owner decision: the questions the player can raise on their own follow the
+same rule as every other reply.
+
+1. Done: the standing questions no longer stop being offered at a set
+   chapter. The per-question and per-beat offer windows in
+   src/content/chat/ch0.ts are gone (the beat is offered from the start, each
+   question once), and `replyQuestionOpen` in src/content/pins.ts is true in
+   every chapter. Once offered and unanswered they wait in the Earlier
+   questions drawer (grouped by chapter, one-line reminder), and a late answer
+   is sent as written with its normal effects. Chapter Select and older saves
+   put them in the drawer too (the six owner backup copies were loaded from
+   scratch; every unanswered reply was reachable, strip at three or fewer).
+   Required lines, the Round 14 gates, load-time chat repair and chapter-complete
+   settle are untouched. No new save fields.
+2. Tests: unit 910 before, 912 after (58 files), all passing. New suite in
+   tests/chat-replies.test.ts: every standing question offered in any chapter
+   is reachable via the drawer in every later chapter; a late answer works;
+   the strip never exceeds three. Updated: the queue-clear earlier-beats digest
+   (deliberate content change), the chat expiry test, and the "no drawer" test.
+   Also passing: build, test:ipc, test:shell, test:keyboard (44 checks),
+   test:a11y (0 contrast failures), test:deductions, test:ui for E0, A, B, C, D.
+3. Not finished: nothing.
+4. For Shreya: nothing new. The earlier note about small-talk expiry is
+   resolved.

@@ -40,7 +40,7 @@ export const ch0: Beat[] = [
     // Small talk the player can raise whenever they like. Each question once.
     id: "ch0.smalltalk",
     lines: [],
-    offer: { before: 7 },
+    offer: { chapter: 0 },
     choices: [
       {
         id: "howLong",
@@ -55,7 +55,6 @@ export const ch0: Beat[] = [
         id: "exec0388",
         label: "What happened to EXEC-0388?",
         flags: ["askedAbout0388"],
-        offer: { before: 5 },
         reply: [
           "Priya! great kid. got pulled onto a rush job. you're fresh eyes!",
         ],
@@ -64,7 +63,6 @@ export const ch0: Beat[] = [
         id: "advice",
         label: "Any advice for a first assignment?",
         flags: ["askedAdvice"],
-        offer: { before: 5 },
         reply: [
           "be gentle, be thorough, and if the family asked for it, keep it. everything else is just data :)",
           "also hydrate. grief work is thirsty work lol",

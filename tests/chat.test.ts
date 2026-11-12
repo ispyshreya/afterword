@@ -169,7 +169,7 @@ describe("replies", () => {
     expect(youLines).toHaveLength(1);
   });
 
-  test("the standing question without a time limit is offered until the last chapter", () => {
+  test("a standing question is offered in every chapter", () => {
     const open = beatById["ch0.smalltalk"].choices!.find((c) => !c.offer)!;
     expect(open).toBeTruthy();
     for (let c = 0; c <= 7; c++) {
