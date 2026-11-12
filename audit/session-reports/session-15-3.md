@@ -112,3 +112,85 @@ No new save fields; the save format is unchanged.
   the final minute. Say if you want it earlier, later or calmer.
 - Windows of a few apps disappear during the late wipe; you can reopen them
   from the Start menu, but their contents are being wiped anyway.
+
+## 15-3b follow-up
+
+Scope: two owner decisions on the wipe climax. Started at HEAD fd0f783.
+Spoiler-free; story specifics are in audit/SPOILERS_DEV_NOTES.md (Round 15,
+helper 15-3b).
+
+Commits:
+
+- 3fb9b55: crash and reboot on every completed wipe; earlier stage
+  escalation; unit tests.
+- 0fc42f9: the climax runtime check and the route scripts follow.
+- This report.
+
+### 1. Roadmap/bug IDs completed
+
+- E1 follow-up, owner decision 1: every ending in which the wipe completes
+  (its bar reaches 100%) now plays the crash and reboot once before its
+  epilogue, whichever way the ending was reached. Endings that stop the
+  wipe cut to their own sequence as before. The old bar-to-100% opening
+  step is removed (the crash replaces it), so there is one crash, no second
+  reboot and no climax layer left behind; the 15-4 cutscenes follow as
+  before. Ending logic and conditions are unchanged.
+- E1 follow-up, owner decision 2: the stages are earlier, by time into the
+  wipe:
+  - 0:00-1:00: files vanish batch by batch with their ticks, the camera
+    light watches (the watched state runs for the first minute), and small
+    wallpaper flickers every 6-12 s replace the random glitch bursts;
+  - 1:00-2:00: glitch bursts every 14-20 s, the colour shift, flying files,
+    and the supervisor's first line in capitals;
+  - from 2:00: windows of wiped apps start melting (one every 7 s), bursts
+    every 9-14 s;
+  - final 30 s: full intensity (bursts every 5-8 s, the banner shudders,
+    one melt every 4 s).
+  Reduce Flashing: flickers become a slow dimming, bursts a gentle colour
+  shift, never more than one every 20-30 s. Reduce Motion is as in 15-3.
+  Melting is still limited to the eight apps that hold nothing an ending
+  needs, a melting window still never takes the pointer, and the effects
+  catalogue is updated.
+
+No new save fields; the save format is unchanged.
+
+### 2. Tests
+
+- Unit: 938 before, 944 after (59 files), all passing. tests/climax.test.ts
+  gains stage-boundary tests (1:00, 2:00, final 30 s), the first stage's
+  flickers and watched light, faster final-stage melting, crash-or-cut for
+  every ending path (each final action through the unchanged ending
+  choice), no ending keeping a wipe opening of its own, and every ending
+  action played at four points of the wipe. tests/queue-clear.test.ts and
+  tests/fidelity.test.ts follow the one changed rule and step list.
+- scripts/verify-climax.ts (in test:a11y): the run loads in the melt stage
+  and checks the stage mark matches; two settings combinations complete the
+  wipe by the timer, two from the console button, each with one crash.
+- Route scripts: A still reaches its ending by the timer; B now waits for
+  the crash after its action; both check exactly one crash once the
+  epilogue is up and no crash screen left; C and D check none.
+- test:environment and test:keyboard moved their wipe samples earlier so
+  the windows they watch are not melting away (root cause: the melt stage
+  now starts at 2:00, inside their old windows).
+- Full check list, all passing first time, no retries or timeout changes:
+  build; test:ipc; test:shell; test:windows (drag fps with 8 windows
+  162.1); test:environment; test:a11y (0 contrast failures, 0 missing
+  states, lowest normal text 4.68:1, lowest large 3.81:1; climax runtime
+  check 163-166 fps across a batch edge); test:keyboard; test:audio;
+  test:probe; test:deductions; routes E0, A, B, C, D (0 renderer errors
+  each).
+- The read-only owner backup was verified against its SHA256SUMS; copies in
+  .scratch/15-3b/saves (both autosaves, the checkpoint and the three Chapter
+  Select files) load through the normal restore path. %APPDATA% and
+  release/ were not touched.
+
+### 3. Not finished
+
+- Nothing in scope is unfinished.
+
+### 4. For Shreya
+
+- On your play through the wipe, say if the new pacing feels right; every
+  boundary is one number in src/engine/vfx/climax.ts.
+- The endings gallery replay never plays the crash (it reads nothing from
+  your run), so a replay starts straight on the epilogue.

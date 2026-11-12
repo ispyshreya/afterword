@@ -927,3 +927,29 @@ word blank ("The vice president in {2} is the same man as the founder in
   speaker spec lives in content/cutscenes.ts and spreads portraitSpec("Tess").
 - Gallery replay passes no run flags, so replays show no conditional shot
   (Devan station in A, disputed audio in B).
+
+## Round 15 (helper 15-3b): crash on every completed wipe, earlier escalation
+
+- Owner decision 1: `climaxExit(ending)` now crashes for every ending in
+  `WIPE_COMPLETES` = A and B, whichever way they were reached: A by the
+  timer running out or by the console hand-over (the `handedOver` flag no
+  longer matters), B after the press tip (the bar used to run on to 100% in
+  B's own `wipeCompletes` opening step; that step kind is gone, the crash's
+  stop screen "REMOTE_WIPE_COMPLETE" now carries the moment and B opens
+  straight on its cutscene after the reboot). C and D (Owen send, 97%
+  freeze) and E0 (Ch 5, no wipe) cut as before. chooseEnding unchanged.
+  Gallery replay never crashes (B replay starts on the cutscene).
+- Owner decision 2, stages by seconds into the 300 s wipe: steady 0-59,
+  unease 60-119, melt 120-269, collapse 270-299 (final 30 s). Steady has no
+  random strip bursts; small wallpaper flickers every 6-12 s instead
+  (Reduce Flashing: slow dim every 20-30 s), and the wipe start now runs a
+  60 s watched state (`{ watch: WIPE_WATCH_SECONDS }` on ch7.wipeStarted:
+  LED blinking, tray mascot eyes open, fan up). Bursts 14-20 / 9-14 / 5-8 s
+  from unease on. Melts every 7 s, every 4 s in collapse.
+- Marcus caps lines moved to 70 s ("CLOSE THE DRIVE, 0419."), 130 s ("YOU
+  CAN STILL WALK AWAY FROM THIS."), 200 s ("STOP. LET IT FINISH."), 275 s
+  ("IT'S ALREADY GONE. ALL OF IT."). Text unchanged.
+- Routes: A still lets the timer run out (crash); B now waits for the crash
+  after the tip and both A and B assert exactly one crash once the epilogue
+  is up; C/D assert none. verify-climax ends two of its four settings runs
+  through the console hand-over and two through the timer.
