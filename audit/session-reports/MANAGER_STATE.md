@@ -9,8 +9,8 @@
 - Owner save: fresh read-only backup with hashes in .scratch/owner-save-backup-2026-11-11/ (owner replayed since the 11-09 backup). Never touch; every change must keep it loading.
 - Phase B order (owner, 2026-11-12): 15-2 owner playtest fixes (a puzzle hooks rule + D2/D6 hooks, b webcam notch, c CI diet, d chat reply drawer); 15-3 E1; 15-4 E2-E4 + R5 (+E3 closure); 15-5 D1, D3; 15-6 D4, D5; 15-7 D7 + M1; 15-8 S4-S7 + tray ghost eyes rule; 15-9 O1, O2; 15-10 T1; FINAL H1 (full suite, dist:win, SHA256SUMS, push, heavy CI via workflow_dispatch, SUMMARY.md Round 15). Manager full suite only after 15-4, after 15-8 and at the end.
 - Owner save: new read-only backup with hashes in .scratch/owner-save-backup-2026-11-12/ (owner played the slice; includes Chapter Select saves select*.json). Never touch.
-- Current helper: 15-5
-- Current step: 15-3b PASS and pushed; 15-5 running
+- Current helper: 15-4b
+- Current step: 15-5 PASS and pushed; 15-4b running, then 15-6
 - Continuations used (current helper): 0 of 2
 
 ### Round 15 log
@@ -51,6 +51,11 @@
 - 15-3b: helper started (owner wipe decisions: crash-reboot whenever the wipe completes; earlier escalation timeline), model opus. Continuations used: 0 of 2.
 - 15-3b: helper commits 3fb9b55 (crash-reboot once on every completed wipe by any path; old bar-to-100% opening removed; earlier stage timeline; unit tests), 0fc42f9 (climax runtime check completes the wipe by timer and console; routes check one crash per completed wipe, none on stopped), da40f07 (report section + dev notes); unit 938 -> 944; all checks reported pass first run (drag 162.1 fps; a11y 0 failures, lowest 4.68:1 / 3.81:1; climax 163-166 fps); two check sample windows moved earlier for the new melt stage (no retries). No new save fields; backup copies load. Gallery replay never plays the crash. Manager review: 18 files; spoiler-free; no TODO/emoji. Continuations used: 0 of 2. PASS.
 - 15-5: helper started (D1, D3 with hooks per the puzzle hook rule), model opus. Continuations used: 0 of 2.
+- 15-5: helper hit the account usage limit mid-work (no commits; uncommitted work in 32 paths). Resumed the same helper after the reset (usage limit, not a failure; not a continuation). Continuations used: 0 of 2.
+- Owner decisions on 15-4 (2026-11-12): (1) gallery replays: record which run-dependent shots the player actually got when each ending was first reached (optional save field with a default) and replay exactly those; replays never change the current run or saves; old saves without the record replay shared shots only. (2) Keep 4-5 s per headline shot and Pause; also click / Space / Enter advance to the next shot (respecting Reduce Motion). (3) Human artist: owner decides after playing the endings; no action. Apply 1-2 as follow-up 15-4b (sonnet) after 15-5, with tests.
+- 15-5: helper commits 405aba9 (Ch1 account-reset puzzle: record, hint, gating, Chapter Select, tests), 02183b4 (Ch3 Waveline reverse + 0.5x puzzle; generated memo audio; load repair for older saves; tests), fec1a2c (routes play both; a11y covers them), e079028 (report + dev notes); unit 944 -> 983 (61 files); checks reported pass (drag 162.1 fps; a11y 0 failures, lowest 4.68:1 / 3.81:1, new screens 4.81:1; keyboard 44; routes 0 renderer errors). test:shell exited 127 once in the helper's batch after its first sub-check passed (command not found between chained sub-checks; environmental); passed alone; manager reran test:shell twice on e079028: both pass. No new save fields; backup copies load (all Ch0/Ch5; mid-Ch1/Ch3 covered by unit tests). Known gap: Ch3 Chapter Select start shows the memo without a new-item dot (same as the existing Ch5 puzzle; surface task points to it). Manager review: 34 files; commit messages describe mechanics only; report and test names spoiler-free; no TODO/emoji. Continuations used: 0 of 2. PASS.
+- 15-5 owner decisions raised: reset form per-field match feedback (friendlier, current) vs only 'something is wrong' (stricter); Ch3 memo solved by choosing the settings (listening optional); check new wording on next play.
+- 15-4b: helper started (owner 15-4 decisions 1-2: per-ending replay record; click/Space/Enter advance), model sonnet. Continuations used: 0 of 2.
 
 ## Round 14 (fix round from the owner's first blind playthrough)
 
