@@ -137,10 +137,9 @@ describe("tying the string", () => {
       expect(wrong).not.toContain(c.text);
       expect(wrong).not.toContain(nightTime(c.id));
     }
-    // A partial string names only its own loose end.
-    const partial = stringMessage(stringState(swap.slice(0, 2)), swap[1]);
-    for (const c of nightCards.filter((x) => x.id !== swap[1]))
-      expect(partial).not.toContain(c.text);
+    // A partial string only counts its cards.
+    const partial = stringMessage(stringState(swap.slice(0, 2)));
+    expect(partial).toBe(`2 of ${nightCards.length} cards on the string.`);
     expect(stringMessage({ kind: "right" })).toBe("In order.");
   });
 

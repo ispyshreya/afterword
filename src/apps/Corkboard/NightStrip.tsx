@@ -35,15 +35,16 @@ const knot = (id: string): [number, number] => {
   return [b.left + NIGHT_W / 2, b.top + 12];
 };
 
-/** What the strip says about the string (read out as it changes). */
-export function stringMessage(state: StringState, loose?: string) {
+/**
+ * What the strip says about the string (read out as it changes). The loose
+ * end is marked on its card, and each card's name says where it sits.
+ */
+export function stringMessage(state: StringState) {
   switch (state.kind) {
     case "empty":
       return "No string tied yet.";
     case "partial":
-      return `${state.cards} of ${nightCards.length} cards on the string. The loose end is at “${
-        loose ? nightCardById[loose].text : ""
-      }”.`;
+      return `${state.cards} of ${nightCards.length} cards on the string.`;
     case "wrong":
       return `That isn’t how the night went: ${state.forward} of ${state.strings} strings run forward in time. Check each time where you saw it.`;
     case "right":
@@ -180,7 +181,7 @@ export function NightStrip({
       })}
       <div className="night-controls">
         <p role="status" aria-live="polite" className={`night-status ${state.kind}`}>
-          {stringMessage(state, loose)}
+          {stringMessage(state)}
         </p>
         {solved ? (
           <button onClick={() => onRead?.()}>Read it in order</button>
