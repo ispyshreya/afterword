@@ -953,3 +953,47 @@ word blank ("The vice president in {2} is the same man as the founder in
   after the tip and both A and B assert exactly one crash once the epilogue
   is up; C/D assert none. verify-climax ends two of its four settings runs
   through the console hand-over and two through the timer.
+
+## Round 15 (helper 15-5): D1 account reset (Ch1), D3 flipped memo (Ch3)
+
+### D1 account reset (Chapter 1)
+- Account "Stillwater" (daily sobriety check-in subscription) in Close
+  Account, listed from Chapter 1, deliberately not in Lockbox's vault list.
+  Content: src/content/accounts.ts.
+- Questions and accepted answers (normalized: lower case, no punctuation or
+  spaces, accents stripped, a leading the/a/an/my dropped):
+  pet -> Professor (also "prof"); sources IMG_2231 photo caption,
+  note_1 "Things Professor did", mail_3_0. Mother's first name -> Diane
+  (also "Diane Castellano"); sources mail_0_0, mail_0_1, E_POLICE_REPORT
+  (Notebook People card too). Thursday nights -> Moon Rabbit (and
+  moonrabbitpdx(.com), "Moon Rabbit karaoke/bar", "karaoke at Moon
+  Rabbit"); source web_karaoke bookmark in Driftwood. All Chapter 0 or 1.
+- Teaching: note_logins "Logins, and the one that isn't" (Notes, Ch1): the
+  questions are "the best boy who ever slept on a router, the woman who
+  still mails me scarves, and where I am every Thursday night".
+  Marcus line: "they're always stuff like pet names lol".
+- Payoff (feeds D1.1): stillwater_export.txt (My Files, Documents\recovery):
+  streak 749 days at last check-in, check-ins Feb 2-6 (Feb 6 echoes the
+  Tally line), no check-in Feb 7/8, and her bad-night plan: nothing in the
+  house, no alcohol, no pills of any kind, not even for sleep or NyQuil;
+  record a memo for Lena instead. No pharmacy named (MedDrop untouched).
+- Notebook answer: the cat, her mom, Thursday nights; she kept no pills.
+
+### D3 flipped memo (Chapter 3)
+- memo_backmask "memo_2026-01-31.m4a — cold open, flipped" turns up in
+  Waveline at Chapter 3 start (revealFile on chapterStarted; load repair
+  adds it to older saves). Its transcript is fake auto-transcript syllables.
+- Words item memo_backmask_words (readingOf the file, never listed): Wren,
+  the day after finding it (canon spywareDiscovered Jan 30), says there is a
+  program she never installed with a cheerful name in the process list, it
+  "has a birthday: October third, late, a few minutes after I opened
+  something I should never have trusted", compare install time with her
+  mail from that night; she won't remove it or they'd know; she speaks
+  backwards because "it reads everything I type; I do not think it listens"
+  (foreshadows the readme). Feeds D3.1 without naming afterglow or the
+  sender.
+- Teaching: note_backmask "Cold open idea (probably too much)" (Notes, Ch3)
+  names Waveline, Reverse and half speed. Marcus: "chipmunk falling down the
+  stairs ... skip it". The watched-desktop Waveline comment skips this memo.
+- Solution: Waveline, select memo, Reverse on, 0.5x (setting alone reveals;
+  playing is optional).
