@@ -9,6 +9,8 @@ import { join } from "node:path";
 import { deductions } from "../src/content/deductions";
 import { evidenceById } from "../src/content/evidence";
 import { contentById, keyRecordingId } from "../src/content";
+import { fileNameOf } from "../src/content/filesystem";
+import { MISNAMED_FILE, MISNAMED_RECORDING } from "../src/content/recovered";
 import { passBoot } from "./boot";
 import { captureDir } from "./capture-dirs";
 let page: Page, app: ElectronApplication;
@@ -293,6 +295,109 @@ async function solve(id: string) {
     await page.locator(".story-piece").waitFor({ state: "hidden" });
 }
 
+/**
+ * The misnamed recording (Chapter 2): find it in My Files, open it (it
+ * reads as noise), rename it with an audio ending, then open it again: it
+ * plays in Waveline.
+ */
+async function renameRecording() {
+  const wrong = fileNameOf(contentById[MISNAMED_FILE]),
+    right = fileNameOf(contentById[MISNAMED_RECORDING]);
+  await openApp("My Files");
+  const explorer = page.locator(".os-window.active .explorer");
+  await explorer
+    .getByRole("textbox", { name: "Search files", exact: true })
+    .fill(wrong.replace(/\.[a-z0-9]+$/i, ""));
+  const row = explorer.locator(".file-pane button", { hasText: wrong });
+  await row.dblclick();
+  await page.locator(".os-window.active .file-viewer").waitFor();
+  await page.keyboard.press("Escape");
+  await closeAll();
+  await openApp("My Files");
+  const again = page.locator(".os-window.active .explorer");
+  await again
+    .getByRole("textbox", { name: "Search files", exact: true })
+    .fill(wrong.replace(/\.[a-z0-9]+$/i, ""));
+  await again.locator(".file-pane button", { hasText: wrong }).click({
+    button: "right",
+  });
+  await page
+    .locator(".context-menu")
+    .getByRole("menuitem", { name: "Rename", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Rename" });
+  await dialog.getByLabel("New name", { exact: true }).fill(right);
+  await dialog.getByRole("button", { name: "Rename", exact: true }).click();
+  await again.locator(".file-pane button", { hasText: right }).dblclick();
+  await page
+    .locator(".os-window.active .audio-sidebar button.selected")
+    .waitFor();
+  console.log("PUZZLE renamed recording plays");
+}
+
+/** Open something in an app until the camera light comes on. */
+async function openUntilWatched(app: string, item: string) {
+  for (let tries = 0; tries < 40; tries++) {
+    await openApp(app);
+    await page.locator(`.os-window.active ${item}`).first().click();
+    try {
+      await page
+        .locator(".webcam-led.watching")
+        .waitFor({ timeout: 2500 });
+      await page.locator(".tray-aftie[data-watched]").waitFor();
+      return;
+    } catch {
+      await page.waitForTimeout(1000);
+    }
+  }
+  throw new Error(`the light never came on for ${app}`);
+}
+
+/** The watched desktop (Chapter 3): two looks, a rest between. */
+async function beWatched() {
+  await openUntilWatched("Snapshots", ".photo-grid .photo-open");
+  await page
+    .locator(".webcam-led.watching")
+    .waitFor({ state: "detached", timeout: 30000 });
+  await page.locator(".tray-aftie:not([data-watched])").waitFor();
+  await openUntilWatched("Notes", ".notes-sidebar > button");
+  await openApp("Notebook");
+  await page.locator('.professor-hint[data-hint="ch3.watch"]').waitFor({
+    state: "detached",
+  });
+  console.log("PUZZLE watched twice, noticed");
+}
+
+/** The closed note (Chapter 5): set the laptop clock back, then open it. */
+async function openClosedNote() {
+  await openApp("Notes");
+  await page.locator(".os-window.active .closed-note").click();
+  await page.locator("[data-closed-note]").waitFor();
+  await closeAll();
+  await page.locator(".tray-clock").click();
+  const panel = page.getByRole("dialog", { name: "Date and time" });
+  await panel
+    .getByRole("checkbox", { name: "Set time automatically", exact: true })
+    .uncheck();
+  await panel.getByLabel("Date", { exact: true }).fill("2026-01-15");
+  await panel.getByRole("button", { name: "Apply", exact: true }).click();
+  await panel.getByRole("button", { name: "Close", exact: true }).click();
+  await openApp("Notes");
+  await page.locator(".os-window.active .closed-note").click();
+  await page
+    .locator(".os-window.active .closed-note")
+    .waitFor({ state: "detached" });
+  await page.locator(".os-window.active .reading-pane .reader").waitFor();
+  // Back to the automatic clock: the note stays open.
+  await closeAll();
+  await page.locator(".tray-clock").click();
+  await panel
+    .getByRole("checkbox", { name: "Set time automatically", exact: true })
+    .check();
+  await panel.getByRole("button", { name: "Close", exact: true }).click();
+  console.log("PUZZLE closed note opened");
+}
+
 async function finishRoute() {
   if (process.env.AFTERWORD_STOP_CHAPTER) return;
   if (target === "E0") {
@@ -545,6 +650,12 @@ async function run() {
     if (routeMinutes && Date.now() - started > routeMinutes * 60000) {
       timeUp = true;
       break;
+    }
+    // Each chapter's desktop puzzle comes before its first page.
+    if (deductions.find((x) => x.chapter === d.chapter) === d) {
+      if (d.chapter === 2) await renameRecording();
+      if (d.chapter === 3) await beWatched();
+      if (d.chapter === 5) await openClosedNote();
     }
     if (target === "E0" && d.id === "D5.1") break;
     if (d.id === "D2.1") await playEpisodeFrom("episode2", 74);
