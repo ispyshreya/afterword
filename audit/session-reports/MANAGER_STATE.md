@@ -7,8 +7,8 @@
 - Phase B (only after owner go): E1-E4 (+R5), D1, D3, D4, D5, D7, S4-S7 (if slice proved), M1, O1-O2, T1, H1, SUMMARY.md Round 15 section.
 - Token rules: helpers search with rg, never read whole folders/big content files; all check output piped to files, read tail only. Helper runs full check list before its final commit. Manager runs the full suite only at the checkpoint(s) and at the end; between those, reviews helper summary, git diff --stat, diff scan and CI.
 - Owner save: fresh read-only backup with hashes in .scratch/owner-save-backup-2026-11-11/ (owner replayed since the 11-09 backup). Never touch; every change must keep it loading.
-- Current helper: 15-1 (continuation 1: CI Route E0 failure)
-- Current step: 15-1 continuation 1 running; then manager re-check, push, CI green, then STOP for the owner's verdict
+- Current helper: none (15-1 complete)
+- Current step: Phase A checkpoint done; STOPPED for the owner's verdict (CI blocked by GitHub billing)
 - Continuations used (current helper): 1 of 2
 
 ### Round 15 log
@@ -26,6 +26,8 @@
 - CHECKPOINT result on 564854c: unit 852/852 (54 files), build, ipc, shell, windows (drag 55+ fps), environment, a11y (0 failures; lowest 4.68:1 / 3.81:1 large), keyboard, audio, probe, deductions, routes E0/A/B/C/D all pass first time, no retries. No owner save file modified during the run; read-only backup hashes OK. npm run dist:win built release/Afterword Setup 1.0.0.exe and Afterword-1.0.0-portable.exe; release/SHA256SUMS.txt regenerated (289ef240..., 6cfc8b21...) and verified (release/ is git-ignored). Pushed.
 - CI on ce8adf7: Tests success; Windows builds red only at upload (artifact quota, as before); UI routes: Route E0 failed twice (original + rerun) in the new route-script rename step (closeAll after Escape on the file viewer: no active window); Routes A-D, probe, deductions, keyboard pass. Sent back to the 15-1 helper: continuation 1 of 2 (root cause required). Checkpoint held open until CI is green.
 - 15-1 continuation 1: root cause: route script's close-all loop counted a window still in its exit fade (class "exiting", never active); on the slower CI runner it waited for a Close button that could not exist. App behaviour correct. Reproduced locally at 4x CPU throttle; fix passes at 4x (3 runs) and 8x. Commit 55dc35d (script-only: loop counts only windows not exiting; no retries or longer timeouts). Helper reran unit 852, build, shell, routes E0/A/B/C/D: pass. Manager reviewed the diff (scripts/playthrough.ts + report section). Game code unchanged, so the checkpoint build and SHA256SUMS stay valid. Pushed; awaiting CI.
+- CI on d983ca8: no job started: GitHub says "recent account payments have failed or your spending limit needs to be increased" (Billing & plans). Owner action needed; CI cannot confirm until then. Manager ran routes E0/A/B/C/D locally on d983ca8 instead: all pass; owner saves untouched.
+- Current step: STOPPED at the Phase A checkpoint, awaiting the owner's verdict on the slice and the GitHub billing fix. Do not start Phase B without an owner go.
 
 ## Round 14 (fix round from the owner's first blind playthrough)
 
