@@ -9,8 +9,8 @@
 - Owner save: fresh read-only backup with hashes in .scratch/owner-save-backup-2026-11-11/ (owner replayed since the 11-09 backup). Never touch; every change must keep it loading.
 - Phase B order (owner, 2026-11-12): 15-2 owner playtest fixes (a puzzle hooks rule + D2/D6 hooks, b webcam notch, c CI diet, d chat reply drawer); 15-3 E1; 15-4 E2-E4 + R5 (+E3 closure); 15-5 D1, D3; 15-6 D4, D5; 15-7 D7 + M1; 15-8 S4-S7 + tray ghost eyes rule; 15-9 O1, O2; 15-10 T1; FINAL H1 (full suite, dist:win, SHA256SUMS, push, heavy CI via workflow_dispatch, SUMMARY.md Round 15). Manager full suite only after 15-4, after 15-8 and at the end.
 - Owner save: new read-only backup with hashes in .scratch/owner-save-backup-2026-11-12/ (owner played the slice; includes Chapter Select saves select*.json). Never touch.
-- Current helper: 15-3
-- Current step: 15-2 PASS and pushed; 15-3 helper running
+- Current helper: 15-2b
+- Current step: 15-3 PASS and pushed; 15-2b follow-up running, then 15-4
 - Continuations used (current helper): 0 of 2
 
 ### Round 15 log
@@ -37,6 +37,10 @@
 - 15-2: helper commits e54320a (a puzzle records: hook, Notebook question, payoff; rule in ROUND15_PLAN.md), 8670428 (b camera notch; windows stop 10 px below top edge), 5d2f54b (c CI diet), 5556219 (d reply strip max 3 + Earlier questions drawer), 859f296 (notch rim 2 px for a11y at corruption 4-5), c63808d (report); unit 852 -> 882; all checks reported pass (drag fps 163.0; a11y 0 failures, lowest 4.68:1 / 3.81:1 large; notch vs wallpaper 3.22:1 at level 4; keyboard 44/44; routes E0/A/B/C/D 0 renderer errors). No new save fields; backup copies load with every unanswered reply reachable. Manager review: diff stat 30 files; workflow diff matches the brief; commit messages, report, plan rule and test names spoiler-free; no TODO/emoji. Owner saves: five files match the 11-12 backup; select.json and select.previous.json are being rewritten by the owner's own running game (release portable exe started 23:48, before 15-2) - owner play, not a test. Continuations used: 0 of 2. PASS.
 - 15-2 owner decisions raised: (1) late answers get Marcus's reply as written for its chapter; (2) small-talk replies still stop being offered at a set chapter - should they never expire too?; (3) windows can no longer be dragged into the top 10 px; (4) check wording of new surface tasks, Notebook questions/answers and drawer reminders on next play.
 - 15-3: helper started (E1 wipe climax), model opus. Continuations used: 0 of 2.
+- Owner decisions on 15-2 (2026-11-12): (1) late answers keep the chapter's original reply: keep; (2) small-talk replies never expire either (go to the drawer like all replies): small follow-up 15-2b after 15-3, with a test; (3) top 10 px drag block fine; (4) owner checks new wording on next play.
+- 15-3: helper commits 5ab3eda (staged wipe climax + unit tests), 0ea6a5b (climax runtime check in test:a11y; routes exercise it; environment check samples before melt), 37bc0ec (report); unit 882 -> 910 (58 files); all checks reported pass (drag fps 163.0, 165 during climax; a11y 0 failures, lowest 4.68:1 / 3.81:1 large; climax states 41 pairs lowest 4.68/5.36; routes 0 renderer errors after two route-script timing fixes, root-caused, no retries). Endings logic, canon, passwords unchanged; no new save fields; backup copies load. Manager review: 20 files; commit messages, report, test names spoiler-free; no TODO/emoji; owner saves unchanged apart from the owner's own running game's Chapter Select files. Continuations used: 0 of 2. PASS.
+- 15-3 owner decisions raised: (1) should the ending reached by letting the wipe finish after the outside tip also get the crash-reboot (now keeps its bar-to-100% opening)?; (2) pacing: melting starts ~2:45 into the 5:00 wipe, final stage ~last minute. Route A now reaches its ending via the timer; hand-over path covered by unit tests only.
+- 15-2b: helper started (small-talk replies never expire), model sonnet. Continuations used: 0 of 2.
 
 ## Round 14 (fix round from the owner's first blind playthrough)
 
