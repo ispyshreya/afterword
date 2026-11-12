@@ -176,6 +176,21 @@ export const effects = {
       "No torn bands; every change of screen is a 600 ms fade, never a cut.",
     reducedMotion: still(80),
   },
+  cutscene: {
+    full: "Each ending's epilogue plays as pixel-art shots: figures walk, cameras pan a pixel at a time, lights alternate slowly, and shots cross-fade in 400 ms.",
+    reduceMotion:
+      "Every shot is one held frame of its settled moment: no walking, panning or drifting; shots cross-fade in 80 ms (a 600 ms opacity fade when Reduce Flashing is on as well).",
+    reduceFlashing:
+      "Siren lights hold one steady colour, camera flashes are left out, and every change of shot is a 600 ms cross-fade.",
+    reducedMotion: still(80),
+  },
+  episodeSpeaker: {
+    full: "The speaker at the mic talks in time with her voice blips and blinks every few seconds; the desk lantern glows in two frames.",
+    reduceMotion:
+      "The speaker holds her resting face (mouth closed, eyes open) while her voice still plays; the lantern holds its first frame.",
+    reduceFlashing: "The lantern holds one colour.",
+    reducedMotion: still(80),
+  },
   dawn: {
     full: "The wipe stops at 97%, windows close in sequence, the tide comes back in and night turns to dawn over 20 s.",
     reduceMotion:

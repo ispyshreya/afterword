@@ -1,36 +1,65 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EndingId, endings } from "../../content/endings";
-import { EndingStep, endingSteps, newsFor } from "../../content/endingSteps";
+import { EndingStep, endingSteps } from "../../content/endingSteps";
 import { canon } from "../../content/canon";
 import { useGame } from "../../engine/state/store";
 import { PixelSprite } from "../../art-next/PixelSprite";
 import Wallpaper, { DawnWallpaper } from "../../art-next/Wallpaper";
-import Scene from "../../engine/procedural/Scene";
-import TypedTranscript from "../../engine/audio/TypedTranscript";
 import { audio } from "../../engine/audio/AudioEngine";
 import { endingChat } from "../../content/chat";
 import { TypingIndicator } from "../Chat/Chat";
 import { motionMs } from "../../engine/vfx/effects";
+import {
+  lineMs,
+  planShots,
+  PlannedShot,
+  shotFadeMs,
+  speechSchedule,
+} from "../../engine/vfx/cutscene";
+import CutsceneCanvas from "./Cutscene";
 
 /** Steps drawn over the live desktop as one continuous finale. */
 const FINALE = ["wipeFreezes", "chatTypingCloses", "windowsClose", "dawn"];
 const WINDOW_CLOSE_STAGGER_MS = 450;
-const EPISODE_LINE_MS = 6500;
+/** The shortest an episode line holds, however short its speech. */
+const EPISODE_LINE_MIN_MS = 6500;
+/** Who speaks the episode, for the blips and the caption label. */
+const EPISODE_VOICE = "Callie";
 
-/** Episode 9's lines, speaker labels removed. */
-const episodeLines = canon.texts.episode9
+/** Episode 9's lines, speaker labels removed, each with its speech. */
+export const episodeLines = canon.texts.episode9
   .split(/[A-Z]+: /)
   .map((l) => l.trim())
-  .filter(Boolean);
+  .filter(Boolean)
+  .map((text) => ({
+    text,
+    blips: speechSchedule(text, EPISODE_VOICE),
+    ms: lineMs(text, EPISODE_VOICE, EPISODE_LINE_MIN_MS),
+  }));
+const episodeMs = episodeLines.reduce((sum, l) => sum + l.ms, 0);
+/** Which episode line is playing `ms` into the episode, and how far into it. */
+function episodeLineAt(ms: number) {
+  let at = 0;
+  for (let i = 0; i < episodeLines.length; i++) {
+    if (ms < at + episodeLines[i].ms) return { line: i, into: ms - at };
+    at += episodeLines[i].ms;
+  }
+  return { line: episodeLines.length - 1, into: 0 };
+}
 
-function stepMs(step: EndingStep, reduceMotion: boolean, windows: number) {
+function stepMs(
+  step: EndingStep,
+  reduceMotion: boolean,
+  windows: number,
+  shot?: PlannedShot,
+) {
   switch (step.kind) {
     case "chat":
       return 4500;
     case "toast":
       return 4000;
-    case "news":
-      return step.everyMs;
+    case "cutscene":
+      return shot?.ms ?? 0;
     case "card":
       return 5000;
     case "wipeCompletes":
@@ -44,10 +73,11 @@ function stepMs(step: EndingStep, reduceMotion: boolean, windows: number) {
     case "dawn":
       return reduceMotion ? 1500 : step.ms;
     case "episode":
-      return episodeLines.length * EPISODE_LINE_MS;
+      return episodeMs;
     case "ledShot":
-      // Black first, then the light holds for its full time, then off.
-      return 800 + step.ms + 600;
+      // Black first, then the light holds for its full time, then off
+      // (a final light stays on into the closing screen).
+      return 800 + step.ms + (step.final ? 0 : 600);
     case "credits":
       return step.short ? 8000 : 16000;
     case "lastChat":
@@ -78,21 +108,28 @@ export default function EndingSequence({
 }) {
   const g = useGame(),
     runFlags = replay ? [] : g.flags,
-    reduceMotion = g.settings.reduceMotion;
+    reduceMotion = g.settings.reduceMotion,
+    reduceFlashing = g.settings.reduceFlashing;
   const steps = endingSteps[id];
   const [index, setIndex] = useState(0),
     [sub, setSub] = useState(0),
     [paused, setPaused] = useState(false),
     [closing, setClosing] = useState(0),
-    [tick, setTick] = useState(0);
+    [tick, setTick] = useState(0),
+    pausedRef = useRef(paused);
+  pausedRef.current = paused;
   const step: EndingStep | undefined = steps[index];
   const done = index >= steps.length;
-  const news = useMemo(
-    () => (step?.kind === "news" ? newsFor(step.items, runFlags) : []),
+  const shots = useMemo(
+    () =>
+      step?.kind === "cutscene"
+        ? planShots(step.shots, runFlags, { reduceMotion, reduceFlashing })
+        : [],
     [index],
   );
+  const shot = shots[sub];
   function next() {
-    if (step?.kind === "news" && sub < news.length - 1) {
+    if (step?.kind === "cutscene" && sub < shots.length - 1) {
       setSub((s) => s + 1);
       return;
     }
@@ -116,19 +153,14 @@ export default function EndingSequence({
     if (step.kind === "toast" || step.kind === "inbox")
       audio.sfx("notification");
     if (step.kind === "wipeFreezes") audio.sfx("glitch");
-    if (step.kind === "episode") {
-      audio.voice("Callie");
-      const timer = setInterval(() => audio.voice("Callie"), 260);
-      return () => clearInterval(timer);
-    }
   }, [index]);
   useEffect(() => {
-    if (step?.kind === "news") audio.sfx("notification");
+    if (shot?.headline) audio.sfx("notification");
   }, [index, sub]);
   // Advance on the step's clock.
   useEffect(() => {
     if (paused || !step) return;
-    const ms = stepMs(step, reduceMotion, closing);
+    const ms = stepMs(step, reduceMotion, closing, shot);
     if (!Number.isFinite(ms)) return;
     const timer = setTimeout(next, ms);
     return () => clearTimeout(timer);
@@ -136,7 +168,11 @@ export default function EndingSequence({
   // A slow clock for animated pieces (episode lines, lantern flicker, LED).
   useEffect(() => {
     setTick(0);
-    const timer = setInterval(() => setTick((t) => t + 1), 100);
+    // Holds still while paused, so timed pieces resume where they were.
+    const timer = setInterval(
+      () => setTick((t) => (pausedRef.current ? t : t + 1)),
+      100,
+    );
     return () => clearInterval(timer);
   }, [index]);
   const title = endings[id].title;
@@ -191,11 +227,21 @@ export default function EndingSequence({
   }
   if (step?.kind === "ledShot")
     return (
-      <div className="ending-screen blackout" data-step="ledShot">
-        {tick * 100 >= 800 && tick * 100 < 800 + step.ms && (
-          <div className="webcam-led on held" />
+      <>
+        <div className="ending-screen blackout" data-step="ledShot">
+          <p className="cutscene-caption led-caption" aria-live="polite">
+            {tick * 100 >= 800 ? "Your camera light is on." : ""}
+          </p>
+        </div>
+        {/* A sibling of the notch, not inside the ending screen's own
+            stacking layer, so the lit light sits in its socket on top. */}
+        {tick * 100 >= 800 && (step.final || tick * 100 < 800 + step.ms) && (
+          <div
+            className="webcam-led on held"
+            data-final={step.final || undefined}
+          />
         )}
-      </div>
+      </>
     );
   if (step?.kind === "card" && step.silent)
     return (
@@ -215,26 +261,82 @@ export default function EndingSequence({
         )}
       </div>
     );
-  if (step?.kind === "episode") {
-    const line = Math.min(
-      episodeLines.length - 1,
-      Math.floor((tick * 100) / EPISODE_LINE_MS),
+  if (step?.kind === "cutscene" && shot)
+    return (
+      <div
+        className={`ending-screen cutscene-screen ending-${id}`}
+        data-step="cutscene"
+      >
+        <span className="eyebrow">
+          {shot.headline ? "NEWS NOTIFICATION" : "AFTERWORD"}
+        </span>
+        <h1>{title}</h1>
+        <figure
+          className="cutscene"
+          data-scene={shot.scene}
+          data-shot={shot.id}
+          data-frames={shot.frames}
+          data-lights={shot.lightMode}
+        >
+          <CutsceneCanvas
+            shot={shot}
+            shotKey={`${index}:${sub}`}
+            paused={paused}
+            reduceMotion={reduceMotion}
+            label={shot.caption}
+          />
+          {shot.headline && (
+            <div className="cutscene-headline" key={shot.id}>
+              <small>NEWS</small>
+              <span>{shot.headline}</span>
+            </div>
+          )}
+        </figure>
+        <p className="cutscene-caption" aria-live="polite">
+          {shot.caption}
+        </p>
+        {controls}
+      </div>
     );
+  if (step?.kind === "episode") {
+    const { line } = episodeLineAt(tick * 100);
+    const speaking: PlannedShot = {
+      id: "episode9",
+      scene: "micRoom",
+      ms: episodeLines[line].ms,
+      caption: episodeLines[line].text,
+      motion: "idle",
+      keyMs: 0,
+      frames: reduceMotion ? "held" : "animated",
+      lightMode: reduceFlashing ? "steady" : "alternating",
+      fadeMs: shotFadeMs({ reduceMotion, reduceFlashing }),
+    };
     return (
       <div className="ending-screen episode-screen" data-step="episode">
         <span className="eyebrow">LOW TIDE · S2 E9</span>
         <h1>The Lantern</h1>
         <div className="reel episode-reel">
-          <div className="reel-screen dim">
-            <Scene scene="mic" seed="episode9" width={480} />
+          <div
+            className="reel-screen episode-stage"
+            data-scene="micRoom"
+            data-frames={speaking.frames}
+            data-line={line}
+          >
+            <CutsceneCanvas
+              shot={speaking}
+              shotKey={`episode:${line}`}
+              paused={paused}
+              reduceMotion={reduceMotion}
+              speech={{
+                blips: episodeLines[line].blips,
+                character: EPISODE_VOICE,
+              }}
+              scale={3}
+              label="A woman at a microphone, headphones on, reading from a script."
+            />
             <span className="record-mark">LOW TIDE · S2 E9 · THE LANTERN</span>
-            <span className="video-caption">
-              <b>CALLIE</b>{" "}
-              <TypedTranscript
-                key={line}
-                character="Callie"
-                text={episodeLines[line]}
-              />
+            <span className="video-caption cutscene-caption" aria-live="polite">
+              <b>CALLIE</b> {episodeLines[line].text}
             </span>
           </div>
           <div className="transport">
@@ -242,7 +344,7 @@ export default function EndingSequence({
             <div className="progress-track">
               <i
                 style={{
-                  width: `${Math.min(100, ((tick * 100) / (episodeLines.length * EPISODE_LINE_MS)) * 100)}%`,
+                  width: `${Math.min(100, ((tick * 100) / episodeMs) * 100)}%`,
                 }}
               />
             </div>
@@ -252,6 +354,19 @@ export default function EndingSequence({
       </div>
     );
   }
+  if (done && id === "A")
+    // The final shot holds: black, and the camera light still on.
+    return (
+      <>
+        <div className="ending-screen blackout ending-closing" data-step="done">
+          <p className="ending-text">The case is closed.</p>
+          <button className="primary" onClick={onDone}>
+            {replay ? "Back to the gallery" : "Return to contractor portal"}
+          </button>
+        </div>
+        <div className="webcam-led on held" data-final />
+      </>
+    );
   if (done)
     return (
       <div className={`ending-screen ending-${id}`} data-step="done">
@@ -280,22 +395,16 @@ export default function EndingSequence({
     <div className={`ending-screen ending-${id}`} data-step={step.kind}>
       {!credits && <PixelSprite size={80} corrupt={lantern} />}
       <span className="eyebrow">
-        {step.kind === "news"
-          ? "NEWS NOTIFICATION"
-          : step.kind === "credits"
-            ? "CREDITS"
-            : step.kind === "inbox"
-              ? "CONTRACTOR INBOX"
-              : step.kind === "chat" || step.kind === "lastChat"
-                ? endingChat.speaker.title
-                : "AFTERWORD"}
+        {step.kind === "credits"
+          ? "CREDITS"
+          : step.kind === "inbox"
+            ? "CONTRACTOR INBOX"
+            : step.kind === "chat" || step.kind === "lastChat"
+              ? endingChat.speaker.title
+              : "AFTERWORD"}
       </span>
       <h1>{step.kind === "inbox" ? step.subject : title}</h1>
-      {step.kind === "news" ? (
-        <div className="ending-text news-card" key={sub}>
-          {news[sub]?.text}
-        </div>
-      ) : step.kind === "chat" ? (
+      {step.kind === "chat" ? (
         <div className="last-chat">
           <article className="chat-bubble">
             <small>{endingChat.speaker.name}</small>

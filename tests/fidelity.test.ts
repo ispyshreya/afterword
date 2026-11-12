@@ -20,7 +20,7 @@ import {
   scrubMinute,
 } from "../src/content/smarthome";
 import { hearthItems, viewOf } from "../src/content/visibility";
-import { endingSteps, newsFor } from "../src/content/endingSteps";
+import { endingSteps, headlinesFor } from "../src/content/endingSteps";
 import { chapterTasks, storyRules } from "../src/content/chapters";
 import {
   countOf,
@@ -185,15 +185,27 @@ describe("endings play in the specified order", () => {
   const kinds = (id: keyof typeof endingSteps) =>
     endingSteps[id].map((s) => s.kind);
   test("each ending's steps", () => {
-    expect(kinds("E0")).toEqual(["chat", "news", "card", "credits", "menu"]);
-    expect(kinds("A")).toEqual(["chat", "toast", "news", "ledShot", "credits"]);
-    expect(kinds("B")).toEqual(["wipeCompletes", "news", "card", "credits"]);
+    expect(kinds("E0")).toEqual([
+      "chat",
+      "cutscene",
+      "card",
+      "credits",
+      "menu",
+    ]);
+    expect(kinds("A")).toEqual([
+      "chat",
+      "toast",
+      "cutscene",
+      "credits",
+      "ledShot",
+    ]);
+    expect(kinds("B")).toEqual(["wipeCompletes", "cutscene", "credits"]);
     expect(kinds("C")).toEqual([
       "wipeFreezes",
       "chatTypingCloses",
       "windowsClose",
       "dawn",
-      "news",
+      "cutscene",
       "episode",
       "credits",
     ]);
@@ -211,15 +223,18 @@ describe("endings play in the specified order", () => {
     expect(dawn && "ms" in dawn && dawn.ms).toBe(20000);
   });
   test("conditional headlines appear in their place, only for runs that earned them", () => {
-    const news = endingSteps.B.find((s) => s.kind === "news");
-    if (!news || news.kind !== "news") throw new Error("news expected");
-    const plain = newsFor(news.items, []).map((n) => n.text);
-    const full = newsFor(news.items, ["pressTestimony"]).map((n) => n.text);
+    const cut = endingSteps.B.find((s) => s.kind === "cutscene");
+    if (!cut || cut.kind !== "cutscene") throw new Error("cutscene expected");
+    const plain = headlinesFor(cut.shots, []);
+    const full = headlinesFor(cut.shots, ["pressTestimony"]);
     expect(full.length).toBe(plain.length + 1);
     const extra = full.find((t) => !plain.includes(t))!;
     // Fourth of six, before the last two headlines.
     expect(full.indexOf(extra)).toBe(3);
-    expect(news.everyMs * full.length).toBe(30000);
+    const headlineMs = cut.shots
+      .filter((s) => s.headline)
+      .reduce((sum, s) => sum + s.ms, 0);
+    expect(headlineMs).toBe(30000);
   });
   test("one ending's black card is silent", () => {
     const card = endingSteps.E0.find((s) => s.kind === "card");

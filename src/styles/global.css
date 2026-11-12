@@ -5594,3 +5594,122 @@ button.bin-group-header.selected {
 .os-window.exiting {
   pointer-events: none;
 }
+
+/*
+ * Ending cutscenes (round 15, E2/E4): a 160 x 90 pixel canvas at an integer
+ * scale, a stepped ink frame, the news headline as a cream card over the
+ * picture and the caption under it. Shot changes are an opacity cross-fade
+ * on the upper canvas (Cutscene.tsx); nothing here travels.
+ */
+/* Opaque: a gallery replay must not show the gallery through the film. */
+.cutscene-screen,
+.ending-screen.episode-screen {
+  background: #2a1b33;
+}
+.cutscene-screen {
+  padding: 24px;
+  gap: 10px;
+}
+.cutscene-screen > h1 {
+  font-size: 28px;
+  margin: 0;
+}
+.cutscene {
+  position: relative;
+  margin: 0;
+}
+.cutscene-frame {
+  position: relative;
+  margin: 0 auto;
+  background: #2a1b33;
+  box-shadow:
+    0 0 0 2px #3b2e4a,
+    0 0 0 4px #5c3f6b;
+}
+.cutscene-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  image-rendering: pixelated;
+}
+.cutscene-fade {
+  pointer-events: none;
+}
+.cutscene-headline {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-width: 68%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.35;
+  background: #fff6ec;
+  color: #3b2e4a;
+  border: 2px solid #3b2e4a;
+  box-shadow: 3px 3px 0 #2a1b3366;
+  animation: toast-in 0.6s;
+}
+.cutscene-headline small {
+  font-family: "Silkscreen";
+  font-size: 8px;
+  color: #5c3f6b;
+}
+.cutscene-caption {
+  max-width: 640px;
+  min-height: 48px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #fff6ec;
+}
+[data-reduce-motion="true"] .cutscene-headline {
+  animation: none;
+}
+/* Reduce Flashing: the headline card fades in rather than appearing at once. */
+[data-reduce-flashing="true"] .cutscene-headline {
+  animation: cutscene-fade-in 0.6s linear both;
+}
+@keyframes cutscene-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+/* Episode 9: the speaker at 3x inside the episode's player. */
+.episode-stage {
+  padding: 15px 0 70px;
+}
+.episode-stage canvas.cutscene-canvas {
+  width: 480px !important;
+  height: 270px !important;
+  filter: none;
+}
+.episode-stage .video-caption {
+  bottom: 10px;
+  background: #1a1424f0;
+  font-size: 13px;
+  line-height: 1.45;
+  min-height: 0;
+  max-width: none;
+}
+/* The closing light: a quiet line under the black, the light in its socket. */
+.led-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 64px;
+  min-height: 0;
+  color: #b9b3bf;
+  font-size: 14px;
+}
+.ending-closing .ending-text {
+  min-height: 0;
+  color: #b9b3bf;
+  animation: none;
+}
+[data-reduce-flashing="true"] .webcam-led.on.held {
+  animation: cutscene-fade-in 0.6s linear both;
+}
