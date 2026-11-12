@@ -9,8 +9,8 @@
 - Owner save: fresh read-only backup with hashes in .scratch/owner-save-backup-2026-11-11/ (owner replayed since the 11-09 backup). Never touch; every change must keep it loading.
 - Phase B order (owner, 2026-11-12): 15-2 owner playtest fixes (a puzzle hooks rule + D2/D6 hooks, b webcam notch, c CI diet, d chat reply drawer); 15-3 E1; 15-4 E2-E4 + R5 (+E3 closure); 15-5 D1, D3; 15-6 D4, D5; 15-7 D7 + M1; 15-8 S4-S7 + tray ghost eyes rule; 15-9 O1, O2; 15-10 T1; FINAL H1 (full suite, dist:win, SHA256SUMS, push, heavy CI via workflow_dispatch, SUMMARY.md Round 15). Manager full suite only after 15-4, after 15-8 and at the end.
 - Owner save: new read-only backup with hashes in .scratch/owner-save-backup-2026-11-12/ (owner played the slice; includes Chapter Select saves select*.json). Never touch.
-- Current helper: 15-4
-- Current step: 15-2b PASS and pushed; 15-4 running; manager full suite after 15-4
+- Current helper: 15-3b
+- Current step: 15-4 PASS and pushed; 15-3b running, then 15-5
 - Continuations used (current helper): 0 of 2
 
 ### Round 15 log
@@ -43,6 +43,12 @@
 - 15-2b: helper started (small-talk replies never expire), model sonnet. Continuations used: 0 of 2.
 - 15-2b: helper commit 873d2b6 (chapter windows removed from standing small-talk questions; drawer keeps them reachable; report section in session-15-2.md); unit 910 -> 912; build, ipc, shell, keyboard, a11y, deductions, routes E0/A/B/C/D reported pass; backup copies load. Manager review: 6 files, neutral test names, no TODO. Continuations used: 0 of 2. PASS.
 - 15-4: helper started (E2-E4 epilogue cutscenes + R5 + E3 closure), model opus. Continuations used: 0 of 2.
+- 15-4: helper hit the account usage limit while reading (no commits, no uncommitted changes). Resumed the same helper after the reset (usage limit, not a failure; not a continuation). Continuations used: 0 of 2.
+- Owner decisions on 15-3 (2026-11-12): (1) every ending where the wipe completes (bar reaches 100%, incl. the outside-tip ending and the hand-over/timeout ending) plays the crash-and-reboot before its epilogue; endings where the wipe is stopped (freezes at 97%) do not. (2) Earlier escalation: 0:00-1:00 files vanishing, ticks, watched light, small flickers; 1:00-2:00 glitch bursts, colour shift, Marcus starts typing in caps; ~2:00 windows begin melting; final 30 s full intensity; Reduce Motion/Flashing versions stay gentle. Both as follow-up 15-3b (opus, wipe climax is design work) after 15-4, with tests.
+- 15-4: helper commits db45801 (scene player, per-ending shot lists, 21 code-drawn scenes, talking/blinking speaker, camera-light final shot, Reduce Motion/Flashing variants, unit tests), 650b6e4 (cutscene runtime check in test:a11y, caption contrast, routes verify shots), 4758119 (report + dev notes); unit 912 -> 938 (59 files); all checks reported pass (drag fps 164.3; a11y 0 failures, lowest 4.68:1 / 3.81:1 large; captions 8.26/15.08; cutscenes >= 165 fps); fixed an existing bug (closing camera light drawn under the notch). No new save fields; backup copies load. Manager review: 16 files; commit messages, report, test names spoiler-free; no TODO/emoji. Spoiler screenshots left untracked in audit/screenshots/SPOILERS/cutscenes-15-4/ (never stage; public repo). Continuations used: 0 of 2.
+- 15-4 owner decisions raised: gallery replays show only shots every run gets (also show run-dependent shots?); per-shot reading time (headline shots 4-5 s, Pause holds); human artist refinement of cutscene art after play?
+- Manager full suite (after 15-4) on 4758119: unit 59/59 files, build, ipc, shell, windows (drag 163.4 fps), environment, a11y (incl. cutscene check, >= 164.6 fps), keyboard, audio, probe, deductions, routes E0/A/B/C/D (epilogue verified, 0 renderer errors) all pass first time. Owner saves: five match backup; select.json/.previous rewritten every 2 min by the owner's own running portable game (still running). 15-4 PASS.
+- 15-3b: helper started (owner wipe decisions: crash-reboot whenever the wipe completes; earlier escalation timeline), model opus. Continuations used: 0 of 2.
 
 ## Round 14 (fix round from the owner's first blind playthrough)
 
