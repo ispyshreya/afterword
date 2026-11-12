@@ -9,8 +9,8 @@
 - Owner save: fresh read-only backup with hashes in .scratch/owner-save-backup-2026-11-11/ (owner replayed since the 11-09 backup). Never touch; every change must keep it loading.
 - Phase B order (owner, 2026-11-12): 15-2 owner playtest fixes (a puzzle hooks rule + D2/D6 hooks, b webcam notch, c CI diet, d chat reply drawer); 15-3 E1; 15-4 E2-E4 + R5 (+E3 closure); 15-5 D1, D3; 15-6 D4, D5; 15-7 D7 + M1; 15-8 S4-S7 + tray ghost eyes rule; 15-9 O1, O2; 15-10 T1; FINAL H1 (full suite, dist:win, SHA256SUMS, push, heavy CI via workflow_dispatch, SUMMARY.md Round 15). Manager full suite only after 15-4, after 15-8 and at the end.
 - Owner save: new read-only backup with hashes in .scratch/owner-save-backup-2026-11-12/ (owner played the slice; includes Chapter Select saves select*.json). Never touch.
-- Current helper: 15-3b
-- Current step: 15-4 PASS and pushed; 15-3b running, then 15-5
+- Current helper: 15-5
+- Current step: 15-3b PASS and pushed; 15-5 running
 - Continuations used (current helper): 0 of 2
 
 ### Round 15 log
@@ -49,6 +49,8 @@
 - 15-4 owner decisions raised: gallery replays show only shots every run gets (also show run-dependent shots?); per-shot reading time (headline shots 4-5 s, Pause holds); human artist refinement of cutscene art after play?
 - Manager full suite (after 15-4) on 4758119: unit 59/59 files, build, ipc, shell, windows (drag 163.4 fps), environment, a11y (incl. cutscene check, >= 164.6 fps), keyboard, audio, probe, deductions, routes E0/A/B/C/D (epilogue verified, 0 renderer errors) all pass first time. Owner saves: five match backup; select.json/.previous rewritten every 2 min by the owner's own running portable game (still running). 15-4 PASS.
 - 15-3b: helper started (owner wipe decisions: crash-reboot whenever the wipe completes; earlier escalation timeline), model opus. Continuations used: 0 of 2.
+- 15-3b: helper commits 3fb9b55 (crash-reboot once on every completed wipe by any path; old bar-to-100% opening removed; earlier stage timeline; unit tests), 0fc42f9 (climax runtime check completes the wipe by timer and console; routes check one crash per completed wipe, none on stopped), da40f07 (report section + dev notes); unit 938 -> 944; all checks reported pass first run (drag 162.1 fps; a11y 0 failures, lowest 4.68:1 / 3.81:1; climax 163-166 fps); two check sample windows moved earlier for the new melt stage (no retries). No new save fields; backup copies load. Gallery replay never plays the crash. Manager review: 18 files; spoiler-free; no TODO/emoji. Continuations used: 0 of 2. PASS.
+- 15-5: helper started (D1, D3 with hooks per the puzzle hook rule), model opus. Continuations used: 0 of 2.
 
 ## Round 14 (fix round from the owner's first blind playthrough)
 
