@@ -146,6 +146,36 @@ export const effects = {
     reduceFlashing: "Glitch bursts become gentle colour shifts.",
     reducedMotion: still(80),
   },
+  climax: {
+    full: "As the wipe runs, its climax escalates in stages: a deepening tint, glitch bursts closer together (every 20-30 s, then 14-20, 9-14 and 5-8 s), and in the last stage the wipe banner shudders by a pixel.",
+    reduceMotion:
+      "The tint changes instantly at each stage instead of easing; the banner does not shudder; bursts are the still tint.",
+    reduceFlashing:
+      "Bursts stay at one every 20-30 s as gentle colour shifts, at every stage; the tint is a steady layer that never pulses.",
+    reducedMotion: still(),
+  },
+  windowMelt: {
+    full: "Windows of wiped apps sag, stretch and slide off the bottom of the stage in pixel steps over 1.4 s while drips run down their faces, one every 7 s, furthest back first.",
+    reduceMotion:
+      "The window fades out in 80 ms where it stands: no sag, slide or drips.",
+    reduceFlashing: "Unchanged: nothing in the melt flashes.",
+    reducedMotion: still(80),
+  },
+  fileFlight: {
+    full: "At each wipe batch, up to six file sprites arc from open windows into the Recycle Bin, which squashes as each lands; desktop icons the wipe takes fly into the bin too.",
+    reduceMotion:
+      "No flights or squash: files and icons leave with the wipe's 80 ms fade.",
+    reduceFlashing: "Unchanged: the flights do not flash.",
+    reducedMotion: still(80),
+  },
+  crashReboot: {
+    full: "When the wipe runs out: the screen tears into bands for 0.45 s, a pixel-style stop screen holds, then black, then a reboot card whose blocks light one by one, then the ending.",
+    reduceMotion:
+      "No torn bands; each screen replaces the last with an 80 ms fade (a 600 ms opacity fade when Reduce Flashing is on as well); the holds keep their timing.",
+    reduceFlashing:
+      "No torn bands; every change of screen is a 600 ms fade, never a cut.",
+    reducedMotion: still(80),
+  },
   dawn: {
     full: "The wipe stops at 97%, windows close in sequence, the tide comes back in and night turns to dawn over 20 s.",
     reduceMotion:

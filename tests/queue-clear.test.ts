@@ -53,6 +53,7 @@ import {
 } from "../src/engine/state/store";
 import { chapterStartState } from "../src/engine/state/startAtChapter";
 import { queueClearNote } from "../src/engine/state/progression";
+import { CLIMAX_LINES } from "../src/content/chapters/ch7";
 import {
   onChatDelivered,
   startChatPacer,
@@ -266,6 +267,8 @@ describe("additions only", () => {
     "ch5.timedNote",
     "ch5.timedNoteSeen",
     "ch5.timedNoteOpened",
+    // The wipe's climax lines (round 15, E1): their beats and rules.
+    ...CLIMAX_LINES.flatMap((l) => [l.beat, `${l.beat}.line`]),
   ]);
   const earlierShape = (r: Rule): Rule =>
     r.id === "ch3.unlockSeen"

@@ -27,6 +27,13 @@ export const ch7: Beat[] = [
     id: "ch7.wipe",
     lines: ["I'm sorry it came to this. It isn't personal."],
   },
+  // The wipe's climax: as it escalates he stops sounding like a person at a
+  // desk. Capitals only, short, never explaining (content/chapters/ch7.ts
+  // schedules them; engine/vfx/climax.ts stages the screen around them).
+  { id: "ch7.climax1", lines: ["CLOSE THE DRIVE, 0419."] },
+  { id: "ch7.climax2", lines: ["YOU CAN STILL WALK AWAY FROM THIS."] },
+  { id: "ch7.climax3", lines: ["STOP. LET IT FINISH."] },
+  { id: "ch7.climax4", lines: ["IT'S ALREADY GONE. ALL OF IT."] },
 ];
 
 /**

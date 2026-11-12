@@ -952,3 +952,290 @@
   animation: none;
   opacity: 1;
 }
+
+/* --- The wipe's climax (round 15, E1; vfx/climax.ts) --- */
+/* A steady tint over the wallpaper (under icons and windows) that deepens
+   stage by stage; it never pulses. */
+.climax-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 35%, #2a1b33 100%),
+    linear-gradient(#c8243b33, #c8243b33);
+  mix-blend-mode: multiply;
+  transition-property: opacity;
+  transition-timing-function: ease;
+}
+/* Collapse: the wipe banner shudders by a pixel (no change in brightness). */
+.stage[data-climax="collapse"] .wipe-bar {
+  animation: climax-shudder 0.3s steps(2) infinite;
+}
+@keyframes climax-shudder {
+  50% {
+    translate: 1px 0;
+  }
+}
+.stage[data-reduce-motion="true"][data-climax="collapse"] .wipe-bar {
+  animation: none;
+}
+
+/* A window of a wiped app melts off the bottom of the stage: it sags,
+   stretches and slides down in pixel steps while plum drips run down its
+   face. Behind every other window, and it never takes the pointer. */
+.os-window.melting {
+  z-index: 19 !important;
+  pointer-events: none;
+  transform-origin: 50% 0;
+  animation: window-melt 1.4s steps(14) forwards;
+}
+.os-window.melting::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%235c3f6b' d='M0 0h16v3h-2v7h-2v-7h-3v11h-2v-11h-3v5h-2v-5h-2z'/%3E%3Cpath fill='%232a1b33' d='M12 10h2v1h-2zM7 14h2v1h-2zM2 8h2v1h-2z'/%3E%3C/svg%3E");
+  background-size: 32px 32px;
+  background-repeat: repeat-x;
+  image-rendering: pixelated;
+  transform-origin: 50% 0;
+  animation: melt-drips 1.4s steps(10) forwards;
+}
+@keyframes window-melt {
+  0% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+  20% {
+    translate: 0 6px;
+    scale: 1 1.04;
+  }
+  45% {
+    translate: 0 60px;
+    scale: 0.98 1.12;
+    opacity: 1;
+  }
+  100% {
+    translate: 0 760px;
+    scale: 0.94 1.3;
+    opacity: 0.6;
+  }
+}
+@keyframes melt-drips {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(12);
+  }
+}
+/* Reduce Motion: an 80 ms fade where it stands, no sag, slide or drips. */
+[data-reduce-motion="true"] .os-window.melting {
+  animation: wipe-fade 80ms ease forwards !important;
+}
+[data-reduce-motion="true"] .os-window.melting::after {
+  display: none;
+}
+
+/* A desktop icon the wipe takes flies into the Recycle Bin. */
+.desktop-icon.wipe-vanish.wipe-fly,
+[data-reduce-flashing="true"] .desktop-icon.wipe-vanish.wipe-fly {
+  animation: icon-to-bin 0.9s cubic-bezier(0.5, -0.3, 0.8, 0.6) forwards;
+}
+@keyframes icon-to-bin {
+  0% {
+    translate: 0 0;
+    scale: 1;
+    opacity: 1;
+  }
+  35% {
+    translate: calc(var(--bin-x) * 0.3) calc(var(--bin-y) * 0.3 - 36px);
+    scale: 0.85;
+    opacity: 1;
+  }
+  100% {
+    translate: var(--bin-x) var(--bin-y);
+    scale: 0.3;
+    opacity: 0;
+  }
+}
+/* The bin takes each file with a small squash. */
+.desktop-icon[data-gulp] svg {
+  animation: bin-gulp 0.24s steps(3);
+}
+@keyframes bin-gulp {
+  50% {
+    transform: scale(1.12, 0.86);
+  }
+}
+[data-reduce-motion="true"] .desktop-icon[data-gulp] svg {
+  animation: none;
+}
+
+/* Deleted files fly from open windows into the bin (full motion only). */
+.climax-flights {
+  position: absolute;
+  inset: 0;
+  z-index: 1450;
+  pointer-events: none;
+  overflow: hidden;
+}
+.file-flight {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  animation-name: file-to-bin;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.7);
+  animation-fill-mode: forwards;
+}
+.file-flight svg {
+  display: block;
+  image-rendering: pixelated;
+}
+@keyframes file-to-bin {
+  0% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  45% {
+    translate: calc(var(--dx) * 0.4) calc(var(--dy) * 0.4 - 90px);
+    rotate: -18deg;
+    scale: 0.9;
+  }
+  100% {
+    translate: var(--dx) var(--dy);
+    rotate: 12deg;
+    scale: 0.45;
+  }
+}
+[data-reduce-motion="true"] .climax-flights {
+  display: none;
+}
+
+/* The fake crash, black and reboot when the wipe runs out. */
+.crash-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 2500;
+  background: #000;
+  cursor: none;
+  animation: crash-in var(--crash-fade, 0ms) ease both;
+}
+@keyframes crash-in {
+  from {
+    opacity: 0;
+  }
+}
+.crash-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--crash-fade, 0ms) ease;
+}
+.crash-layer.shown {
+  opacity: 1;
+}
+.crash-tear {
+  background: var(--bruise);
+  overflow: hidden;
+}
+.crash-tear i {
+  position: absolute;
+  left: -40px;
+  right: -40px;
+  height: 12.5%;
+  background:
+    linear-gradient(90deg, transparent 0 18%, #7cffb21f 18% 19%, transparent 19%),
+    var(--bruise);
+  border-top: 2px solid var(--plum);
+  animation: crash-tear 0.45s steps(3) forwards;
+}
+.crash-tear i:nth-child(3n) {
+  background: var(--plum);
+}
+@keyframes crash-tear {
+  from {
+    translate: var(--tear-dx) 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+.crash-stop {
+  background: var(--bruise);
+  color: var(--cream);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 200px;
+  font-family: "M PLUS Rounded 1c", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.crash-stop h1,
+.crash-reboot h1 {
+  margin: 0 0 6px;
+  font-family: "Pixelify Sans", sans-serif;
+  font-weight: 400;
+  font-size: 34px;
+  color: var(--cream);
+}
+.crash-stop h1 span,
+.crash-reboot h1 span {
+  color: var(--lilac);
+}
+.crash-stop p {
+  margin: 0;
+  max-width: 760px;
+}
+.crash-stop .crash-code {
+  font-family: "VT323", monospace;
+  font-size: 22px;
+  color: var(--static);
+  padding: 4px 10px;
+  border: 2px solid var(--plum);
+  box-shadow: 4px 4px 0 #000;
+}
+.crash-stop .crash-restart {
+  margin-top: 14px;
+  font-family: "Silkscreen", monospace;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--butter);
+}
+.crash-black {
+  background: #000;
+}
+.crash-reboot {
+  background: #000;
+  color: var(--cream);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.crash-reboot p {
+  margin: 0;
+  font-family: "Silkscreen", monospace;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--lilac);
+}
+.crash-blocks {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 2px solid var(--plum);
+}
+.crash-blocks i {
+  width: 14px;
+  height: 10px;
+  background: #3b2e4a;
+}
+.crash-blocks i.on {
+  background: var(--butter);
+}

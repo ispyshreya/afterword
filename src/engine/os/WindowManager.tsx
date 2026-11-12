@@ -44,7 +44,11 @@ export type OSWindow = {
   origin: Point | null;
 };
 
-type Exit = { kind: "close" } | { kind: "minimize"; to: Point };
+type Exit =
+  | { kind: "close" }
+  | { kind: "minimize"; to: Point }
+  /** Already gone from view (melted off-stage): leave without a frame. */
+  | { kind: "melted" };
 type Puff = { key: number; x: number; y: number };
 
 /** Stage coordinates (1280×720 logical pixels) of a point on the screen. */
@@ -226,11 +230,16 @@ export function useWindows() {
       ]);
       showBusy(380);
     },
-    close(id: string) {
+    /**
+     * Close a window. `melted`: it has already left the screen (the wipe's
+     * climax melted it), so it goes without the puff, the sound or an exit
+     * animation.
+     */
+    close(id: string, melted = false) {
       const w = ref.current.find((i) => i.id === id);
       if (!w) return;
-      exits.current[id] = { kind: "close" };
-      if (!w.minimized) {
+      exits.current[id] = melted ? { kind: "melted" } : { kind: "close" };
+      if (!w.minimized && !melted) {
         puff(w);
         audio.sfx("close");
       }
@@ -473,6 +482,8 @@ function WindowFrame({
         },
         gone: (exits: Record<string, Exit>) => {
           const e = exits[w.id];
+          if (e?.kind === "melted")
+            return { opacity: 0, transition: { duration: 0 } };
           return e?.kind === "minimize"
             ? {
                 x: e.to.x,

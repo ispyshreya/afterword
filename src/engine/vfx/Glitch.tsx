@@ -4,6 +4,7 @@ import { audio } from "../audio/AudioEngine";
 import { glitchBurst, useFx } from "./fxStore";
 import { glitchShape, GlitchShape, nextGlitchDelay } from "./schedule";
 import { glitchVariant, STILL_GLITCH_MS } from "./effects";
+import { climaxGlitchDelay, climaxStage } from "./climax";
 
 const FILTER_ID = "aw-glitch";
 const GENTLE_MS = 1200;
@@ -17,12 +18,15 @@ const GENTLE_MS = 1200;
  * still tint for 80 ms (softer when Reduce Flashing is on too).
  *
  * Bursts come from `glitchBurst()` (story beats) and on their own at
- * corruption level 5 and every 20–30 s while the wipe runs.
+ * corruption level 5 and while the wipe runs: every 20–30 s at first, then
+ * closer together as its climax escalates (vfx/climax.ts). Reduce Flashing
+ * keeps the 20–30 s cadence throughout.
  */
 export default function GlitchLayer() {
   const burst = useFx((s) => s.glitch),
     level = useGame((s) => s.corruption),
     wiping = useGame((s) => s.wipeSeconds !== null),
+    climax = useGame((s) => climaxStage(s.wipeSeconds)),
     reduceFlashing = useGame((s) => s.settings.reduceFlashing),
     reduceMotion = useGame((s) => s.settings.reduceMotion),
     [shape, setShape] = useState<GlitchShape | null>(null),
@@ -31,7 +35,9 @@ export default function GlitchLayer() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const plan = () => {
-      const ms = nextGlitchDelay(level, wiping);
+      const ms = climax
+        ? climaxGlitchDelay(climax, reduceFlashing)
+        : nextGlitchDelay(level, wiping);
       if (ms === null) return;
       timer = setTimeout(() => {
         glitchBurst();
@@ -40,7 +46,7 @@ export default function GlitchLayer() {
     };
     plan();
     return () => clearTimeout(timer);
-  }, [level, wiping]);
+  }, [level, wiping, climax, reduceFlashing]);
   // Play each burst.
   useEffect(() => {
     if (burst === first.current) return;

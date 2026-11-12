@@ -34,6 +34,19 @@ export const tidepoolHints: readonly [string, string, string] = [
 /** Seconds after mounting before the wipe starts on its own. */
 export const WIPE_AFTER_MOUNT_SECONDS = 180;
 
+/**
+ * The supervisor's lines during the wipe's climax, by seconds into the
+ * wipe, one per climax stage after the first (engine/vfx/climax.ts). A line
+ * only fires inside its own window, so a run loaded late in the wipe gets
+ * the line for where it is, not a pile of earlier ones.
+ */
+export const CLIMAX_LINES: readonly { beat: string; at: number }[] = [
+  { beat: "ch7.climax1", at: 90 },
+  { beat: "ch7.climax2", at: 170 },
+  { beat: "ch7.climax3", at: 225 },
+  { beat: "ch7.climax4", at: 270 },
+];
+
 export const rules = chapterRules(7, [
   {
     id: "ch7.greeting",
@@ -71,6 +84,20 @@ export const rules = chapterRules(7, [
     // Sending opens with the wipe: say so where the player will see it.
     do: [{ chat: "ch7.wipe" }, { toast: SEND_OPEN_TOAST }],
   },
+  ...CLIMAX_LINES.map(({ beat, at }, i) => ({
+    id: `${beat}.line`,
+    when: { event: "timeInChapter" as const },
+    if: {
+      all: [
+        { wipeElapsed: at },
+        ...(CLIMAX_LINES[i + 1]
+          ? [{ not: { wipeElapsed: CLIMAX_LINES[i + 1].at } }]
+          : []),
+      ],
+    },
+    once: true,
+    do: [{ chat: beat }],
+  })),
   {
     id: "ch7.handedOver",
     when: { event: "finishAttempt", id: "handover" },

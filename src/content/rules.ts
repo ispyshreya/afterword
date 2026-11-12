@@ -7,6 +7,7 @@
 
 import type { EndingId } from "./endings";
 import { wallSeconds } from "./dates";
+import { WIPE_TOTAL_SECONDS } from "../engine/systems/clock";
 
 /** Events on the trigger bus. The first nine are the spec's list. */
 export type EventType =
@@ -89,6 +90,8 @@ export type Condition =
   | { tasksDone: number }
   | { count: Counter; min: number }
   | { wiping: boolean }
+  /** The remote wipe is running and at least this many seconds in. */
+  | { wipeElapsed: number }
   // The watched state (engine/systems/watch.ts).
   | { watched: boolean }
   /** At least this many seconds since the last watch ended (or none yet). */
@@ -308,6 +311,10 @@ export function meets(c: Condition | undefined, s: RuleState): boolean {
   if ("lockdown" in c) return (s.lockdownAt !== null) === c.lockdown;
   if ("count" in c) return countOf(c.count, s) >= c.min;
   if ("wiping" in c) return (s.wipeSeconds != null) === c.wiping;
+  if ("wipeElapsed" in c)
+    return (
+      s.wipeSeconds != null && WIPE_TOTAL_SECONDS - s.wipeSeconds >= c.wipeElapsed
+    );
   const now = s.playtimeSeconds ?? 0;
   if ("watched" in c) return (now < (s.watchedUntil ?? 0)) === c.watched;
   if ("watchRested" in c)

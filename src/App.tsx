@@ -30,6 +30,9 @@ import About, { useAppVersion } from "./apps/About/About";
 import { isEditable, shortcutFor } from "./engine/os/shortcuts";
 import { focusActiveSearch } from "./engine/os/searchFocus";
 import StoryEffects from "./engine/vfx/StoryEffects";
+import ClimaxLayer, { ClimaxTint } from "./engine/vfx/ClimaxLayer";
+import CrashReboot from "./engine/vfx/CrashReboot";
+import { climaxExit, climaxStage } from "./engine/vfx/climax";
 import { WallpaperFlicker } from "./engine/vfx/Layers";
 import BootSequence, { SLIDE_UP_MS } from "./engine/os/BootSequence";
 import { onboardingVideo } from "./content/media";
@@ -66,6 +69,8 @@ export default function App() {
     [confirmChapter, setConfirmChapter] = useState<number | null>(null),
     [confirmNew, setConfirmNew] = useState(false),
     [replay, setReplay] = useState<EndingId | null>(null),
+    // The fake crash at the end of the wipe has played for this ending.
+    [rebooted, setRebooted] = useState(false),
     // What to do once the boot sequence hands over to the desktop.
     [afterBoot, setAfterBoot] = useState<{ run: () => void } | null>(null),
     [entering, setEntering] = useState(false);
@@ -216,6 +221,13 @@ export default function App() {
     });
   }, [g.settings]);
   const closeAllWindows = () => wm.windows.forEach((w) => wm.close(w.id));
+  // A wipe that runs to the end crashes and reboots into its ending once;
+  // every other ending goes straight to its own sequence.
+  const crashing =
+    !!g.ending && !replay && !rebooted && climaxExit(g.ending, g.flags) === "crash";
+  useEffect(() => {
+    if (!g.ending) setRebooted(false);
+  }, [g.ending]);
   /**
    * Enter the laptop from the portal: the boot sequence (set piece 1) plays
    * every time, then `then` runs on the desktop.
@@ -282,6 +294,10 @@ export default function App() {
           (watched && screen === "desktop" && !g.ending) || undefined
         }
         data-entering={entering || undefined}
+        data-climax={
+          (screen === "desktop" && !g.ending && climaxStage(g.wipeSeconds)) ||
+          undefined
+        }
         className={`stage text-${g.settings.textSize} ${g.settings.crt ? "crt" : ""}`}
         style={{ transform: `translate(-50%,-50%) scale(${scale})` }}
       >
@@ -291,6 +307,7 @@ export default function App() {
           motion={!g.settings.reduceMotion}
         />
         {screen === "desktop" && !g.ending && <WallpaperFlicker />}
+        {screen === "desktop" && !g.ending && <ClimaxTint />}
         {/* The camera notch and its light, on every screen. */}
         <div className="webcam-notch" aria-hidden="true">
           <span className="webcam-lens" />
@@ -569,7 +586,14 @@ export default function App() {
               {(w) => <AppRouter app={w.app} id={w.id} open={stableOpen} />}
             </Windows>
           )}
-        {g.ending && !replay && (
+        {crashing && (
+          <CrashReboot
+            reduceMotion={g.settings.reduceMotion}
+            reduceFlashing={g.settings.reduceFlashing}
+            onDone={() => setRebooted(true)}
+          />
+        )}
+        {g.ending && !replay && !crashing && (
           <EndingSequence
             id={g.ending}
             onCloseWindows={closeWindowsInSequence}
@@ -637,6 +661,7 @@ export default function App() {
         {screen === "desktop" && !g.ending && (
           <>
             <StoryEffects open={open} />
+            <ClimaxLayer wm={wm} />
             <ContextMenu />
           </>
         )}

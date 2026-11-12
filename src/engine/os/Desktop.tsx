@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { CSSProperties, useEffect, useState } from "react";
 import { audio } from "../audio/AudioEngine";
 import { Icon, appNames } from "../../art-next/PixelSprite";
 import { useGame } from "../state/store";
@@ -11,6 +11,7 @@ import { Rect } from "./windowGeometry";
 import { NewsDot, newsProps } from "./NewsDot";
 import { appHasNews, newsKey } from "../../content/news";
 import { ICON_DRIFT_COOLDOWN_MS, pickDrift } from "../vfx/schedule";
+import { climaxStage, stageRank } from "../vfx/climax";
 import {
   desktopNewsId,
   lateDesktopIcons,
@@ -71,6 +72,9 @@ export default function Desktop({ open }: { open: OpenApp }) {
     ...(g.gate("listenerOnDesktop") ? lateDesktopIcons : []),
   ];
   const vanishing = vanishingDesktopApps(g.wipeSeconds);
+  // From the climax's second stage, an icon the wipe takes flies into the
+  // Recycle Bin instead of flickering out (Reduce Motion: the same fade).
+  const flying = stageRank(climaxStage(g.wipeSeconds)) >= stageRank("unease");
   const drifting = g.corruption >= 4 && g.wipeSeconds === null;
   useEffect(() => {
     if (!drifting) {
@@ -123,10 +127,16 @@ export default function Desktop({ open }: { open: OpenApp }) {
               key={name}
               data-icon={name}
               {...newsProps(isNew(name))}
-              className={`desktop-icon ${lateDesktopIcons.includes(name) ? "listener-icon" : ""} ${selected === name ? "selected" : ""} ${vanishing.includes(name) ? "wipe-vanish" : ""} ${drift?.name === name ? "drifted" : ""}`}
+              className={`desktop-icon ${lateDesktopIcons.includes(name) ? "listener-icon" : ""} ${selected === name ? "selected" : ""} ${vanishing.includes(name) ? (flying ? "wipe-vanish wipe-fly" : "wipe-vanish") : ""} ${drift?.name === name ? "drifted" : ""}`}
               style={{
                 left: cell.x,
                 top: cell.y,
+                ...(flying && vanishing.includes(name)
+                  ? ({
+                      "--bin-x": `${desktopIconCells["Recycle Bin"].x - cell.x}px`,
+                      "--bin-y": `${desktopIconCells["Recycle Bin"].y - cell.y}px`,
+                    } as CSSProperties)
+                  : {}),
                 // A transform, so the drift is a compositor-only slide.
                 ...(moved
                   ? {

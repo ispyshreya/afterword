@@ -851,3 +851,34 @@ word blank ("The vice president in {2} is the same man as the founder in
   place and year from the first Corkboard card, run together
   (the top-left Corkboard card: Wharf Row, 2009 -> WharfRow2009). The note
   never spells the password.
+
+## Round 15 (helper 15-3): E1 wipe climax
+
+- Stages by seconds into the 300 s wipe (src/engine/vfx/climax.ts): steady
+  0-74, unease 75-164, melt 165-244, collapse 245-299. Glitch cadence per
+  stage 20-30 / 14-20 / 9-14 / 5-8 s (Reduce Flashing: 20-30 s throughout).
+- Marcus all-caps lines during the wipe (beats ch7.climax1-4, rules
+  `ch7.climaxN.line`, once each, each only inside its own window so a late
+  load gets only the current one): 90 s "CLOSE THE DRIVE, 0419.", 170 s
+  "YOU CAN STILL WALK AWAY FROM THIS.", 225 s "STOP. LET IT FINISH.",
+  270 s "IT'S ALREADY GONE. ALL OF IT." (dramatic irony: Drafts and T:
+  survive; he does not know). They follow the existing "It isn't personal"
+  wipe line. New rule condition `wipeElapsed`.
+- Melting: only Notes, Snapshots, Relay, Calendar, Corkboard, Hearth Home,
+  Pulse, MedDrop windows. Never Postbox (Drafts / Owen send), Driftwood (tips
+  form / B), My Files / Waveline / Reel / Document (T:, testimony, hi.mp4),
+  Recycle Bin (Priya note 2) or Tally (Priya note 3), Notebook, Chat,
+  Processes / This Device (afterglow kill for D), the console (hand-over for
+  A). Melting windows drop behind every window, take no pointer, pass focus
+  on, and close with a silent exit.
+- Exit: `climaxExit(ending, flags)`: ending A without the `handedOver` flag
+  (= timer ran out) plays the fake crash (stop screen "REMOTE_WIPE_COMPLETE",
+  "The device has been returned to its administrator"), black, reboot card,
+  then the normal A sequence (Marcus "You did right by her, kid." ...).
+  Hand-over A, B (press), C/D (Owen) and E0 cut straight to their own
+  sequences as before (B still opens on its own wipeCompletes step; C/D on
+  the 97% freeze). chooseEnding, gates, passwords, canon unchanged.
+- Routes: A now lets the timer run out (crash + reboot) after checking the
+  hand-over button is usable in the last stage; B/C/D forward into the melt
+  stage and act while Notes melts behind them. Hand-over A stays covered by
+  tests/climax.test.ts and tests/reading-route.test.ts.
