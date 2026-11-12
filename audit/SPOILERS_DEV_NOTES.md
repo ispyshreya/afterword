@@ -777,3 +777,52 @@ word blank ("The vice president in {2} is the same man as the founder in
   missing since 2009") and canon (lanternNight 2009-10-17; bike card
   10/18/09). Leak table entry `missing: 5`; test checks it matches the
   voicemail's chapter.
+
+## Round 15 (helper 15-1): proof slice S1-S3, S8, D2, D6
+
+### S1-S3, S8 watched desktop (Chapter 3)
+- Who watches: the supervisor's intake agent (the "Afterglow" process found
+  in Chapter 3). The light is the existing webcam LED. The comments are
+  Marcus being friendly about exactly what the player just opened
+  (content/chat/ch3.ts `ch3.watch.*`); he never says how he knows. This
+  seeds the Chapter 3 "first crack" and the later reveal that he reads the
+  laptop live; it does not reveal it.
+- Rules (content/chapters/ch3.ts): one per app, once each, after 20 s in
+  the chapter, 20 s rest between, not while a scripted long silence runs
+  (the `clock drift` 120 s hold), at most 3 including the existing
+  smart-home unlock-log reaction, which now starts the watched state
+  instead of a one-blink LED. The existing D3.x process LED blink and the
+  Chapter 5 two-blink stay one-off blinks (not the watched state).
+- S3 line (player voice): "Every time I open something, that little green
+  light comes on… and then he has an opinion about it. That isn't a
+  coincidence." Must-do `ch3.watchNoticed` holds the chapter until it is
+  written; Chapter Select replays a photo then a note.
+- S8 tier 1 is the owner's exact line. Note D3.1's own tier 1 already says
+  "Professor watches the webcam light"; both read together.
+- Later items can build on `watchedUntil` / `isWatched` (re-locking, an
+  "away" status, consequences) without new save fields.
+
+### D2 misnamed recording (Chapter 2)
+- File: `memo_2026-01-11.txt` in Music\Voice Memos, 2.5 MB, reads as an
+  M4A header plus noise. Renamed with any audio ending it becomes
+  `memo_2026-01-11.m4a — Note for the edit` in Waveline. Content is
+  low-stakes and Chapter 2 safe: an edit note, the recorder habit and a
+  coffee line. No canon value touched.
+- Teaching: the Notes list "This laptop, a list of grievances" (Chapter 2)
+  names the recorder habit and Right-click, Rename; it also seeds D6 ("timed
+  notes go by whatever the laptop's clock says"). Opening the file draws a
+  dismissive supervisor line and the Notebook line "That memo in My Files
+  is far too big to be a few lines of text… it reads like a recording that
+  got the wrong name."
+- Solution: rename to `.m4a` (or `.wav`/`.mp3`/`.flac`).
+
+### D6 timed note (Chapter 5)
+- Note "For tomorrow-me", dated 2026-02-04, closes 2026-02-04 21:00 by the
+  laptop clock. Kept off the night of Feb 6-7 so no canon night time is
+  touched (canon-regression scan). Content: three ordinary to-dos and
+  "Proud of today"; no names beyond Mom.
+- Solution: tray clock, Set time automatically off, any date before
+  2026-02-04 21:00, Apply, open the note again. Once open it stays open.
+- The supervisor's line reuses the Chapter 3 "clock drift" excuse. Story
+  time (`inGameClock`), chat times, evidence dates and save times are not
+  touched; only the tray and the Date & time panel show the offset.
