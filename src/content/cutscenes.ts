@@ -1,5 +1,5 @@
 import type { EndingId } from "./endings";
-import type { Shot } from "../engine/vfx/cutscene";
+import { shotsFor, type Shot } from "../engine/vfx/cutscene";
 import type { PortraitSpec } from "../engine/procedural/portrait";
 import { portraitSpec } from "./portraits";
 
@@ -331,3 +331,12 @@ export const endingCutscenes: Record<EndingId, Shot[]> = {
   C: lowTideShots,
   D: lowTideShots,
 };
+
+/** The run-dependent shots a run with `flags` gets in ending `id`. */
+export const conditionalShotIds = (
+  id: EndingId,
+  flags: readonly string[],
+): string[] =>
+  shotsFor(endingCutscenes[id], flags)
+    .filter((s) => s.when)
+    .map((s) => s.id);

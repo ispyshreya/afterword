@@ -3,6 +3,7 @@ import { useRef, useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { canon } from "../../content/canon";
+import { conditionalShotIds } from "../../content/cutscenes";
 import {
   deductions,
   checkDeduction,
@@ -143,6 +144,12 @@ export type GameData = {
   endingsSeen: EndingId[];
   /** Endings reached without asking Professor; kept across runs like endingsSeen. */
   noHintEndings: EndingId[];
+  /**
+   * Run-dependent cutscene shots the player got when each ending was first
+   * reached (shot ids); the gallery replay plays exactly those. Absent for
+   * endings seen before this was recorded: they replay the shared shots.
+   */
+  endingShots: Partial<Record<EndingId, string[]>>;
   playtimeSeconds: number;
   inGameClock: string;
   priyaNotes: string[];
@@ -240,6 +247,7 @@ export const initialData = (): GameData => ({
   corruption: 0,
   endingsSeen: [],
   noHintEndings: [],
+  endingShots: {},
   playtimeSeconds: 0,
   inGameClock: canon.dates.present,
   priyaNotes: [],
@@ -306,7 +314,21 @@ export function restoredData(saved: unknown): GameData {
     watchedUntil: finiteOr(after.watchedUntil, 0),
     osClockOffset: Math.round(finiteOr(after.osClockOffset, 0)),
     renamed: namesOf(after.renamed),
+    endingShots: shotRecordsOf(after.endingShots),
   };
+}
+/** A saved shot record, keeping only known endings with lists of ids. */
+export function shotRecordsOf(
+  v: unknown,
+): Partial<Record<EndingId, string[]>> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  const out: Partial<Record<EndingId, string[]>> = {};
+  for (const id of ["E0", "A", "B", "C", "D"] as EndingId[]) {
+    const list = (v as Record<string, unknown>)[id];
+    if (Array.isArray(list) && list.every((x) => typeof x === "string"))
+      out[id] = [...list];
+  }
+  return out;
 }
 const finiteOr = (v: unknown, fallback: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : fallback;
@@ -560,24 +582,26 @@ const gameStore = create<Game>()(
           if (count > get().chatSeen) set({ chatSeen: count });
         },
         newGame: () => {
-          const { settings, endingsSeen, noHintEndings } = get();
+          const { settings, endingsSeen, noHintEndings, endingShots } = get();
           set({
             ...initialData(),
             settings,
             endingsSeen,
             noHintEndings,
+            endingShots,
             started: true,
           });
           triggers.emit("chatReset");
           get().fire({ type: "chapterStarted", id: "0" });
         },
         startAtChapter: async (chapter) => {
-          const { settings, endingsSeen, noHintEndings } = get();
+          const { settings, endingsSeen, noHintEndings, endingShots } = get();
           const base = {
             ...initialData(),
             settings,
             endingsSeen,
             noHintEndings,
+            endingShots,
           };
           set(chapterStartState(chapter, base));
           triggers.emit("chatSettle");
@@ -955,6 +979,13 @@ const gameStore = create<Game>()(
               clean && !s.noHintEndings.includes(id)
                 ? [...s.noHintEndings, id]
                 : s.noHintEndings,
+            // Only the first time an ending is reached is recorded.
+            endingShots: s.endingsSeen.includes(id)
+              ? s.endingShots
+              : {
+                  ...s.endingShots,
+                  [id]: conditionalShotIds(id, s.flags),
+                },
             ending: id,
             completedWith: id,
             endingsSeen: s.endingsSeen.includes(id)
@@ -1009,6 +1040,11 @@ const gameStore = create<Game>()(
                   ...noHintEndingsOf(decoded),
                 ]),
               ],
+              // The first record of an ending wins over a loaded one.
+              endingShots: {
+                ...shotRecordsOf(decoded.endingShots),
+                ...current.endingShots,
+              },
               settings: current.settings,
               ending: null,
             } as GameData);

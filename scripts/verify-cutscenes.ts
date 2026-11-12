@@ -29,8 +29,8 @@ import { PNG } from "pngjs";
 import { captureDir, wantsTrackedCaptures } from "./capture-dirs";
 import { initialData, pickData } from "../src/engine/state/store";
 import { chapterStartState } from "../src/engine/state/startAtChapter";
-import { endingCutscenes } from "../src/content/cutscenes";
-import { shotsFor } from "../src/engine/vfx/cutscene";
+import { conditionalShotIds, endingCutscenes } from "../src/content/cutscenes";
+import { shotsRecorded } from "../src/engine/vfx/cutscene";
 import type { EndingId } from "../src/content/endings";
 
 type Combo = { reduceMotion: boolean; reduceFlashing: boolean };
@@ -51,12 +51,28 @@ const shotsDir =
     ? captureDir("cutscenes")
     : undefined;
 
+/**
+ * Which run-dependent shots were recorded. The runs with Reduce Motion off
+ * carry a record for every ending (every conditional shot earned); the
+ * others carry none, like a save from before the record existed.
+ */
+const recordFor = (combo: Combo, id: EndingId): string[] | undefined =>
+  combo.reduceFlashing
+    ? undefined
+    : conditionalShotIds(id, ["flaggedDevan", "pressTestimony"]);
+
 async function profile(combo: Combo) {
   const dir = await mkdtemp(join(tmpdir(), "afterword-cutscene-"));
   await mkdir(join(dir, "saves"), { recursive: true });
   const state = {
     ...pickData({ ...chapterStartState(2, initialData()), started: true }),
     endingsSeen: ORDER,
+    endingShots: Object.fromEntries(
+      ORDER.flatMap((id) => {
+        const ids = recordFor(combo, id);
+        return ids ? [[id, ids]] : [];
+      }),
+    ),
   };
   await writeFile(
     join(dir, "saves", "autosave.json"),
@@ -111,7 +127,9 @@ async function replayEnding(
   combo: Combo,
   tag: string,
 ) {
-  const expected = shotsFor(endingCutscenes[id], []).map((s) => s.id);
+  const expected = shotsRecorded(endingCutscenes[id], recordFor(combo, id)).map(
+    (s) => s.id,
+  );
   await page
     .locator(".ending-grid article")
     .nth(ORDER.indexOf(id))
@@ -195,6 +213,34 @@ async function replayEnding(
           .getAttribute("data-frames"),
       );
       assert.ok(later > 1, `${tag} ${shot}: an animated shot did not redraw`);
+    }
+    // Space (with nothing focused) and a click each move exactly one shot,
+    // and nothing else on the screen reacts.
+    if (i < 2 && i < expected.length - 1) {
+      if (i === 0) {
+        await page.evaluate(() =>
+          (document.activeElement as HTMLElement | null)?.blur(),
+        );
+        await page.keyboard.press("Space");
+      } else await page.locator(".cutscene").click();
+      await page.waitForFunction(
+        (prev) =>
+          document.querySelector(".cutscene")?.getAttribute("data-shot") !==
+          prev,
+        shot,
+        { timeout: 3000 },
+      );
+      await page.waitForTimeout(300);
+      assert.equal(
+        await page.locator(".cutscene").getAttribute("data-shot"),
+        expected[i + 1],
+        `${tag} ${shot}: one ${i === 0 ? "key press" : "click"} skipped a shot`,
+      );
+      assert.ok(
+        await tabToContinue(page),
+        `${tag} ${id}: Continue is not reachable with Tab after an advance`,
+      );
+      continue;
     }
     // Frame rate through a walking shot and into the next shot's cross-fade.
     if (

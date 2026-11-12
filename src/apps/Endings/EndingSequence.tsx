@@ -10,10 +10,14 @@ import { endingChat } from "../../content/chat";
 import { TypingIndicator } from "../Chat/Chat";
 import { motionMs } from "../../engine/vfx/effects";
 import {
+  advanceKeyVerdict,
+  createAdvanceGate,
   lineMs,
+  planSelected,
   planShots,
   PlannedShot,
   shotFadeMs,
+  shotsRecorded,
   speechSchedule,
 } from "../../engine/vfx/cutscene";
 import CutsceneCanvas from "./Cutscene";
@@ -101,7 +105,11 @@ export default function EndingSequence({
   onReturn: () => void;
   /** Closes the open windows one by one; returns how many it is closing. */
   onCloseWindows?: (staggerMs: number) => number;
-  /** Gallery replay: read nothing from the current run, change nothing. */
+  /**
+   * Gallery replay: reads nothing from the current run and changes nothing;
+   * the run-dependent shots are the ones recorded when the ending was first
+   * reached (none for an ending seen before that was recorded).
+   */
   replay?: boolean;
 }) {
   const g = useGame(),
@@ -121,7 +129,12 @@ export default function EndingSequence({
   const shots = useMemo(
     () =>
       step?.kind === "cutscene"
-        ? planShots(step.shots, runFlags, { reduceMotion, reduceFlashing })
+        ? replay
+          ? planSelected(shotsRecorded(step.shots, g.endingShots[id]), {
+              reduceMotion,
+              reduceFlashing,
+            })
+          : planShots(step.shots, runFlags, { reduceMotion, reduceFlashing })
         : [],
     [index],
   );
@@ -142,6 +155,52 @@ export default function EndingSequence({
     setSub(0);
     setIndex(after < 0 ? steps.length : after);
   }
+  /**
+   * Click, Space and Enter move to the next shot. One press is one shot:
+   * the position is remembered until the screen has moved on, and a held
+   * key (auto-repeat) does nothing. A focused button keeps its own action.
+   */
+  const gate = useRef(createAdvanceGate());
+  const advanceOnce = () => {
+    if (gate.current(`${index}:${sub}`)) next();
+  };
+  const advanceRef = useRef(advanceOnce);
+  advanceRef.current = advanceOnce;
+  const onCutscene = step?.kind === "cutscene";
+  useEffect(() => {
+    if (!onCutscene) return;
+    let consumed = "";
+    const down = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      const verdict = advanceKeyVerdict({
+        key: e.key,
+        repeat: e.repeat,
+        modified: e.ctrlKey || e.metaKey || e.altKey || e.shiftKey,
+        onControl: !!t?.closest(
+          "button, a, input, textarea, select, [contenteditable]",
+        ),
+      });
+      if (verdict === "pass") return;
+      // Nothing behind the cutscene sees this key.
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (verdict === "swallow") return;
+      consumed = e.key;
+      advanceRef.current();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.key !== consumed) return;
+      consumed = "";
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener("keydown", down, true);
+    window.addEventListener("keyup", up, true);
+    return () => {
+      window.removeEventListener("keydown", down, true);
+      window.removeEventListener("keyup", up, true);
+    };
+  }, [onCutscene]);
   // Each step's own moment.
   useEffect(() => {
     if (!step) return;
@@ -264,6 +323,10 @@ export default function EndingSequence({
       <div
         className={`ending-screen cutscene-screen ending-${id}`}
         data-step="cutscene"
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest("button")) return;
+          advanceOnce();
+        }}
       >
         <span className="eyebrow">
           {shot.headline ? "NEWS NOTIFICATION" : "AFTERWORD"}

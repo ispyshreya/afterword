@@ -67,6 +67,15 @@ export const shotFadeMs = (s: CutsceneSettings) =>
 export const shotsFor = (shots: readonly Shot[], flags: readonly string[]) =>
   shots.filter((s) => !s.when || flags.includes(s.when));
 
+/**
+ * The shots a gallery replay plays: the shared shots, plus exactly the
+ * run-dependent ones recorded when the ending was first reached.
+ */
+export const shotsRecorded = (
+  shots: readonly Shot[],
+  recorded: readonly string[] = [],
+) => shots.filter((s) => !s.when || recorded.includes(s.id));
+
 export type PlannedShot = Shot & {
   /** "animated" redraws on the clock; "held" is one frame. */
   frames: "animated" | "held";
@@ -81,8 +90,16 @@ export function planShots(
   flags: readonly string[],
   settings: CutsceneSettings,
 ): PlannedShot[] {
+  return planSelected(shotsFor(shots, flags), settings);
+}
+
+/** Frame and light policy for shots already chosen. */
+export function planSelected(
+  chosen: readonly Shot[],
+  settings: CutsceneSettings,
+): PlannedShot[] {
   const fadeMs = shotFadeMs(settings);
-  return shotsFor(shots, flags).map((s) => ({
+  return chosen.map((s) => ({
     ...s,
     frames: settings.reduceMotion || s.motion === "still" ? "held" : "animated",
     lightMode: !s.lights
@@ -192,3 +209,38 @@ export const blipsBetween = (
   from: number,
   to: number,
 ) => blips.filter((b) => b > from && b <= to);
+
+// ------------------------------------------------------------- advancing
+
+/** What the cutscene does with a key press: let it through, or take it. */
+export type KeyVerdict = "pass" | "swallow" | "advance";
+
+/**
+ * Space and Enter move to the next shot. A modified key or one pressed on a
+ * control (Continue, Pause, Back) is left alone so the control keeps its own
+ * action; a held key is swallowed so nothing behind the cutscene sees it,
+ * but it does not advance again.
+ */
+export function advanceKeyVerdict(ev: {
+  key: string;
+  repeat: boolean;
+  modified: boolean;
+  onControl: boolean;
+}): KeyVerdict {
+  if (ev.key !== " " && ev.key !== "Enter") return "pass";
+  if (ev.modified || ev.onControl) return "pass";
+  return ev.repeat ? "swallow" : "advance";
+}
+
+/**
+ * One advance per shot position: a second press or click that lands before
+ * the screen has moved on is ignored, so one input never skips two shots.
+ */
+export function createAdvanceGate() {
+  let last = "";
+  return (position: string) => {
+    if (last === position) return false;
+    last = position;
+    return true;
+  };
+}
