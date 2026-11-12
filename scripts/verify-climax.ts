@@ -8,9 +8,12 @@
 //      Motion), at most six at a time, and the frame rate stays at 55+;
 //   3. Reduce Flashing: no strip glitch at any point;
 //   4. the supervisor's line for the stage arrives in capitals;
-//   5. when the timer runs out: the crash phases in order (no torn screen
-//      with either setting), one crash only, then the ending, with nothing
-//      of the climax left on screen.
+//   5. when the wipe completes (the timer running out with two settings,
+//      the console's submit button with the other two): the crash phases
+//      in order (no torn screen with either setting), one crash only, then
+//      the ending, with nothing of the climax left on screen.
+// The run loads at a point in the melt stage (climaxStage), and the stage
+// mark on the screen must match it.
 // Prints settings, phases, counts and timings only (never story text).
 import { _electron as electron, Page } from "@playwright/test";
 import assert from "node:assert/strict";
@@ -21,6 +24,7 @@ import { initialData, pickData } from "../src/engine/state/store";
 import { chapterStartState } from "../src/engine/state/startAtChapter";
 import { REDUCED_MS } from "../src/engine/vfx/effects";
 import {
+  climaxStage,
   crashTimeline,
   MAX_FLIGHTS_PER_BATCH,
   MELT_MS,
@@ -170,8 +174,11 @@ export async function verifyClimax() {
   const capsLines = new Set(
     CLIMAX_LINES.map((l) => beatById[l.beat].lines[0] as string),
   );
+  assert.equal(climaxStage(WIPE_TOTAL_SECONDS - LOADED_AT), "melt");
   for (const combo of combos) {
-    const label = `motion=${combo.reduceMotion} flashing=${combo.reduceFlashing}`;
+    // Half the runs complete the wipe from the console instead of the timer.
+    const viaConsole = combo.reduceMotion !== combo.reduceFlashing;
+    const label = `motion=${combo.reduceMotion} flashing=${combo.reduceFlashing} end=${viaConsole ? "console" : "timer"}`;
     const app = await electron.launch({
       args: ["."],
       env: {
@@ -208,10 +215,9 @@ export async function verifyClimax() {
       await openProgram(page, "Chat");
       await openProgram(page, "Notes");
       // The stage is marked for its CSS.
-      assert.ok(
-        ["melt", "collapse"].includes(
-          (await page.locator(".stage").getAttribute("data-climax")) ?? "",
-        ),
+      assert.equal(
+        await page.locator(".stage").getAttribute("data-climax"),
+        "melt",
         `${label}: stage not marked`,
       );
       // 1. Notes melts away; Postbox and Chat stay.
@@ -306,15 +312,27 @@ export async function verifyClimax() {
           `${label}: ${log.maxFlights} flights`,
         );
       }
-      // 5. Run the timer out from the debug menu.
-      await page.keyboard.press("Control+Shift+D");
-      const panel = page.locator(".debug-panel");
-      await panel.waitFor();
-      await panel
-        .getByRole("button", { name: "Skip timers", exact: true })
-        .click();
-      await panel.getByRole("button", { name: "Close", exact: true }).click();
-      const start = Date.now();
+      // 5. Complete the wipe: run the timer out from the debug menu, or
+      // submit from the console.
+      let start: number;
+      if (viaConsole) {
+        const submit = page.getByRole("button", {
+          name: "Submit recovered materials to Trust & Safety",
+          exact: true,
+        });
+        await submit.waitFor();
+        start = Date.now();
+        await submit.click();
+      } else {
+        await page.keyboard.press("Control+Shift+D");
+        const panel = page.locator(".debug-panel");
+        await panel.waitFor();
+        await panel
+          .getByRole("button", { name: "Skip timers", exact: true })
+          .click();
+        await panel.getByRole("button", { name: "Close", exact: true }).click();
+        start = Date.now();
+      }
       await page.locator(".crash-screen").waitFor({ timeout: 5000 });
       await page.locator(".ending-screen").waitFor({ timeout: 15000 });
       const crashMs = Date.now() - start;

@@ -16,13 +16,13 @@ import { WIPE_TOTAL_SECONDS } from "../src/engine/systems/clock";
 import { climaxStage } from "../src/engine/vfx/climax";
 
 /** Seconds left on the wipe when the run is loaded. */
-const START = 155;
+const START = 215;
 /**
- * Sample until this many seconds are left (crosses the 140-second edge).
+ * Sample until this many seconds are left (crosses the 200-second edge).
  * The window sits in the climax's second stage, before windows of wiped
  * apps start melting away (vfx/climax.ts), so both views stay open.
  */
-const UNTIL = 137;
+const UNTIL = 197;
 
 export async function verifyWipeViews() {
   delete process.env.ELECTRON_RUN_AS_NODE;

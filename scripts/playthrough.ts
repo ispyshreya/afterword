@@ -531,7 +531,8 @@ async function finishRoute() {
     await page.locator(".wipe-bar").waitFor();
     // The wipe's climax (dev runs, where the debug menu forwards time): each
     // route acts while a window of a wiped app melts away behind the one it
-    // works in. Ending A lets the timer run out into the crash and reboot.
+    // works in. Ending A lets the timer run out into the crash and reboot;
+    // the tip route's wipe also completes, through the same crash.
     const climax = !appExe;
     if (climax) {
       await watchClimax();
@@ -583,6 +584,10 @@ async function finishRoute() {
       await page
         .getByRole("button", { name: "Submit to the newsroom →", exact: true })
         .click();
+      if (climax) {
+        await page.locator(".crash-screen").waitFor();
+        console.log("CLIMAX CRASH");
+      }
     } else {
       await actIn("Postbox");
       await page
@@ -643,23 +648,31 @@ async function finishRoute() {
     return (saves.autosave as { state?: { flags?: string[] } })?.state?.flags ?? [];
   });
   if (!appExe && target !== "E0") {
-    // The climax ran around the route's actions; only a wipe that ran out
-    // crashes, once, and nothing of it is left behind.
+    // The climax ran around the route's actions, and nothing of it is left
+    // behind (the crash count is checked once the epilogue is up).
     const log = await climaxLog();
     if (log.melts < 1) throw new Error("No window melted in the climax");
-    if (log.crashes !== (target === "A" ? 1 : 0))
-      throw new Error(`The crash screen showed ${log.crashes} times`);
     if (
       await page
         .locator(".os-window.melting, .climax-tint, .climax-flights")
         .count()
     )
       throw new Error("Climax layers were left on screen after the ending");
-    console.log("CLIMAX VERIFIED", target, log.melts, log.crashes);
   }
   await page.waitForFunction(
     () => document.querySelector(".ending-screen,.ending-finale") !== null,
   );
+  if (!appExe && target !== "E0") {
+    // A completed wipe crashes exactly once before its epilogue; a stopped
+    // one never does. Nothing of the crash is left on the epilogue.
+    const log = await climaxLog();
+    const crashes = target === "A" || target === "B" ? 1 : 0;
+    if (log.crashes !== crashes)
+      throw new Error(`The crash screen showed ${log.crashes} times`);
+    if (await page.locator(".crash-screen").count())
+      throw new Error("The crash screen was left over the epilogue");
+    console.log("CLIMAX VERIFIED", target, log.melts, log.crashes);
+  }
   const expected = {
     E0: "Closed",
     A: "Gentle Goodbye",

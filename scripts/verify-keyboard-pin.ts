@@ -23,6 +23,7 @@ import { isVoiceMessage } from "../src/content/media";
 import { appItems, viewOf } from "../src/content/visibility";
 import { chapterStartState } from "../src/engine/state/startAtChapter";
 import { GameData, initialData, pickData } from "../src/engine/state/store";
+import { climaxStage, stageRank } from "../src/engine/vfx/climax";
 import { passBoot } from "./boot";
 
 const CHAPTER = 5;
@@ -760,11 +761,17 @@ async function removalKeepsFocus(): Promise<string | null> {
   const base = chapterStartState(7, initialData());
   const model = (seconds: number) =>
     appItems("Relay", viewOf({ ...base, mounted: true, wipeSeconds: seconds }));
-  // The next edge at which a thread loses some messages but not all of them.
+  // The next edge at which a thread loses some messages but not all of them,
+  // early enough that the window is not melting away by then (vfx/climax.ts:
+  // the messages app is one that melts), with 20 s to spare.
   let start = 0;
   let thread = "";
   let doomed = "";
-  for (let s = 170; s > 12 && !start; s--) {
+  for (
+    let s = 260;
+    s > 12 && !start && stageRank(climaxStage(s - 20)) < stageRank("melt");
+    s--
+  ) {
     const now = model(s),
       next = model(s - 1);
     if (next.length >= now.length) continue;
