@@ -7,8 +7,8 @@
 - Phase B (only after owner go): E1-E4 (+R5), D1, D3, D4, D5, D7, S4-S7 (if slice proved), M1, O1-O2, T1, H1, SUMMARY.md Round 15 section.
 - Token rules: helpers search with rg, never read whole folders/big content files; all check output piped to files, read tail only. Helper runs full check list before its final commit. Manager runs the full suite only at the checkpoint(s) and at the end; between those, reviews helper summary, git diff --stat, diff scan and CI.
 - Owner save: fresh read-only backup with hashes in .scratch/owner-save-backup-2026-11-11/ (owner replayed since the 11-09 backup). Never touch; every change must keep it loading.
-- Current helper: 15-1
-- Current step: 15-1 helper (slice S1-S3, S8, D2, D6) starting
+- Current helper: none (15-1 complete)
+- Current step: Phase A checkpoint done; STOPPED for the owner's verdict on the slice
 - Continuations used (current helper): 0 of 2
 
 ### Round 15 log
@@ -20,6 +20,11 @@
 - 15-0 R9: helper commit 8d275dd (one voicemail line reworded, one supporting board card in the same chapter, scoped baselines/tests; report section in session-15-0.md); unit 820 -> 821; content checks reported pass. Helper session ended on a usage limit after committing (not a failure). Commit message spoiler-free. PASS. 15-0 complete.
 - CI on 24d1700, 865fa03, d60153e: Tests and UI routes success; Windows builds red only at the final upload step ("Artifact storage quota has been hit"; 37 stored artifacts). Build and tests inside that job pass. Account quota, not code; clearing old artifacts is the owner's call.
 - 15-1: helper started (S1-S3, S8, D2, D6). Continuations used: 0 of 2.
+- 15-1: helper hit a usage limit mid-work (no commits; uncommitted work in 13 files + 2 new). Resumed the same helper with its context (usage limit, not a failure; does not count as a continuation). Continuations used: 0 of 2.
+- 15-1: helper commits 2a6f4ca (S1-S3, S8, D2, D6 + unit tests), ccd5573 (route script plays the three puzzles), 9650fba (a11y sweep of new surfaces; test:deductions pre-solves chapter puzzles), 564854c (report + dev notes); unit 821 -> 852 (54 files); all checks reported pass (drag fps 162.7; a11y 0 failures, lowest 4.68:1 / 3.81:1 large). New optional save fields watchedUntil, renamed, osClockOffset (defaults 0 / {} / 0); backup copies load. Commit messages spoiler-free; diff scan clean (no TODO/placeholder/emoji; no story terms in test names or report). Owner decisions raised: tray ghost eyes closed when unwatched in every chapter; mid-chapter saves in Ch2/3/5 (incl. the Ch5 checkpoint) now need that chapter's new puzzle.
+- CHECKPOINT: manager full suite started on 564854c.
+- CHECKPOINT result on 564854c: unit 852/852 (54 files), build, ipc, shell, windows (drag 55+ fps), environment, a11y (0 failures; lowest 4.68:1 / 3.81:1 large), keyboard, audio, probe, deductions, routes E0/A/B/C/D all pass first time, no retries. No owner save file modified during the run; read-only backup hashes OK. npm run dist:win built release/Afterword Setup 1.0.0.exe and Afterword-1.0.0-portable.exe; release/SHA256SUMS.txt regenerated (289ef240..., 6cfc8b21...) and verified (release/ is git-ignored). Pushed.
+- Current step: STOPPED at the Phase A checkpoint, awaiting owner verdict on the slice. Do not start Phase B without an owner go.
 
 ## Round 14 (fix round from the owner's first blind playthrough)
 
