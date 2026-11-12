@@ -147,15 +147,15 @@ export const effects = {
     reducedMotion: still(80),
   },
   climax: {
-    full: "As the wipe runs, its climax escalates in stages: a deepening tint, glitch bursts closer together (every 20-30 s, then 14-20, 9-14 and 5-8 s), and in the last stage the wipe banner shudders by a pixel.",
+    full: "As the wipe runs, its climax escalates in stages: in the first minute small wallpaper flickers every 6-12 s; from the second minute a deepening tint and glitch bursts closer together (every 14-20 s, then 9-14 s from two minutes, and 5-8 s in the final 30 s), when the wipe banner also shudders by a pixel.",
     reduceMotion:
       "The tint changes instantly at each stage instead of easing; the banner does not shudder; bursts are the still tint.",
     reduceFlashing:
-      "Bursts stay at one every 20-30 s as gentle colour shifts, at every stage; the tint is a steady layer that never pulses.",
+      "Flickers become a slow dimming and bursts gentle colour shifts, at most one every 20-30 s at every stage; the tint is a steady layer that never pulses.",
     reducedMotion: still(),
   },
   windowMelt: {
-    full: "Windows of wiped apps sag, stretch and slide off the bottom of the stage in pixel steps over 1.4 s while drips run down their faces, one every 7 s, furthest back first.",
+    full: "Windows of wiped apps sag, stretch and slide off the bottom of the stage in pixel steps over 1.4 s while drips run down their faces, one every 7 s (every 4 s in the final 30 s), furthest back first.",
     reduceMotion:
       "The window fades out in 80 ms where it stands: no sag, slide or drips.",
     reduceFlashing: "Unchanged: nothing in the melt flashes.",
@@ -169,7 +169,7 @@ export const effects = {
     reducedMotion: still(80),
   },
   crashReboot: {
-    full: "When the wipe runs out: the screen tears into bands for 0.45 s, a pixel-style stop screen holds, then black, then a reboot card whose blocks light one by one, then the ending.",
+    full: "When the wipe completes: the screen tears into bands for 0.45 s, a pixel-style stop screen holds, then black, then a reboot card whose blocks light one by one, then the ending.",
     reduceMotion:
       "No torn bands; each screen replaces the last with an 80 ms fade (a 600 ms opacity fade when Reduce Flashing is on as well); the holds keep their timing.",
     reduceFlashing:

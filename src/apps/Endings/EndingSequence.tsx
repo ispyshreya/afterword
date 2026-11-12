@@ -62,8 +62,6 @@ function stepMs(
       return shot?.ms ?? 0;
     case "card":
       return 5000;
-    case "wipeCompletes":
-      return 3000;
     case "wipeFreezes":
       return reduceMotion ? 600 : 2500;
     case "chatTypingCloses":
@@ -420,15 +418,6 @@ export default function EndingSequence({
         </div>
       ) : step.kind === "toast" ? (
         <div className="ending-toast">{step.text}</div>
-      ) : step.kind === "wipeCompletes" ? (
-        <div className="wipe-complete">
-          <div className="progress-track">
-            <i style={{ width: `${Math.min(100, 97 + tick * 0.15)}%` }} />
-          </div>
-          <span>
-            {Math.min(100, Math.floor(97 + tick * 0.15))}% · Remote wipe
-          </span>
-        </div>
       ) : step.kind === "inbox" ? (
         <div className="ending-text inbox-mail">
           From: {step.from}

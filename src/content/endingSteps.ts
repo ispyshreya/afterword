@@ -20,8 +20,6 @@ export type EndingStep =
   | { kind: "cutscene"; shots: Shot[] }
   /** A text card; `silent` cards are black and wordless around the text. */
   | { kind: "card"; text: string; silent?: boolean }
-  /** The wipe bar runs on to 100% anyway. */
-  | { kind: "wipeCompletes" }
   /** The wipe bar freezes at 97%, glitches and stops. */
   | { kind: "wipeFreezes" }
   /** The supervisor's chat window shows typing, then closes on its own. */
@@ -76,8 +74,9 @@ export const endingSteps: Record<EndingId, EndingStep[]> = {
     // The last shot: the player's own camera light comes on, and stays.
     { kind: "ledShot", ms: 1000, final: true },
   ],
+  // The wipe completes before this epilogue: the shell plays its crash and
+  // reboot first (engine/vfx/climax.ts), as for the ending above.
   B: [
-    { kind: "wipeCompletes" },
     // The closing line is the cutscene's last shot.
     { kind: "cutscene", shots: endingCutscenes.B },
     { kind: "credits", lantern: "flicker" },

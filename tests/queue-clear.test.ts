@@ -53,7 +53,7 @@ import {
 } from "../src/engine/state/store";
 import { chapterStartState } from "../src/engine/state/startAtChapter";
 import { queueClearNote } from "../src/engine/state/progression";
-import { CLIMAX_LINES } from "../src/content/chapters/ch7";
+import { CLIMAX_LINES, WIPE_WATCH_SECONDS } from "../src/content/chapters/ch7";
 import {
   onChatDelivered,
   startChatPacer,
@@ -270,6 +270,8 @@ describe("additions only", () => {
     // The wipe's climax lines (round 15, E1): their beats and rules.
     ...CLIMAX_LINES.flatMap((l) => [l.beat, `${l.beat}.line`]),
   ]);
+  // The wipe's start (round 15, 15-3b) also starts the watched state for
+  // the climax's first stage; compared without it, checked on its own.
   const earlierShape = (r: Rule): Rule =>
     r.id === "ch3.unlockSeen"
       ? {
@@ -280,7 +282,15 @@ describe("additions only", () => {
             { chat: "ch3.unlockReact" },
           ],
         }
-      : r;
+      : r.id === "ch7.wipeStarted"
+        ? { ...r, do: r.do.filter((a) => !("watch" in a)) }
+        : r;
+  test("the wipe's start now also starts the watched state", () => {
+    const r = storyRules.find((x) => x.id === "ch7.wipeStarted")!;
+    expect(r.do.filter((a) => "watch" in a)).toEqual([
+      { watch: WIPE_WATCH_SECONDS },
+    ]);
+  });
   test("the smart-home reaction now starts the watched state", () => {
     const r = storyRules.find((x) => x.id === "ch3.unlockSeen")!;
     expect(r.do).toEqual([

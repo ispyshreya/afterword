@@ -4093,14 +4093,6 @@ button.saved-frame:focus-visible {
   box-shadow: 4px 4px 0 #2a1b3355;
   animation: toast-in 0.6s;
 }
-.wipe-complete {
-  width: min(640px, 80%);
-  font-family: "VT323";
-  font-size: 20px;
-}
-.wipe-complete .progress-track i {
-  background: var(--danger, #c8243b);
-}
 .last-chat.fading {
   opacity: 0;
   transition: opacity 1.4s ease;

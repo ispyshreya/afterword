@@ -35,16 +35,22 @@ export const tidepoolHints: readonly [string, string, string] = [
 export const WIPE_AFTER_MOUNT_SECONDS = 180;
 
 /**
+ * Seconds the camera light watches the desktop once the wipe starts: the
+ * whole of the climax's first stage (engine/vfx/climax.ts).
+ */
+export const WIPE_WATCH_SECONDS = 60;
+
+/**
  * The supervisor's lines during the wipe's climax, by seconds into the
- * wipe, one per climax stage after the first (engine/vfx/climax.ts). A line
+ * wipe, from the climax's second stage on (engine/vfx/climax.ts). A line
  * only fires inside its own window, so a run loaded late in the wipe gets
  * the line for where it is, not a pile of earlier ones.
  */
 export const CLIMAX_LINES: readonly { beat: string; at: number }[] = [
-  { beat: "ch7.climax1", at: 90 },
-  { beat: "ch7.climax2", at: 170 },
-  { beat: "ch7.climax3", at: 225 },
-  { beat: "ch7.climax4", at: 270 },
+  { beat: "ch7.climax1", at: 70 },
+  { beat: "ch7.climax2", at: 130 },
+  { beat: "ch7.climax3", at: 200 },
+  { beat: "ch7.climax4", at: 275 },
 ];
 
 export const rules = chapterRules(7, [
@@ -82,7 +88,12 @@ export const rules = chapterRules(7, [
     id: "ch7.wipeStarted",
     when: { event: "wipeStarted" },
     // Sending opens with the wipe: say so where the player will see it.
-    do: [{ chat: "ch7.wipe" }, { toast: SEND_OPEN_TOAST }],
+    // The camera light watches through the climax's first stage.
+    do: [
+      { chat: "ch7.wipe" },
+      { toast: SEND_OPEN_TOAST },
+      { watch: WIPE_WATCH_SECONDS },
+    ],
   },
   ...CLIMAX_LINES.map(({ beat, at }, i) => ({
     id: `${beat}.line`,

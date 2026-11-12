@@ -3,6 +3,7 @@ import { useGame } from "../state/store";
 import { triggers } from "../systems/triggers";
 import { chapterTitle } from "../../content/chapters";
 import { nextFlickerDelay } from "./schedule";
+import { climaxFlickerDelay, climaxStage } from "./climax";
 
 let grainTile: string | null = null;
 /** A 128 px tile of soft grey noise, drawn once. */
@@ -46,17 +47,21 @@ export function FilmGrain() {
 
 /**
  * The wallpaper flicker: one frame where it turns darker (level 1+, every
- * 90–180 s), and on the story beat that asks for it. Reduce Flashing turns it
- * into a slow dimming. Rendered just above the wallpaper, under the icons.
+ * 90–180 s), and on the story beat that asks for it. In the wipe's first
+ * stage the flickers come every 6–12 s (vfx/climax.ts; 20–30 s with Reduce
+ * Flashing). Reduce Flashing turns it into a slow dimming. Rendered just
+ * above the wallpaper, under the icons.
  */
 export function WallpaperFlicker() {
   const level = useGame((s) => s.corruption),
     gentle = useGame((s) => s.settings.reduceFlashing),
+    climax = useGame((s) => climaxStage(s.wipeSeconds)),
     [on, setOn] = useState(0);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const plan = () => {
-      const ms = nextFlickerDelay(level);
+      const ms =
+        climaxFlickerDelay(climax, gentle) ?? nextFlickerDelay(level);
       if (ms === null) return;
       timer = setTimeout(() => {
         setOn((n) => n + 1);
@@ -71,7 +76,7 @@ export function WallpaperFlicker() {
       clearTimeout(timer);
       off();
     };
-  }, [level]);
+  }, [level, climax, gentle]);
   const [shown, setShown] = useState(false);
   useEffect(() => {
     if (!on) return;

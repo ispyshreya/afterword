@@ -199,7 +199,7 @@ describe("endings play in the specified order", () => {
       "credits",
       "ledShot",
     ]);
-    expect(kinds("B")).toEqual(["wipeCompletes", "cutscene", "credits"]);
+    expect(kinds("B")).toEqual(["cutscene", "credits"]);
     expect(kinds("C")).toEqual([
       "wipeFreezes",
       "chatTypingCloses",

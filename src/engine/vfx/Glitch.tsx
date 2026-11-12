@@ -18,9 +18,10 @@ const GENTLE_MS = 1200;
  * still tint for 80 ms (softer when Reduce Flashing is on too).
  *
  * Bursts come from `glitchBurst()` (story beats) and on their own at
- * corruption level 5 and while the wipe runs: every 20–30 s at first, then
- * closer together as its climax escalates (vfx/climax.ts). Reduce Flashing
- * keeps the 20–30 s cadence throughout.
+ * corruption level 5 and while the wipe runs: from its second stage on,
+ * closer and closer together as its climax escalates (vfx/climax.ts; the
+ * first stage has small wallpaper flickers instead). Reduce Flashing keeps
+ * a 20–30 s cadence throughout.
  */
 export default function GlitchLayer() {
   const burst = useFx((s) => s.glitch),

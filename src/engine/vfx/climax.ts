@@ -7,14 +7,17 @@ import type { EndingId } from "../../content/endings";
  * the wipe's own clock (`wipeSeconds`, the seconds left), so the story state
  * never waits on it and a test can walk the whole schedule.
  *
- * Stages, by seconds into the wipe:
- *   steady   – the wipe as it always was (bar, batches, bursts every 20-30 s);
- *   unease   – bursts come faster, a deeper tint, deleted files fly to the bin;
- *   melt     – windows of wiped apps melt off the bottom of the stage;
- *   collapse – bursts close together, the bar shudders, the last windows go.
- * When the timer runs out the screen fakes a crash, goes black and reboots
- * into the ending. Endings reached any other way cut straight to their own
- * sequence (no crash, no second reboot).
+ * Stages, by seconds into the wipe (paced so a quick player sees them):
+ *   steady   – 0:00-1:00: files vanish batch by batch, the batch ticks, the
+ *              camera light watches, small wallpaper flickers;
+ *   unease   – 1:00-2:00: glitch bursts, a colour shift, deleted files fly
+ *              to the bin, the supervisor starts writing in capitals;
+ *   melt     – from 2:00: windows of wiped apps melt off the stage;
+ *   collapse – the final 30 s: everything at full intensity (bursts close
+ *              together, the bar shudders, the last windows go faster).
+ * Every ending in which the wipe completes (the bar reaches 100%) fakes a
+ * crash, goes black and reboots into its epilogue, once. Endings that stop
+ * the wipe cut straight to their own sequence (no crash, no reboot).
  *
  * Nothing here removes or blocks anything an ending needs: only windows of
  * apps in MELT_APPS melt, a melting window never takes the pointer, and the
@@ -25,9 +28,9 @@ export type ClimaxStage = "steady" | "unease" | "melt" | "collapse";
 /** Seconds into the wipe at which each stage begins, in order. */
 export const CLIMAX_STAGES: readonly { stage: ClimaxStage; from: number }[] = [
   { stage: "steady", from: 0 },
-  { stage: "unease", from: 75 },
-  { stage: "melt", from: 165 },
-  { stage: "collapse", from: 245 },
+  { stage: "unease", from: 60 },
+  { stage: "melt", from: 120 },
+  { stage: "collapse", from: WIPE_TOTAL_SECONDS - 30 },
 ];
 
 /** Seconds since the wipe began, or null when it is not running. */
@@ -55,26 +58,58 @@ export const stageRank = (stage: ClimaxStage | null) =>
 type Rand = () => number;
 const between = (rand: Rand, lo: number, hi: number) => lo + rand() * (hi - lo);
 
-/** Milliseconds between glitch bursts per stage (full effects). */
-export const CLIMAX_GLITCH_MS: Record<ClimaxStage, readonly [number, number]> =
-  {
-    steady: [20000, 30000],
-    unease: [14000, 20000],
-    melt: [9000, 14000],
-    collapse: [5000, 8000],
-  };
+/**
+ * Milliseconds between glitch bursts per stage (full effects). The first
+ * stage has none of its own: small wallpaper flickers stand in for them.
+ */
+export const CLIMAX_GLITCH_MS: Record<
+  ClimaxStage,
+  readonly [number, number] | null
+> = {
+  steady: null,
+  unease: [14000, 20000],
+  melt: [9000, 14000],
+  collapse: [5000, 8000],
+};
 
 /**
- * Milliseconds until the next burst during the wipe. Reduce Flashing keeps
- * the spec's base cadence (20-30 s) at every stage, so the gentle colour
- * shift that replaces a burst never comes in quick succession.
+ * Reduce Flashing's cadence, the spec's base wipe cadence: one gentle
+ * change every 20-30 s at most, whatever the stage.
+ */
+export const GENTLE_CADENCE_MS: readonly [number, number] = [20000, 30000];
+
+/**
+ * Milliseconds until the next burst during the wipe, or null when the stage
+ * has none. Reduce Flashing keeps the gentle cadence at every stage that
+ * bursts, so the colour shift that replaces a burst never comes in quick
+ * succession.
  */
 export function climaxGlitchDelay(
   stage: ClimaxStage,
   reduceFlashing: boolean,
   rand: Rand = Math.random,
-): number {
-  const [lo, hi] = CLIMAX_GLITCH_MS[reduceFlashing ? "steady" : stage];
+): number | null {
+  const range = CLIMAX_GLITCH_MS[stage];
+  if (!range) return null;
+  const [lo, hi] = reduceFlashing ? GENTLE_CADENCE_MS : range;
+  return between(rand, lo, hi);
+}
+
+/** Milliseconds between the first stage's small wallpaper flickers. */
+export const CLIMAX_FLICKER_MS: readonly [number, number] = [6000, 12000];
+
+/**
+ * Milliseconds until the next small wallpaper flicker of the wipe, or null
+ * outside the first stage (bursts take over from there). Reduce Flashing
+ * spaces the slow dimming that replaces a flicker at the gentle cadence.
+ */
+export function climaxFlickerDelay(
+  stage: ClimaxStage | null,
+  reduceFlashing: boolean,
+  rand: Rand = Math.random,
+): number | null {
+  if (stage !== "steady") return null;
+  const [lo, hi] = reduceFlashing ? GENTLE_CADENCE_MS : CLIMAX_FLICKER_MS;
   return between(rand, lo, hi);
 }
 
@@ -115,8 +150,10 @@ export const ENDING_APPS: readonly string[] = [
   "TIDEPOOL",
 ];
 
-/** One window melts at most this often, from the melt stage on. */
+/** One window melts at most this often in the melt stage. */
 export const MELT_EVERY_SECONDS = 7;
+/** ...and this often in the final stage, at full intensity. */
+export const MELT_EVERY_SECONDS_COLLAPSE = 4;
 /** How long a window takes to melt off the stage. */
 export const MELT_MS = 1400;
 
@@ -131,7 +168,11 @@ export function meltDue(
     stageRank(climaxStage(wipeSeconds)) < stageRank("melt")
   )
     return false;
-  return lastMeltAt === null || elapsed - lastMeltAt >= MELT_EVERY_SECONDS;
+  const every =
+    climaxStage(wipeSeconds) === "collapse"
+      ? MELT_EVERY_SECONDS_COLLAPSE
+      : MELT_EVERY_SECONDS;
+  return lastMeltAt === null || elapsed - lastMeltAt >= every;
 }
 
 export type MeltCandidate = {
@@ -209,16 +250,19 @@ export const CLIMAX_TINT_MS = 4000;
 // --- Leaving the wipe ----------------------------------------------------------
 
 /**
- * How the desktop leaves for an ending. The fake crash and reboot play only
- * when the wipe ran to the end (the one ending the timer gives, without a
- * hand-over); every other ending cuts to its own sequence.
+ * Endings in which the wipe completes: its bar reaches 100%, whichever way
+ * the ending was reached. The others stop the wipe or never start it.
+ */
+export const WIPE_COMPLETES: readonly EndingId[] = ["A", "B"];
+
+/**
+ * How the desktop leaves for an ending. Every ending in which the wipe
+ * completes fakes a crash and reboots into its epilogue; the others cut to
+ * their own sequence.
  */
 export type ClimaxExit = "crash" | "cut";
-export function climaxExit(
-  ending: EndingId | null,
-  flags: readonly string[],
-): ClimaxExit {
-  return ending === "A" && !flags.includes("handedOver") ? "crash" : "cut";
+export function climaxExit(ending: EndingId | null): ClimaxExit {
+  return ending !== null && WIPE_COMPLETES.includes(ending) ? "crash" : "cut";
 }
 
 export type CrashPhase = "tear" | "stop" | "black" | "reboot";

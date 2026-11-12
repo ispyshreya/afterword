@@ -221,10 +221,10 @@ export default function App() {
     });
   }, [g.settings]);
   const closeAllWindows = () => wm.windows.forEach((w) => wm.close(w.id));
-  // A wipe that runs to the end crashes and reboots into its ending once;
-  // every other ending goes straight to its own sequence.
+  // An ending in which the wipe completes crashes and reboots into its
+  // epilogue once; every other ending goes straight to its own sequence.
   const crashing =
-    !!g.ending && !replay && !rebooted && climaxExit(g.ending, g.flags) === "crash";
+    !!g.ending && !replay && !rebooted && climaxExit(g.ending) === "crash";
   useEffect(() => {
     if (!g.ending) setRebooted(false);
   }, [g.ending]);
