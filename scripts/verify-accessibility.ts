@@ -155,6 +155,7 @@ type StateView = {
 const READER_STATES: StateView[] = [
   { name: "Postbox reader", program: "Postbox", steps: [".item-list .item", ".reader"] },
   { name: "Notes reader", program: "Notes", steps: ['.notes-sidebar > button[draggable="true"]', ".reader"] },
+  { name: "Notes closed note", program: "Notes", steps: [".closed-note", "[data-closed-note]"] },
   { name: "Snapshots photo", program: "Snapshots", steps: [".photo-grid .photo-open", ".polaroid.large"] },
   { name: "Waveline recording", program: "Waveline", steps: ['.audio-sidebar > button[draggable="true"]', ".reader"] },
   { name: "Driftwood page", program: "Driftwood", steps: ['.browser-sidebar > button[draggable="true"]', ".reader"] },
@@ -300,6 +301,39 @@ async function openState(page: Page, s: StateView) {
   }
   return true;
 }
+
+/**
+ * Dialogs outside the app windows: the explorer's Rename box (with a name
+ * it refuses, so its message shows) and the tray's Date & time panel (set
+ * by hand, so its fields are enabled). Each opener returns false when the
+ * dialog did not appear.
+ */
+const DIALOG_STATES: { name: string; open: (page: Page) => Promise<boolean> }[] = [
+  {
+    name: "Rename dialog",
+    open: async (page) => {
+      if (!(await openState(page, { name: "My Files", program: "My Files", steps: [] }))) return false;
+      await page.locator(".os-window.active").getByRole("textbox", { name: "Search files", exact: true }).fill("memo");
+      await page.waitForTimeout(200);
+      await page.locator(".os-window.active .file-pane button").first().click({ button: "right" });
+      await page.locator(".context-menu").getByRole("menuitem", { name: "Rename", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Rename" });
+      await dialog.getByLabel("New name", { exact: true }).fill("a/b");
+      await dialog.getByRole("button", { name: "Rename", exact: true }).click();
+      return (await dialog.locator(".rename-problem").innerText()).length > 0;
+    },
+  },
+  {
+    name: "Date and time panel",
+    open: async (page) => {
+      await closeAll(page);
+      await page.locator(".tray-clock").click();
+      const panel = page.getByRole("dialog", { name: "Date and time" });
+      await panel.getByRole("checkbox", { name: "Set time automatically", exact: true }).uncheck();
+      return panel.getByLabel("Date", { exact: true }).isEnabled();
+    },
+  },
+];
 
 /** Right-click the state's target. Opens the menu; false if it did not. */
 async function openMenuOn(page: Page, m: StateView & { target: string }) {
@@ -730,6 +764,15 @@ async function main() {
             .click();
           await page.waitForTimeout(150);
         } else missing.add(m.name + " (properties)");
+      }
+      for (const d of DIALOG_STATES) {
+        if (!(await d.open(page).catch(() => false))) {
+          missing.add(d.name);
+          continue;
+        }
+        await contrastPass(page, level, failures, counts, "dialog");
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(150);
       }
       await closeAll(page);
     } finally {

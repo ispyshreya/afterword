@@ -93,8 +93,15 @@ async function profile(state: GameData) {
 }
 
 async function launch(chapter: number): Promise<ElectronApplication> {
+  const start = chapterStartState(chapter, initialData());
+  // The chapter's desktop puzzle (not a supervisor line) counts as done:
+  // the route script plays it; this check is about the pages.
+  const puzzleFlags = mustDoFor(chapter).flatMap((m) =>
+    !m.line && "flag" in m.done ? [m.done.flag] : [],
+  );
   const state: GameData = {
-    ...chapterStartState(chapter, initialData()),
+    ...start,
+    flags: [...new Set([...start.flags, ...puzzleFlags])],
     started: true,
   };
   carried = new Set(state.evidence);
