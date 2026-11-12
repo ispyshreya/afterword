@@ -6,7 +6,16 @@ import * as ch4 from "./ch4";
 import * as ch5 from "./ch5";
 import * as ch6 from "./ch6";
 import * as ch7 from "./ch7";
-import { Condition, MustDo, ObjectiveDef, registerTasks, Rule } from "../rules";
+import {
+  Condition,
+  DesktopPuzzle,
+  MustDo,
+  ObjectiveDef,
+  puzzleQuestionState,
+  registerTasks,
+  Rule,
+  RuleState,
+} from "../rules";
 import { deductions } from "../deductions";
 
 /**
@@ -101,25 +110,36 @@ export type PuzzleHint = {
   /** The must-do item the puzzle completes. */
   mustDo: string;
 };
+/**
+ * Every desktop puzzle, in chapter order. A chapter declares its own in
+ * `puzzles` (see DesktopPuzzle in ../rules): hook, Notebook question and
+ * payoff, plus its must-do item and hints.
+ */
+export const desktopPuzzles: readonly DesktopPuzzle[] = chapters.flatMap(
+  (c) => (c as { puzzles?: readonly DesktopPuzzle[] }).puzzles ?? [],
+);
+/** The puzzles whose Notebook question shows now, and how it stands. */
+export const puzzleQuestions = (s: RuleState) =>
+  desktopPuzzles.flatMap((p) => {
+    const state = puzzleQuestionState(p, s);
+    return state ? [{ puzzle: p, state }] : [];
+  });
+
+const fromPuzzle = (p: DesktopPuzzle): PuzzleHint => ({
+  id: p.id,
+  hints: p.hints,
+  open: p.hintOpen,
+  mustDo: p.mustDo.id,
+});
 export const puzzleHints: PuzzleHint[] = [
-  {
-    id: ch2.MISNAMED_HINT,
-    hints: ch2.misnamedHints,
-    open: ch2.misnamedHintOpen,
-    mustDo: "ch2.misnamed",
-  },
+  ...desktopPuzzles.filter((p) => p.chapter < 3).map(fromPuzzle),
   {
     id: ch3.WATCH_HINT,
     hints: ch3.watchHints,
     open: ch3.watchHintOpen,
     mustDo: "ch3.watchNoticed",
   },
-  {
-    id: ch5.TIMED_HINT,
-    hints: ch5.timedHints,
-    open: ch5.timedHintOpen,
-    mustDo: "ch5.timedNote",
-  },
+  ...desktopPuzzles.filter((p) => p.chapter >= 3).map(fromPuzzle),
 ];
 
 /** The Notebook's page for chapters without deductions. */

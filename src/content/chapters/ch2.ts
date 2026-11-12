@@ -1,8 +1,16 @@
-import { chapterRules, Condition, MustDo, ObjectiveDef, Rule } from "../rules";
+import {
+  chapterRules,
+  Condition,
+  DesktopPuzzle,
+  MustDo,
+  ObjectiveDef,
+  puzzleTasks,
+  Rule,
+} from "../rules";
 import { chatDeliveries } from "../pins";
 import { episodeMaterials, relayThreads } from "./taskLists";
 import { revealedFlag } from "../index";
-import { MISNAMED_FILE, MISNAMED_RECORDING } from "../recovered";
+import { laptopNote, MISNAMED_FILE, MISNAMED_RECORDING } from "../recovered";
 
 // Chapter 2 — "Dead Air".
 
@@ -42,12 +50,6 @@ export const mustDo: MustDo[] = chatDeliveries
 export const MISNAMED_SOLVED = revealedFlag(MISNAMED_RECORDING);
 export const MISNAMED_SEEN_NOTE =
   "That memo in My Files is far too big to be a few lines of text… it reads like a recording that got the wrong name.";
-mustDo.push({
-  id: "ch2.misnamed",
-  done: { flag: MISNAMED_SOLVED },
-  note: "There was a memo in My Files that wouldn’t read like text. I should go back and look at it properly.",
-});
-
 /** Professor's hints once the memo has been opened as text (Notebook). */
 export const MISNAMED_HINT = "ch2.misnamed";
 export const misnamedHints: readonly [string, string, string] = [
@@ -62,6 +64,39 @@ export const misnamedHintOpen: Condition = {
     { notFlag: MISNAMED_SOLVED },
   ],
 };
+
+/** The memo as a puzzle: hook, Notebook question and payoff (see DesktopPuzzle). */
+export const misnamedPuzzle: DesktopPuzzle = {
+  id: MISNAMED_HINT,
+  chapter: 2,
+  hooks: [
+    {
+      task: {
+        id: "ch2.voiceMemos",
+        text: "Check Voice Memos in My Files for damaged files",
+        counter: { of: { opened: [MISNAMED_FILE] }, target: 1 },
+        doneWhen: { flag: MISNAMED_SOLVED },
+      },
+    },
+    { note: laptopNote.id },
+  ],
+  question: "Why won’t that voice memo open properly?",
+  met: { opened: MISNAMED_FILE },
+  solved: { flag: MISNAMED_SOLVED },
+  answer:
+    "It was a recording saved under the wrong name. Wren talks about Devan in it… she wasn’t sure he sent those messages either. I should check when they were really sent.",
+  payoff: { item: MISNAMED_RECORDING, feeds: "D2.1" },
+  mustDo: {
+    id: "ch2.misnamed",
+    done: { flag: MISNAMED_SOLVED },
+    note: "There was a memo in My Files that wouldn’t read like text. I should go back and look at it properly.",
+  },
+  hints: misnamedHints,
+  hintOpen: misnamedHintOpen,
+};
+export const puzzles: DesktopPuzzle[] = [misnamedPuzzle];
+tasks.push(...puzzleTasks(puzzles));
+mustDo.push(...puzzles.map((p) => p.mustDo));
 
 /** Timed supervisor lines (see pins.ts): opening a file schedules, playback sends. */
 const deliveryRules: Rule[] = chatDeliveries.flatMap((d) => [

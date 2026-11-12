@@ -1,6 +1,14 @@
-import { Action, chapterRules, Condition, MustDo, ObjectiveDef } from "../rules";
+import {
+  Action,
+  chapterRules,
+  Condition,
+  DesktopPuzzle,
+  MustDo,
+  ObjectiveDef,
+  puzzleTasks,
+} from "../rules";
 import { revealedFlag } from "../index";
-import { timedNote } from "../recovered";
+import { laptopNote, timedNote } from "../recovered";
 import { episodeMaterials } from "./taskLists";
 
 // Chapter 5 — "Undertow". The false ending lives here.
@@ -28,13 +36,6 @@ export const tasks: ObjectiveDef[] = [
 export const TIMED_SOLVED = revealedFlag(timedNote.id);
 export const TIMED_SEEN_NOTE =
   "That note closed itself the night it was written… by the laptop’s clock. A laptop only knows the time it’s told.";
-export const mustDo: MustDo[] = [
-  {
-    id: "ch5.timedNote",
-    done: { flag: TIMED_SOLVED },
-    note: "There’s a note in Notes that locked itself before I could read it. I wonder what day the laptop thinks it is.",
-  },
-];
 export const TIMED_HINT = "ch5.timedNote";
 export const timedHints: readonly [string, string, string] = [
   "Professor is asleep on the closed note in Notes. It goes by the laptop’s clock, not by the real day.",
@@ -44,6 +45,41 @@ export const timedHints: readonly [string, string, string] = [
 export const timedHintOpen: Condition = {
   all: [{ chapter: 5 }, { opened: timedNote.card }, { notFlag: TIMED_SOLVED }],
 };
+
+/** The note as a puzzle: hook, Notebook question and payoff (see DesktopPuzzle). */
+export const timedPuzzle: DesktopPuzzle = {
+  id: TIMED_HINT,
+  chapter: 5,
+  hooks: [
+    {
+      task: {
+        id: "ch5.expiredNotes",
+        text: "Clear expired notes out of Notes",
+        counter: { of: { opened: [timedNote.card] }, target: 1 },
+        doneWhen: { flag: TIMED_SOLVED },
+      },
+    },
+    // The closed card's new-item mark (content/news.ts newsKey).
+    { dot: `Notes::${timedNote.card}` },
+    { note: laptopNote.id },
+  ],
+  question: "Why did that note in Notes lock itself before I could read it?",
+  met: { opened: timedNote.card },
+  solved: { flag: TIMED_SOLVED },
+  answer:
+    "It only wanted the laptop’s clock turned back. And Wren wrote down how she locked her session notes… that’s how they open.",
+  payoff: { item: timedNote.id, feeds: "D5.2" },
+  mustDo: {
+    id: "ch5.timedNote",
+    done: { flag: TIMED_SOLVED },
+    note: "There’s a note in Notes that locked itself before I could read it. I wonder what day the laptop thinks it is.",
+  },
+  hints: timedHints,
+  hintOpen: timedHintOpen,
+};
+export const puzzles: DesktopPuzzle[] = [timedPuzzle];
+tasks.push(...puzzleTasks(puzzles));
+export const mustDo: MustDo[] = puzzles.map((p) => p.mustDo);
 
 /** People an incident report can never reach. */
 const staff = ["marcus", "kessler"];

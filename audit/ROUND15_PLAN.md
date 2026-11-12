@@ -42,3 +42,14 @@ T1 Trailer/screenshot mode (debug builds and --capture only): hide cursor/HUD,
 loop and jump to set pieces. H1 dist:win + regenerate release/SHA256SUMS.txt.
 Order: 15-0 = R1-R4, R6-R8; 15-1 slice = S1-S3, S8, D2, D6, then CHECKPOINT.
 Phase B: E1-E4 (+R5), then D1, D3, D4, D5, D7, S4-S7, M1, O1-O2, T1, H1.
+
+Puzzle hook rule (every desktop puzzle, D1-D7 and any later one): declare it as
+a `DesktopPuzzle` in its chapter file's `puzzles` list (src/content/rules.ts).
+It needs (1) a hook that sends the player there: a Marcus surface task, a Wren
+note or a new-item dot (Round 14 dots); (2) an open Notebook question that
+appears when the player first meets the puzzle and turns into a short answer
+in the player's voice once solved; (3) a payoff item that helps with one of
+the same chapter's deduction pages. The record also carries the must-do item
+and the three-tier Professor hint. tests/puzzle-hooks.test.ts checks every
+registered puzzle has all three parts and that its question opens and
+resolves.

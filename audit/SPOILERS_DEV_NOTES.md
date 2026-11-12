@@ -826,3 +826,28 @@ word blank ("The vice president in {2} is the same man as the founder in
 - The supervisor's line reuses the Chapter 3 "clock drift" excuse. Story
   time (`inGameClock`), chat times, evidence dates and save times are not
   touched; only the tray and the Date & time panel show the offset.
+
+## Round 15 (helper 15-2): puzzle hooks, payoffs
+
+### D2 misnamed recording (Chapter 2)
+- Hook: Marcus surface task "Check Voice Memos in My Files for damaged files"
+  (done on opening the memo, or once solved); Wren's laptop-habits note.
+- Notebook question: "Why won't that voice memo open properly?"; answer
+  says Wren doubted Devan sent the messages and to check when they were sent.
+- Payoff (feeds D2.1, also nudges D2.3): the memo now has Wren saying Devan
+  swears he never sent the parking message, he was on his live cooking
+  stream that night, her phone says 9:41, and he says he wrote to her after
+  but she never saw it ("look at where those messages came from, look at the
+  times"). Matches E_DEVAN_THREAT (Dec 20 9:41 PM), E_DEVAN_LIVESTREAM
+  (9:00-10:30 PM) and the junked plea. Duration 48 -> 81 s.
+
+### D6 timed note (Chapter 5)
+- Hook: Marcus surface task "Clear expired notes out of Notes" (done on
+  opening the closed card, or once solved); the closed card's new-item dot;
+  the laptop-habits note.
+- Notebook question: "Why did that note in Notes lock itself before I could
+  read it?"; answer points at the session-notes key.
+- Payoff (feeds D5.2): new to-do 4 says she locked the session notes with the
+  place and year from the first Corkboard card, run together
+  (the top-left Corkboard card: Wharf Row, 2009 -> WharfRow2009). The note
+  never spells the password.

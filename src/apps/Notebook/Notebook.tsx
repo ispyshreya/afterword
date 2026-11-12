@@ -6,8 +6,9 @@ import {
   tidepoolHints,
   SETTLING_NOTE,
   puzzleHints,
+  puzzleQuestions,
 } from "../../content/chapters";
-import { meets } from "../../content/rules";
+import { DesktopPuzzle, meets } from "../../content/rules";
 import { useGame } from "../../engine/state/store";
 import {
   chapterHeld,
@@ -123,6 +124,11 @@ export function QuestionsTab() {
             locked={i > 0 && !g.deductionsSolved.includes(pages[i - 1].id)}
           />
         ))}
+        {/* Desktop puzzles the player has met: an open question until
+            solved, then what it turned out to be. */}
+        {puzzleQuestions(g).map(({ puzzle, state }) => (
+          <PuzzleQuestion key={puzzle.id} puzzle={puzzle} state={state} />
+        ))}
         {g.notebookNotes.map((n) => (
           <p className="handwriting" key={n}>
             {n}
@@ -170,6 +176,36 @@ export function QuestionsTab() {
       </div>
       {pages.length > 0 && <CardTray />}
     </div>
+  );
+}
+
+/** A desktop puzzle's question page: open, then answered in a few words. */
+function PuzzleQuestion({
+  puzzle,
+  state,
+}: {
+  puzzle: DesktopPuzzle;
+  state: "open" | "answered";
+}) {
+  return state === "answered" ? (
+    <article
+      className="deduction-page solved fact puzzle-question"
+      data-puzzle={puzzle.id}
+      data-puzzle-state="answered"
+    >
+      <small>ANSWERED</small>
+      <p className="handwriting page-question">{puzzle.question}</p>
+      <p className="fact-text">{puzzle.answer}</p>
+    </article>
+  ) : (
+    <article
+      className="deduction-page open-question puzzle-question"
+      data-puzzle={puzzle.id}
+      data-puzzle-state="open"
+    >
+      <small>OPEN QUESTION</small>
+      <p className="handwriting page-question">{puzzle.question}</p>
+    </article>
   );
 }
 

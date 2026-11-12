@@ -9,6 +9,7 @@ import {
   timedNote,
 } from "../src/content/recovered";
 import { WATCH_SECONDS, WATCH_SETTLE } from "../src/content/chapters/ch3";
+import { desktopPuzzles } from "../src/content/chapters";
 import { useGame } from "../src/engine/state/store";
 import { offsetFor } from "../src/engine/systems/clock";
 
@@ -54,4 +55,10 @@ export function playDesktopPuzzles(chapter = g().chapter) {
   if (chapter === 2) renameMemo();
   if (chapter === 3) beWatchedTwice();
   if (chapter === 5) openTimedNote();
+}
+
+/** Open what each of this chapter's desktop puzzles is met by (its hook's target). */
+export function meetDesktopPuzzles(chapter = g().chapter) {
+  for (const p of desktopPuzzles)
+    if (p.chapter === chapter && "opened" in p.met) g().openEvidence(p.met.opened);
 }

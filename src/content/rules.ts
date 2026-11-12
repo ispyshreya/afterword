@@ -368,3 +368,58 @@ export function chapterRules(chapter: number, rules: Rule[]): Rule[] {
     when: { chapter, ...r.when },
   }));
 }
+
+/**
+ * Something that sends the player to a desktop puzzle (audit/ROUND15_PLAN.md,
+ * "Puzzle hook rule").
+ */
+export type PuzzleHook =
+  /** One of Marcus's surface tasks; it joins the chapter's queue. */
+  | { task: ObjectiveDef }
+  /** A new-item dot, by its mark key (content/news.ts). */
+  | { dot: string }
+  /** A note of Wren's that points at it (content item id). */
+  | { note: string };
+
+/**
+ * A desktop puzzle that is not a deduction page. Every one declares the
+ * three parts of the puzzle hook rule:
+ *   1. `hooks`: what sends the player there;
+ *   2. `question`: an open Notebook question from the moment the player
+ *      meets the puzzle (`met`) until it is solved (`solved`), then the
+ *      `answer` in the player's voice;
+ *   3. `payoff`: the item solving it brings out, and the deduction page of
+ *      the same chapter that item helps with.
+ * Its must-do item and three-tier Professor hint ride along, so the Notebook,
+ * the chapter gate and the surface tasks all read from this one record.
+ */
+export type DesktopPuzzle = {
+  id: string;
+  chapter: number;
+  hooks: readonly PuzzleHook[];
+  question: string;
+  met: Condition;
+  solved: Condition;
+  answer: string;
+  payoff: { item: string; feeds: string };
+  mustDo: MustDo;
+  hints: readonly [string, string, string];
+  /** When the Professor's hint shows (besides a chapter held on `mustDo`). */
+  hintOpen: Condition;
+};
+
+/** The surface tasks a chapter's puzzles add to Marcus's queue. */
+export const puzzleTasks = (puzzles: readonly DesktopPuzzle[]) =>
+  puzzles.flatMap((p) =>
+    p.hooks.flatMap((h) => ("task" in h ? [h.task] : [])),
+  );
+
+/** Where a puzzle's Notebook question stands for this state, if it shows. */
+export function puzzleQuestionState(
+  p: DesktopPuzzle,
+  s: RuleState,
+): "open" | "answered" | null {
+  if (s.chapter < p.chapter) return null;
+  if (meets(p.solved, s)) return s.chapter === p.chapter ? "answered" : null;
+  return meets(p.met, s) ? "open" : null;
+}

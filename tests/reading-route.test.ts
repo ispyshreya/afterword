@@ -6,7 +6,7 @@
 // sound is played), and a second route waits for the timer instead.
 // Ids only; no story prose lives in this file.
 import { beforeAll, describe, expect, test } from "vitest";
-import { playDesktopPuzzles } from "./desktop-puzzles";
+import { meetDesktopPuzzles, playDesktopPuzzles } from "./desktop-puzzles";
 import { content, contentById } from "../src/content";
 import { chapterTasks, mustDoFor, storyRules } from "../src/content/chapters";
 import {
@@ -245,6 +245,7 @@ describe("the whole game, reading only", () => {
     for (let n = 1; n <= 4; n++)
       expect(state().openedFiles["episode" + n]).toBeUndefined();
     for (const thread of relayThreads) state().tag(thread, "Personal", "Relay");
+    meetDesktopPuzzles(2);
     expect(tasksDone(2)).toBe(true);
     const line = mustDoFor(2).find((m) => m.line)!.line!;
     const delay = chatDeliveries.find((d) => d.evidenceId === line)!.delay ?? 0;
@@ -278,6 +279,7 @@ describe("the whole game, reading only", () => {
     for (let n = 5; n <= 8; n++)
       expect(state().openedFiles["episode" + n]).toBeUndefined();
     state().submitReport("devan");
+    meetDesktopPuzzles(5);
     expect(tasksDone(5)).toBe(true);
     solveChapter(5);
     expect(state().chapter).toBe(6);
