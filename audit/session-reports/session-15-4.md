@@ -117,3 +117,63 @@ No new save fields; the save format is unchanged.
 - The cutscene art is drawn in code at a small pixel size. If you want a
   human artist pass later, the private contact sheets can be regenerated
   under audit/screenshots/SPOILERS/ (don't open them before you play).
+
+## 15-4b follow-up (owner decisions on the gallery replay and reading time)
+
+### 1. Items completed
+
+- Gallery replay now plays the run-dependent shots the player actually got
+  when each ending was first reached, and nothing else from the run.
+  - New optional save field `endingShots` (default `{}`): per ending, the
+    ids of the run-dependent shots earned the first time that ending was
+    reached. It lives next to `endingsSeen` and `noHintEndings` (the run
+    save, carried across new runs and Chapter Select, merged on load with
+    the record already held winning), sanitised on restore, so the save
+    format stays compatible and old saves load unchanged.
+  - Written once: reaching the same ending again keeps the first record. An
+    ending already seen before the field existed gets no record later, so
+    old saves keep replaying the shared shots only.
+  - A replay reads the record and writes nothing: no run, flag or save
+    changes (checked by unit tests and by the runtime check, which compares
+    the saved run afterwards).
+- Reading time: shots still hold 4-5 s per headline shot, and Pause is
+  unchanged. Click, Space and Enter now also move to the next shot.
+  - One input moves one shot: auto-repeat is swallowed, and a per-position
+    gate ignores a second input that lands before the screen has moved on.
+  - A focused button (Continue, Pause, Back) keeps its own action, so
+    keyboard focus behaviour from 15-4 is unchanged; clicks on buttons do not
+    also advance. The key is stopped at the capture phase, so nothing behind
+    the cutscene sees it.
+  - Reduce Motion and Reduce Flashing: advancing only changes the shot, so
+    the setting's own transition (80 ms, 600 ms, or 400 ms) applies as before.
+
+### 2. Tests
+
+- Unit: 983 before, 999 after (62 files), all passing. New suite
+  tests/ending-shot-record.test.ts (16 tests): record written on first reach
+  only (both orders), empty list when nothing earned, survives new runs and
+  a save round trip, load keeps the held record, old save defaults to `{}`
+  and replays shared shots only, pre-existing endings get no late record,
+  replay plan equals shared plus recorded in order, replay does not touch
+  run or saves, key verdicts (Space/Enter advance, controls and modified keys
+  pass, repeat swallowed), one input one shot, Reduce Motion transition.
+- scripts/verify-cutscenes.ts (inside test:a11y) now seeds a record in the
+  full-effects and Reduce Motion runs and none in the Reduce Flashing runs
+  (old-save case), expects exactly the shots that implies, and checks that
+  one Space press (nothing focused) and one click each move exactly one shot
+  and leave Continue reachable by Tab.
+- Owner backup copies (read-only originals; copied to
+  .scratch/15-4b/saves): all six saves load through the normal restore
+  path, carry no record, and replay shared shots only.
+- Checks: npm test, build, test:ipc, test:shell, test:keyboard, test:a11y,
+  test:deductions, test:ui E0/A/B/C/D: see the final reply for results.
+
+### 3. Not finished
+
+- Nothing in scope is unfinished.
+
+### 4. For Shreya
+
+- Nothing to decide. Endings you have already seen replay only the shots
+  every run gets; any ending you reach for the first time from now on keeps
+  its own record.
