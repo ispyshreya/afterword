@@ -7,9 +7,11 @@
 - Phase B (only after owner go): E1-E4 (+R5), D1, D3, D4, D5, D7, S4-S7 (if slice proved), M1, O1-O2, T1, H1, SUMMARY.md Round 15 section.
 - Token rules: helpers search with rg, never read whole folders/big content files; all check output piped to files, read tail only. Helper runs full check list before its final commit. Manager runs the full suite only at the checkpoint(s) and at the end; between those, reviews helper summary, git diff --stat, diff scan and CI.
 - Owner save: fresh read-only backup with hashes in .scratch/owner-save-backup-2026-11-11/ (owner replayed since the 11-09 backup). Never touch; every change must keep it loading.
-- Current helper: none (15-1 complete)
-- Current step: Phase A checkpoint done; STOPPED for the owner's verdict (CI blocked by GitHub billing)
-- Continuations used (current helper): 1 of 2
+- Phase B order (owner, 2026-11-12): 15-2 owner playtest fixes (a puzzle hooks rule + D2/D6 hooks, b webcam notch, c CI diet, d chat reply drawer); 15-3 E1; 15-4 E2-E4 + R5 (+E3 closure); 15-5 D1, D3; 15-6 D4, D5; 15-7 D7 + M1; 15-8 S4-S7 + tray ghost eyes rule; 15-9 O1, O2; 15-10 T1; FINAL H1 (full suite, dist:win, SHA256SUMS, push, heavy CI via workflow_dispatch, SUMMARY.md Round 15). Manager full suite only after 15-4, after 15-8 and at the end.
+- Owner save: new read-only backup with hashes in .scratch/owner-save-backup-2026-11-12/ (owner played the slice; includes Chapter Select saves select*.json). Never touch.
+- Current helper: 15-2
+- Current step: Phase B started; 15-2 helper running
+- Continuations used (current helper): 0 of 2
 
 ### Round 15 log
 - Setup: REPLAY_FEEDBACK.md and ROUND15_PLAN.md committed and pushed (24d1700, on top of owner commit cb1a3aa). Owner save backed up 2026-11-11.
@@ -28,6 +30,8 @@
 - 15-1 continuation 1: root cause: route script's close-all loop counted a window still in its exit fade (class "exiting", never active); on the slower CI runner it waited for a Close button that could not exist. App behaviour correct. Reproduced locally at 4x CPU throttle; fix passes at 4x (3 runs) and 8x. Commit 55dc35d (script-only: loop counts only windows not exiting; no retries or longer timeouts). Helper reran unit 852, build, shell, routes E0/A/B/C/D: pass. Manager reviewed the diff (scripts/playthrough.ts + report section). Game code unchanged, so the checkpoint build and SHA256SUMS stay valid. Pushed; awaiting CI.
 - CI on d983ca8: no job started: GitHub says "recent account payments have failed or your spending limit needs to be increased" (Billing & plans). Owner action needed; CI cannot confirm until then. Manager ran routes E0/A/B/C/D locally on d983ca8 instead: all pass; owner saves untouched.
 - Current step: STOPPED at the Phase A checkpoint, awaiting the owner's verdict on the slice and the GitHub billing fix. Do not start Phase B without an owner go.
+- Owner go (2026-11-12): Phase A done; Phase B started. History rewritten (public repo); local = origin/master at 7f21045, clean. CI still not starting on 7f21045 (billing message); owner action.
+- 15-2: helper started (owner playtest fixes a-d). Continuations used: 0 of 2.
 
 ## Round 14 (fix round from the owner's first blind playthrough)
 
