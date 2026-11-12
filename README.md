@@ -1,6 +1,10 @@
 # AFTERWORD
 
-You close accounts, save photographs, and wipe the laptops people leave behind. Wren Castellano's laptop should be another ordinary assignment. An offline, single-player desktop mystery in Bramble OS.
+AFTERWORD is an offline, single-player desktop mystery set in the retro-inspired Bramble OS. As a contractor tasked with closing accounts, saving photographs, and wiping a laptop, you browse simulated apps, examine digital traces, and collect observations in a private notebook to piece together what was left behind.
+
+**SPOILER WARNING: this repo contains the full story and puzzle solutions**
+
+Copyright (c) 2026 Shreya Panchal. All rights reserved. The source is visible for viewing only; the story, characters, writing, art, and audio are not licensed for reuse. See [LICENSE](LICENSE).
 
 ## Development
 
