@@ -39,11 +39,13 @@ export default function StoryEffects({
 }) {
   const g = useGame(),
     [piece, setPiece] = useState<RevealPiece | null>(null),
-    [led, setLed] = useState(false),
+    // A one-off blink lives in the fx store so the tray ghost can see it.
+    led = useFx((s) => s.ledBlink),
     // While the laptop is watched the light stays on (systems/watch.ts).
     watched = useGame(isWatched),
     [flights, setFlights] = useState<Flight[]>([]),
     [sparkles, setSparkles] = useState<Flight[]>([]);
+  const setLed = (on: boolean) => useFx.setState({ ledBlink: on });
   const settings = useRef(g.settings);
   settings.current = g.settings;
   const openRef = useRef(open);
@@ -128,7 +130,7 @@ export default function StoryEffects({
     return () => {
       timers.forEach(clearTimeout);
       unsubscribe();
-      useFx.setState({ chatTitle: null, chatPhoto: null });
+      useFx.setState({ chatTitle: null, chatPhoto: null, ledBlink: false });
     };
   }, []);
   return (

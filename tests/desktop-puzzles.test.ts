@@ -157,7 +157,7 @@ describe("the watched desktop (S1, S2)", () => {
       .filter((y) => y >= 0);
     expect(changed.every((y) => y >= 5 && y <= 8)).toBe(true);
     const taskbar = readFileSync("src/engine/os/Taskbar.tsx", "utf8");
-    expect(taskbar).toMatch(/sprite=\{watched \? undefined : AFTIE_TRAY_ASLEEP\}/);
+    expect(taskbar).toMatch(/sprite=\{eyesOpen \? undefined : AFTIE_TRAY_ASLEEP\}/);
   });
 
   test("the light blinks; Reduce Flashing and Reduce Motion hold it steady", () => {

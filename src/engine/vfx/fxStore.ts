@@ -23,6 +23,8 @@ export type FxState = {
    */
   ghostPicked: string | null;
   ghostHeld: string | null;
+  /** A one-off camera light blink is lit right now (systems/watch.ts cameraLit). */
+  ledBlink: boolean;
 };
 
 export const useFx = create<FxState>(() => ({
@@ -34,6 +36,7 @@ export const useFx = create<FxState>(() => ({
   glitch: 0,
   ghostPicked: null,
   ghostHeld: null,
+  ledBlink: false,
 }));
 
 /** Give a window an extra class for `ms` milliseconds. */

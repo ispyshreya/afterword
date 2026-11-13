@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Icon, PixelSprite } from "../../art-next/PixelSprite";
 import { useGame } from "../state/store";
-import { isWatched } from "../systems/watch";
+import { trayEyesOpen } from "../systems/watch";
+import { useFx } from "../vfx/fxStore";
 import DateTimePanel from "./DateTimePanel";
 import { AFTIE_TRAY_ASLEEP } from "../../art-next/icons";
 import { trayClockLabel } from "../systems/clock";
@@ -29,7 +30,9 @@ export default function Taskbar({
 }) {
   const playtimeSeconds = useGame((s) => s.playtimeSeconds);
   const corrupt = useGame((s) => s.corruption >= 4);
-  const watched = useGame(isWatched);
+  // The tray ghost's eyes follow the camera light, in every chapter.
+  const blinking = useFx((s) => s.ledBlink);
+  const eyesOpen = useGame((s) => trayEyesOpen(s, blinking));
   // The tray clock is the laptop's own clock (the Date & time panel sets it).
   const osClockOffset = useGame((s) => s.osClockOffset);
   const clock = trayClockLabel(playtimeSeconds, osClockOffset);
@@ -138,14 +141,14 @@ export default function Taskbar({
           className="tray-icon tray-aftie"
           title={`${assist} · connected`}
           aria-label={`Open chat${unread ? `, ${unreadLabel(unread)}` : ""}`}
-          data-watched={watched || undefined}
+          data-watched={eyesOpen || undefined}
           onClick={() => open("Chat")}
         >
-          {/* Eyes open only while the laptop is watched (systems/watch.ts). */}
+          {/* Eyes open only while the camera light is on (systems/watch.ts). */}
           <PixelSprite
             size={18}
             corrupt={corrupt}
-            sprite={watched ? undefined : AFTIE_TRAY_ASLEEP}
+            sprite={eyesOpen ? undefined : AFTIE_TRAY_ASLEEP}
           />
           {unread > 0 && (
             <span className="news-badge" aria-hidden="true">
