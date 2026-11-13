@@ -422,6 +422,12 @@ describe("S5: opening a watched item under the light", () => {
     tick(RELOCK_SECONDS);
     expect(reader(item)).not.toContain("data-relocked");
     expect(state().openedFiles[item]).toBe(opened);
+    // The countdown follows the clock: the whole-game snapshot ignores
+    // clock-only changes, so the reader reads the time through a selector.
+    const src = readFileSync("src/apps/AppRouter.tsx", "utf8");
+    expect(src).toMatch(
+      /const lockedFor = useGame\(\(s\) =>\s*Math\.max\(0, \(s\.relocked\[item\.id\] \?\? 0\) - s\.playtimeSeconds\)/,
+    );
   });
 
   test("the opening that brings the light on, or one the moment it comes on, is not seen", () => {

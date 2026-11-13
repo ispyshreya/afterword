@@ -109,10 +109,10 @@ export function EvidenceReader({
 }) {
   const g = useGame();
   // Opened while watched, it locks itself for a while (content/chapters/
-  // stealth.ts); it opens again by itself, which counts as opening it.
-  const lockedFor = Math.max(
-    0,
-    (g.relocked[item.id] ?? 0) - g.playtimeSeconds,
+  // stealth.ts); it opens again by itself, which counts as opening it. The
+  // whole-game snapshot ignores the clock, so the countdown reads it here.
+  const lockedFor = useGame((s) =>
+    Math.max(0, (s.relocked[item.id] ?? 0) - s.playtimeSeconds),
   );
   const locked = lockedFor > 0;
   useEffect(() => {
