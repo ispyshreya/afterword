@@ -100,6 +100,8 @@ export type Condition =
   | { wipeElapsed: number }
   // The watched state (engine/systems/watch.ts).
   | { watched: boolean }
+  /** Watched, and the light has been on at least this many seconds. */
+  | { watchedFor: number }
   /** At least this many seconds since the last watch ended (or none yet). */
   | { watchRested: number }
   /** At least this many seconds into the current chapter. */
@@ -142,7 +144,27 @@ export type Action =
    * The ghost cursor set piece (engine/systems/ghost.ts): it picks what it
    * goes for and starts, once per run.
    */
-  | { ghostCursor: true };
+  | { ghostCursor: true }
+  /**
+   * The player opened something while watched (content/chapters/stealth.ts):
+   * the item the event names gets these consequences, once per opening.
+   */
+  | { caught: Caught };
+
+/** What being seen opening something costs (content/chapters/stealth.ts). */
+export type Caught = {
+  /** Lock the opened item for this many seconds. */
+  relock?: number;
+  /** Bring the lockdown's next steps this many seconds closer. */
+  hurryLockdown?: number;
+  /** Take `by` seconds off the remote wipe, never leaving less than `floor`. */
+  shortenWipe?: { by: number; floor: number };
+  /**
+   * The supervisor's line, one per time in the chapter; the last one
+   * repeats after that.
+   */
+  beats: readonly string[];
+};
 
 export type Rule = {
   /** Unique, stable id; shown in the debug trigger log. */
@@ -181,6 +203,8 @@ export type RuleState = {
   chapterSeconds?: number;
   /** Play second the watched state ends (0: never watched). */
   watchedUntil?: number;
+  /** Play second the current (or last) watched state began. */
+  watchedFrom?: number;
   /** Seconds the desktop clock is set away from the true time. */
   osClockOffset?: number;
   /** ISO time the desktop clock would show with no offset. */
@@ -340,6 +364,10 @@ export function meets(c: Condition | undefined, s: RuleState): boolean {
     );
   const now = s.playtimeSeconds ?? 0;
   if ("watched" in c) return (now < (s.watchedUntil ?? 0)) === c.watched;
+  if ("watchedFor" in c)
+    return (
+      now < (s.watchedUntil ?? 0) && now - (s.watchedFrom ?? 0) >= c.watchedFor
+    );
   if ("watchRested" in c)
     return !s.watchedUntil || now >= s.watchedUntil + c.watchRested;
   if ("chapterTime" in c) return (s.chapterSeconds ?? 0) >= c.chapterTime;

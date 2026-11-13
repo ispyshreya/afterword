@@ -48,6 +48,20 @@ export const ch5: Beat[] = [
     id: "ch5.forwarded",
     lines: ["got it, forwarded :)"],
   },
+  // Opening something he keeps an eye on while the light is on
+  // (chapters/stealth.ts). Questions only; he never says how he knows.
+  {
+    id: "ch5.caught1",
+    lines: ["hey, quick one. what are you reading right now?"],
+  },
+  {
+    id: "ch5.caught2",
+    lines: ["that's not on today's list. what are you looking for?"],
+  },
+  {
+    id: "ch5.caught3",
+    lines: ["you keep wandering off the list. anything you want to tell me?"],
+  },
   {
     // Marcus's work queue is empty while a Notebook page is still open.
     id: "ch5.queueClear",

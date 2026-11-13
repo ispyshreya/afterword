@@ -62,6 +62,11 @@ export const ch6: Beat[] = [
     id: "ch6.ghost",
     lines: ["Intake is tidying the device remotely. Nothing for you to do."],
   },
+  // Opening something he keeps an eye on while the light is on
+  // (chapters/stealth.ts). Short; he never says how he knows.
+  { id: "ch6.caught1", lines: ["What are you reading?"] },
+  { id: "ch6.caught2", lines: ["That isn't in the Catalog. Close it."] },
+  { id: "ch6.caught3", lines: ["Again. Stay inside the Catalog."] },
   {
     // Marcus's work queue is empty while a Notebook page is still open.
     // By now the queue includes his instructions, so he is short with it.

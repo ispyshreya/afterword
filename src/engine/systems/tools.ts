@@ -100,3 +100,18 @@ export function lockedByLockdown(tool: string, s: ToolState) {
     !isToolAvailable(tool, s)
   );
 }
+
+/**
+ * Tools whose locking moment falls after `from` and no later than `to`
+ * seconds into the lockdown (a hurried lockdown jumps over several seconds
+ * at once; engine/state/store.ts).
+ */
+export function toolsLockingWithin(from: number, to: number): string[] {
+  return lockdownOrder.filter((_, order) => {
+    const at = (order + 1) * LOCKDOWN_STEP_SECONDS;
+    return at > from && at <= to;
+  });
+}
+
+/** Seconds into the lockdown when its last tool locks. */
+export const LOCKDOWN_DONE_SECONDS = lockdownOrder.length * LOCKDOWN_STEP_SECONDS;

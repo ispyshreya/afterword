@@ -31,6 +31,15 @@ import {
   STEALTH_FROM_CHAPTER,
 } from "../src/content/chapters/stealth";
 import { pickData, restoredData } from "../src/engine/state/store";
+import {
+  CAUGHT_GRACE,
+  CAUGHT_NOTE,
+  caughtBeats,
+  RELOCK_SECONDS,
+  watchedItems,
+} from "../src/content/chapters/stealth";
+import { beatById } from "../src/content/chat";
+import { EvidenceReader } from "../src/apps/AppRouter";
 import { spriteSvg, type Sprite } from "../src/art-next/core";
 
 const state = () => useGame.getState();
@@ -322,5 +331,166 @@ describe("S6: the supervisor steps away", () => {
     expect(chat()).toContain('data-presence="away"');
     expect(chat()).toMatch(/Head of Trust &amp; Safety · away/);
     expect(tray()).toMatch(/tray-aftie"[^>]*title="[^"]*· away"/);
+  });
+});
+
+/** The first line of a chat beat. */
+const lineOf = (beat: string) => beatById[beat].lines[0] as string;
+const marcusSaid = () =>
+  state()
+    .chatLog.filter((m) => m.who === "Marcus")
+    .map((m) => m.text);
+/** Bring the light on with an ordinary item and let it settle. */
+function lightOn() {
+  tick(Math.max(0, AMBIENT_SETTLE - state().chapterSeconds));
+  // The light never comes on while the supervisor is away (S6).
+  while (isAway(state())) tick(1);
+  state().openEvidence(ordinary("Snapshots"));
+  expect(isWatched(state())).toBe(true);
+  tick(CAUGHT_GRACE);
+}
+const lockedUntil = (id: string) => state().relocked[id] ?? 0;
+const isLocked = (id: string) => lockedUntil(id) > state().playtimeSeconds;
+const reader = (id: string) => {
+  Object.assign(useGame.getInitialState(), useGame.getState());
+  return renderToStaticMarkup(
+    createElement(EvidenceReader, { item: contentById[id] }),
+  );
+};
+
+describe("S5: opening a watched item under the light", () => {
+  const item = watchedItems(5)[0];
+
+  test("every watched item exists, and the list only grows by chapter", () => {
+    expect(watchedItems(4)).toEqual([]);
+    for (const c of [5, 6, 7]) {
+      for (const id of watchedItems(c)) expect(contentById[id], id).toBeDefined();
+      expect(watchedItems(c)).toEqual(
+        expect.arrayContaining(watchedItems(c - 1)),
+      );
+      expect(caughtBeats[c].every((b) => !!beatById[b])).toBe(true);
+    }
+  });
+
+  test("draws a pointed question and locks the item for a minute, then it opens again", () => {
+    startAt(5);
+    lightOn();
+    state().openEvidence(item);
+    expect(marcusSaid()).toContain(lineOf("ch5.caught1"));
+    expect(lineOf("ch5.caught1")).toMatch(/\?$/);
+    expect(isLocked(item)).toBe(true);
+    expect(lockedUntil(item) - state().playtimeSeconds).toBe(RELOCK_SECONDS);
+    expect(state().notebookNotes).toContain(CAUGHT_NOTE);
+    // Never a game over: the chapter and the run go on.
+    expect(state().ending).toBeNull();
+    expect(state().chapter).toBe(5);
+    tick(RELOCK_SECONDS - 1);
+    expect(isLocked(item)).toBe(true);
+    tick(1);
+    expect(isLocked(item)).toBe(false);
+  });
+
+  test("the reader shows the lock and a countdown, and only opens the item once it is free", () => {
+    startAt(5);
+    lightOn();
+    state().openEvidence(item);
+    const opened = state().openedFiles[item];
+    expect(isLocked(item)).toBe(true);
+    const html = reader(item);
+    expect(html).toContain("data-relocked");
+    expect(html).toContain("Locked by the device administrator");
+    expect(html).toMatch(/relocked-time">1:00</);
+    expect(html).not.toContain(contentById[item].body.slice(0, 40));
+    tick(RELOCK_SECONDS);
+    expect(reader(item)).not.toContain("data-relocked");
+    expect(state().openedFiles[item]).toBe(opened);
+  });
+
+  test("the opening that brings the light on, or one the moment it comes on, is not seen", () => {
+    startAt(5);
+    tick(AMBIENT_SETTLE);
+    state().openEvidence(item);
+    expect(isWatched(state())).toBe(true);
+    expect(isLocked(item)).toBe(false);
+    state().openEvidence(watchedItems(5)[1]);
+    expect(isLocked(watchedItems(5)[1])).toBe(false);
+    tick(CAUGHT_GRACE);
+    state().openEvidence(watchedItems(5)[1]);
+    expect(isLocked(watchedItems(5)[1])).toBe(true);
+  });
+
+  test("one opening reported twice counts once", () => {
+    startAt(5);
+    lightOn();
+    const lines = marcusSaid().length;
+    state().openEvidence(item);
+    state().openEvidence(item);
+    expect(marcusSaid().length).toBe(lines + 1);
+    expect(state().flags.filter((f) => f.startsWith("caught.5."))).toEqual([
+      "caught.5.1",
+    ]);
+  });
+
+  test("ordinary items, the dark and Chapter 4 draw nothing", () => {
+    startAt(5);
+    lightOn();
+    state().openEvidence(ordinary("Notes"));
+    expect(Object.keys(state().relocked)).toEqual([]);
+    tick(AMBIENT_WATCH_SECONDS);
+    expect(isWatched(state())).toBe(false);
+    state().openEvidence(item);
+    expect(isLocked(item)).toBe(false);
+    startAt(4);
+    lightOn();
+    state().openEvidence(item);
+    expect(isLocked(item)).toBe(false);
+  });
+
+  test("each time asks something new; the last question repeats", () => {
+    startAt(5);
+    const ids = watchedItems(5);
+    for (let i = 0; i < 4; i++) {
+      tick(AMBIENT_WATCH_SECONDS + AMBIENT_REST);
+      lightOn();
+      state().openEvidence(ids[i]);
+      expect(isLocked(ids[i]), ids[i]).toBe(true);
+    }
+    const said = marcusSaid();
+    for (const b of caughtBeats[5]) expect(said).toContain(lineOf(b));
+    expect(said.filter((t) => t === lineOf("ch5.caught3")).length).toBe(2);
+    // One handwritten line, however many times.
+    expect(state().notebookNotes.filter((n) => n === CAUGHT_NOTE).length).toBe(1);
+  });
+
+  test("Chapter 6 before the lockdown and Chapter 7 before the wipe lock the item too", () => {
+    startAt(6);
+    expect(state().lockdownAt).toBeNull();
+    lightOn();
+    state().openEvidence("E_KEYNOTE_WATCH");
+    expect(isLocked("E_KEYNOTE_WATCH")).toBe(true);
+    expect(marcusSaid()).toContain(lineOf("ch6.caught1"));
+    startAt(7);
+    lightOn();
+    state().openEvidence("dossier");
+    expect(isLocked("dossier")).toBe(true);
+    expect(marcusSaid()).toContain(lineOf("ch7.caught1"));
+  });
+
+  test("the lock table loads safely from any save", () => {
+    startAt(5);
+    const saved = JSON.parse(JSON.stringify(pickData(state())));
+    delete saved.relocked;
+    delete saved.watchedFrom;
+    let data = restoredData(saved);
+    expect(data.relocked).toEqual({});
+    expect(data.watchedFrom).toBe(0);
+    data = restoredData({
+      ...saved,
+      relocked: { [item]: 400, nothing_here: 5, web_team: "soon" },
+      watchedFrom: "later",
+    });
+    expect(data.relocked).toEqual({ [item]: 400 });
+    expect(data.watchedFrom).toBe(0);
+    expect(restoredData({ ...saved, relocked: [1, 2] }).relocked).toEqual({});
   });
 });

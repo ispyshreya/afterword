@@ -67,6 +67,8 @@ export function chapterStartState(chapter: number, base: GameData): GameData {
     tags: {},
     priyaNotes: [],
     watchedUntil: 0,
+    watchedFrom: 0,
+    relocked: {},
     renamed: {},
     osClockOffset: 0,
     corkString: [],

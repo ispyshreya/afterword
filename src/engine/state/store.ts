@@ -17,6 +17,7 @@ import {
 } from "../../content/chapters";
 import {
   Action,
+  Caught,
   CHAPTER_HELD_TOAST,
   GameEvent,
   meets,
@@ -36,6 +37,8 @@ import {
   isToolAvailable,
   toolsForChapter,
   toolsLockingAt,
+  toolsLockingWithin,
+  LOCKDOWN_DONE_SECONDS,
 } from "../systems/tools";
 import { evidenceById } from "../../content/evidence";
 import { deletedBatch, deletedById } from "../../content/recycle";
@@ -237,6 +240,17 @@ export type GameData = {
    * Saves from before this field are simply not watched.
    */
   watchedUntil: number;
+  /**
+   * Play second the current (or last) watched state began. Saves from
+   * before this field count a running watch as long under way.
+   */
+  watchedFrom: number;
+  /**
+   * Item id -> play second it opens again, for items locked because they
+   * were opened while watched (content/chapters/stealth.ts). Saves from
+   * before this field have nothing locked.
+   */
+  relocked: Record<string, number>;
   /** File node id -> the name the player gave it in My Files. */
   renamed: Record<string, string>;
   /**
@@ -330,6 +344,8 @@ export const initialData = (): GameData => ({
   appNews: [],
   chatSeen: 0,
   watchedUntil: 0,
+  watchedFrom: 0,
+  relocked: {},
   renamed: {},
   osClockOffset: 0,
   corkString: [],
@@ -337,6 +353,9 @@ export const initialData = (): GameData => ({
   trashed: [],
   ghost: null,
 });
+/** When a watch starting now began: now, unless one is already running. */
+const watchBegins = (s: GameData) =>
+  s.playtimeSeconds < s.watchedUntil ? s.watchedFrom : s.playtimeSeconds;
 /** A stored save over the defaults, so fields added later are present. */
 const withDefaults = (saved: unknown): GameData => ({
   ...initialData(),
@@ -371,6 +390,8 @@ export function restoredData(saved: unknown): GameData {
       : appNewsFrom(Array.isArray(after.fresh) ? after.fresh : []),
     // Round 15 fields: anything unreadable falls back to its default.
     watchedUntil: finiteOr(after.watchedUntil, 0),
+    watchedFrom: finiteOr(after.watchedFrom, 0),
+    relocked: relocksOf(after.relocked),
     osClockOffset: Math.round(finiteOr(after.osClockOffset, 0)),
     corkString: savedString(after.corkString),
     renamed: namesOf(after.renamed),
@@ -395,6 +416,16 @@ export function shotRecordsOf(
 }
 const finiteOr = (v: unknown, fallback: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : fallback;
+/** A saved lock table, keeping only known items with a finite second. */
+export const relocksOf = (v: unknown): Record<string, number> =>
+  v && typeof v === "object" && !Array.isArray(v)
+    ? Object.fromEntries(
+        Object.entries(v).filter(
+          ([id, at]) =>
+            !!contentById[id] && typeof at === "number" && Number.isFinite(at),
+        ),
+      )
+    : {};
 /** A saved rename table, keeping only id -> name entries. */
 const namesOf = (v: unknown): Record<string, string> =>
   v && typeof v === "object" && !Array.isArray(v)
@@ -564,7 +595,7 @@ const gameStore = create<Game>()(
       const host: RuleHost = {
         state: () => get(),
         markFired: (id) => set((s) => ({ firedRules: [...s.firedRules, id] })),
-        run: (action: Action) => runAction(action),
+        run: (action, _rule, event) => runAction(action, event),
       };
       /** Autosaves requested so far; lets a tool unlock see a later save. */
       let autosaves = 0;
@@ -580,7 +611,55 @@ const gameStore = create<Game>()(
           if (autosaves === seen) void get().save("autosave");
         });
       }
-      function runAction(a: Action) {
+      /**
+       * The player was seen opening `id` (content/chapters/stealth.ts). One
+       * opening is reported more than once (a list click, then its reader),
+       * so a second report of the same item in the same second, or of an
+       * item already locked, changes nothing.
+       */
+      let lastCaught = { id: "", at: -1, times: -1 };
+      function caught(c: Caught, id: string | undefined) {
+        const s = get(),
+          now = s.playtimeSeconds;
+        if (!id || !contentById[id]) return;
+        const prefix = `caught.${s.chapter}.`;
+        const before = s.flags.filter((f) => f.startsWith(prefix)).length;
+        // The same report again (a run loaded or restarted since has a
+        // different count, so it is never mistaken for one).
+        if (
+          lastCaught.id === id &&
+          lastCaught.at === now &&
+          lastCaught.times === before
+        )
+          return;
+        if (c.relock && (s.relocked[id] ?? 0) > now) return;
+        const times = before + 1;
+        lastCaught = { id, at: now, times };
+        if (c.relock) {
+          const kept = Object.fromEntries(
+            Object.entries(s.relocked).filter(([, until]) => until > now),
+          );
+          set({ relocked: { ...kept, [id]: now + c.relock } });
+          audio.sfx("lockdown");
+        }
+        if (c.hurryLockdown && s.lockdownAt !== null) {
+          const was = now - s.lockdownAt;
+          if (was < LOCKDOWN_DONE_SECONDS) {
+            set({ lockdownAt: s.lockdownAt - c.hurryLockdown });
+            for (const tool of toolsLockingWithin(was, was + c.hurryLockdown))
+              get().fire({ type: "toolLocked", id: tool });
+          }
+        }
+        if (c.shortenWipe && s.wipeSeconds !== null) {
+          const { by, floor } = c.shortenWipe;
+          if (s.wipeSeconds > floor)
+            set({ wipeSeconds: Math.max(floor, s.wipeSeconds - by) });
+        }
+        const beat = c.beats[Math.min(times, c.beats.length) - 1];
+        if (beat) get().say(beat);
+        get().flag(prefix + times);
+      }
+      function runAction(a: Action, event?: GameEvent) {
         const g = get();
         if ("setFlag" in a) g.flag(a.setFlag);
         else if ("clearFlag" in a)
@@ -639,9 +718,11 @@ const gameStore = create<Game>()(
         else if ("sfx" in a) audio.sfx(a.sfx);
         else if ("checkpoint" in a) void g.save("chapter5");
         else if ("ghostCursor" in a) g.ghostStart();
+        else if ("caught" in a) caught(a.caught, event?.id);
         else if ("watch" in a) {
           set((s) => ({
             watchedUntil: Math.max(s.watchedUntil, s.playtimeSeconds + a.watch),
+            watchedFrom: watchBegins(s),
           }));
           audio.sfx("led");
           triggers.emit("watch", String(a.watch));
@@ -666,7 +747,7 @@ const gameStore = create<Game>()(
           triggers.emit(event.type, event.id, event.value);
           runRules(event, host);
         },
-        perform: (actions) => actions.forEach(runAction),
+        perform: (actions) => actions.forEach((a) => runAction(a)),
         setFresh: (fresh, inFront) =>
           set((s) => ({
             fresh,
@@ -818,6 +899,7 @@ const gameStore = create<Game>()(
               s.watchedUntil,
               s.playtimeSeconds + GHOST_WATCH_SECONDS,
             ),
+            watchedFrom: watchBegins(s),
           });
           audio.sfx("led");
           triggers.emit("watch", String(GHOST_WATCH_SECONDS));

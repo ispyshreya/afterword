@@ -108,9 +108,17 @@ export function EvidenceReader({
   highlight?: number | null;
 }) {
   const g = useGame();
+  // Opened while watched, it locks itself for a while (content/chapters/
+  // stealth.ts); it opens again by itself, which counts as opening it.
+  const lockedFor = Math.max(
+    0,
+    (g.relocked[item.id] ?? 0) - g.playtimeSeconds,
+  );
+  const locked = lockedFor > 0;
   useEffect(() => {
-    g.openEvidence(item.id);
-  }, [item.id]);
+    if (!locked) g.openEvidence(item.id);
+  }, [item.id, locked]);
+  if (locked) return <RelockedCard title={item.title} seconds={lockedFor} />;
   const picture = readerIllustration(item);
   // A message's received headers: their own card, read with the Inspector.
   const detail = g.toolAvailable("Metadata Inspector")
@@ -200,6 +208,27 @@ export function EvidenceReader({
           ))}
         </section>
       )}
+    </article>
+  );
+}
+/** An item locked for a while because it was opened while watched. */
+export function RelockedCard({
+  title,
+  seconds,
+}: {
+  title: string;
+  seconds: number;
+}) {
+  const left = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  return (
+    <article className="reader relocked-card" data-relocked>
+      <div className="password-app">
+        <h1>Locked by the device administrator</h1>
+        <p>
+          <strong>{title}</strong> was locked a moment ago. You can open it
+          again in <span className="relocked-time">{left}</span>.
+        </p>
+      </div>
     </article>
   );
 }
