@@ -123,3 +123,32 @@ Commits:
   the Notebook line read the way you want.
 - Still open from earlier: scripts/extract-canon.py is modified in the
   working tree by something outside these sessions; it was left unstaged.
+
+## Continuation 1: test:environment corkboard pan
+
+1. Root cause: a race in the check script. It is not an app regression.
+   When it is opened from the Start menu, a window flies in with a spring
+   animation of about half a second. The check's `open()` returned as
+   soon as the window existed. The corkboard step then picked an empty
+   point to grab from the window's position at that moment, while the
+   window was still moving. When that point was near the window's left
+   edge, the window had moved further right by the time the drag began.
+   The first pointer moves then landed on the desktop before the pan
+   threshold was reached, so the board never panned. Instrumented runs
+   showed this directly: the grab point lay outside where the settled
+   window could be, and the pointer moves went to the desktop icons.
+2. Not a regression: with the same instrumentation, the check failed in
+   2 of 3 runs on 5e8bed2 (built in a temporary worktree) and in 1 of 3
+   runs on 15-8 code, by the same mechanism. Whether it fails depends on
+   timing only, so earlier passes were the race going the right way.
+   Session 15-0 saw the same flake. Nothing from this session runs in
+   Chapter 0, where the check plays.
+3. Fix (script only): `open()` in scripts/verify-environment-ui.ts now
+   waits until the window has landed (its computed transform is "none")
+   before the check measures or presses on it. No retries and no longer
+   timeouts.
+4. Checks: test:environment passed 3 times in a row on 15-8 code with the
+   fix, and once on 5e8bed2 with the same fix. Unit, build and routes E0,
+   A, B, C and D were rerun on the final code (results below).
+5. Results: npm test 1149/1149 (67 files), build pass, routes E0, A, B,
+   C and D pass with 0 renderer errors.
