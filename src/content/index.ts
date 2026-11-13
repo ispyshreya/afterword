@@ -15,11 +15,13 @@ import { episodes, voiceMemos, scripts } from "./audio";
 import {
   backmaskFiles,
   backmaskNote,
+  contactsFiles,
   darkPhotoFiles,
   laptopNote,
   nightShotsNote,
   recoveredFiles,
   timedNotes,
+  versionsNote,
 } from "./recovered";
 import { loginsNote, resetExport } from "./accounts";
 import { nightInOrder } from "./corkboard";
@@ -47,6 +49,8 @@ export const content: ContentItem[] = [
   backmaskNote,
   ...darkPhotoFiles,
   nightShotsNote,
+  ...contactsFiles,
+  versionsNote,
   nightInOrder,
   loginsNote,
   resetExport,

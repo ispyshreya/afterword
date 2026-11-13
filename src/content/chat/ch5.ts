@@ -4,6 +4,13 @@ import type { Beat } from "./types";
 
 export const ch5: Beat[] = [
   {
+    // The contact list on the Desktop (chapters/ch5.ts).
+    id: "ch5.contacts",
+    lines: [
+      "see? even wren didn't want the producer around at the end. family gets that file as is, no edits",
+    ],
+  },
+  {
     // The note that closed itself (chapters/ch5.ts).
     id: "ch5.timedNote",
     lines: [

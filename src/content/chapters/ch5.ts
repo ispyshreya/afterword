@@ -8,7 +8,15 @@ import {
   puzzleTasks,
 } from "../rules";
 import { revealedFlag } from "../index";
-import { laptopNote, timedNote } from "../recovered";
+import {
+  CONTACTS_DRAFT,
+  CONTACTS_DRAFT_SAVE,
+  CONTACTS_FILE,
+  laptopNote,
+  timedNote,
+  versionsNote,
+} from "../recovered";
+import { VERSIONS_TOOL, versionKey } from "../versionKeys";
 import { episodeMaterials } from "./taskLists";
 
 // Chapter 5 — "Undertow". The false ending lives here.
@@ -77,7 +85,63 @@ export const timedPuzzle: DesktopPuzzle = {
   hints: timedHints,
   hintOpen: timedHintOpen,
 };
-export const puzzles: DesktopPuzzle[] = [timedPuzzle];
+/**
+ * A document whose last save is not the one that matters (content/
+ * recovered.ts). It turns up on the Desktop as the chapter starts; its
+ * Properties keep the earlier saves (content/versions.ts). Opening, or
+ * restoring, the evening save from Previous versions solves it.
+ */
+export const VERSIONS_SOLVED = revealedFlag(CONTACTS_DRAFT);
+export const VERSIONS_SEEN_NOTE =
+  "Wren’s emergency contacts were saved at 1:47 in the morning, the night she died… and they say not to let Tess in. That doesn’t sound like the rest of this laptop.";
+export const VERSIONS_HINT = "ch5.previousVersions";
+export const versionsHints: readonly [string, string, string] = [
+  "Professor is asleep on a file on the Desktop. My Files remembers every time a document was saved, even when the document forgets.",
+  "Wren’s note about older saves in Notes says where Bramble keeps them. A file’s Properties has a Previous versions tab.",
+  "Right-click emergency_contacts.txt on the Desktop, choose Properties, open Previous versions, select the save from February 6 and choose Open.",
+];
+export const versionsHintOpen: Condition = {
+  all: [{ chapter: 5 }, { opened: CONTACTS_FILE }, { notFlag: VERSIONS_SOLVED }],
+};
+/** The tool report that opens the evening save. */
+export const DRAFT_VERSION_KEY = versionKey(CONTACTS_FILE, CONTACTS_DRAFT_SAVE);
+
+/** The earlier save as a puzzle: hook, Notebook question and payoff (see DesktopPuzzle). */
+export const versionsPuzzle: DesktopPuzzle = {
+  id: VERSIONS_HINT,
+  chapter: 5,
+  hooks: [
+    {
+      task: {
+        id: "ch5.contacts",
+        text: "Confirm Wren’s emergency contacts for the family",
+        counter: { of: { opened: [CONTACTS_FILE] }, target: 1 },
+        doneWhen: { flag: VERSIONS_SOLVED },
+      },
+    },
+    // The file turns up on the Desktop with a new-item mark (content/news.ts).
+    { dot: `Desktop::${CONTACTS_FILE}` },
+    { note: versionsNote.id },
+  ],
+  question: "Why do Wren’s emergency contacts sound so unlike her?",
+  met: { opened: CONTACTS_FILE },
+  solved: { flag: VERSIONS_SOLVED },
+  answer:
+    "Someone saved over her list at 1:47 AM, after her heart had stopped. Her own save from that evening says Tess has the door code, and that Tess is the one who would come if she went quiet.",
+  payoff: { item: CONTACTS_DRAFT, feeds: "D5.1" },
+  mustDo: {
+    id: "ch5.previousVersions",
+    done: { flag: VERSIONS_SOLVED },
+    // A player meets it by opening the file.
+    replay: [{ chat: "ch5.contacts" }, { notebookNote: VERSIONS_SEEN_NOTE }],
+    note: "Wren’s contact list in My Files doesn’t sound like her. I wonder what it said before its last save.",
+  },
+  hints: versionsHints,
+  hintOpen: versionsHintOpen,
+};
+// Met at the chapter start and feeding its first page; the timed note
+// feeds the middle page, so the chapter ends on its last page alone.
+export const puzzles: DesktopPuzzle[] = [versionsPuzzle, timedPuzzle];
 tasks.push(...puzzleTasks(puzzles));
 export const mustDo: MustDo[] = puzzles.map((p) => p.mustDo);
 
@@ -91,6 +155,31 @@ const forwarded: Action[] = [
 ];
 
 export const rules = chapterRules(5, [
+  {
+    // The document shows up on the Desktop (its mark says it is new).
+    id: "ch5.contactsArrive",
+    when: { event: "chapterStarted" },
+    if: { notFlag: revealedFlag(CONTACTS_FILE) },
+    do: [{ revealFile: CONTACTS_FILE }],
+  },
+  {
+    id: "ch5.contactsSeen",
+    when: { event: "fileOpened", id: CONTACTS_FILE },
+    once: true,
+    if: { notFlag: VERSIONS_SOLVED },
+    do: [{ chat: "ch5.contacts" }, { notebookNote: VERSIONS_SEEN_NOTE }],
+  },
+  {
+    id: "ch5.contactsDraft",
+    when: {
+      event: "toolUsed",
+      id: VERSIONS_TOOL,
+      value: DRAFT_VERSION_KEY,
+      chapter: { min: 5 },
+    },
+    if: { notFlag: VERSIONS_SOLVED },
+    do: [{ revealFile: CONTACTS_DRAFT }, { sfx: "unlock" }],
+  },
   {
     id: "ch5.greeting",
     when: { event: "chapterStarted" },

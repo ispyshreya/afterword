@@ -7,6 +7,8 @@ import { useGame } from "../state/store";
 import { toStage } from "./WindowManager";
 import { isContextKey, menuKey } from "./keyboard";
 import { isEditable } from "./shortcuts";
+import { VersionsTab } from "./VersionsTab";
+import { currentVersion } from "../../content/versions";
 
 /** Afterword's tag set, offered on every file and item. */
 export const TAGS = [
@@ -38,6 +40,11 @@ export type PropertiesView = {
   title: string;
   rows: [string, string][];
   meta?: Record<string, string>;
+  /**
+   * The file these properties belong to (content id), when it is a file:
+   * the dialog then has a Previous versions tab (content/versions.ts).
+   */
+  fileId?: string;
 };
 
 /** Properties on screen: what they describe, and the item when it can be pinned. */
@@ -66,8 +73,18 @@ export function itemProperties(item: ContentItem): PropertiesView {
     ["Location", item.path ?? `${item.app} / ${item.folder}`],
     ["Modified", item.date.replace("T", " · ")],
   ];
-  return { title: item.title, rows, meta: item.meta };
+  return {
+    title: item.title,
+    rows,
+    meta: item.meta,
+    ...(isFileItem(item) ? { fileId: item.id } : {}),
+  };
 }
+/** Apps whose items are files on the device (My Files lists them). */
+const FILE_APPS = ["My Files", "Notes", "Tally", "Waveline", "Snapshots"];
+/** Is this item a file of its own (not a message, a page or a reading)? */
+export const isFileItem = (item: ContentItem) =>
+  FILE_APPS.includes(item.app) && !item.readingOf && !!contentById[item.id];
 const kindLabel: Record<string, string> = {
   text: "Text document",
   image: "Image",
@@ -131,7 +148,8 @@ export function applyMenuAction(action: MenuAction, item: ContentItem) {
 export default function ContextMenu() {
   const g = useGame(),
     [menu, setMenu] = useState<Menu | null>(null),
-    [properties, setProperties] = useState<PropertiesState | null>(null);
+    [properties, setProperties] = useState<PropertiesState | null>(null),
+    [tab, setTab] = useState<"general" | "versions">("general");
   const menuRef = useRef<HTMLDivElement>(null),
     closeRef = useRef<HTMLButtonElement>(null),
     opener = useRef<HTMLElement | null>(null);
@@ -141,8 +159,10 @@ export default function ContextMenu() {
       opener.current = detail.opener ?? null;
       setMenu(detail);
     };
-    const showProps = (event: Event) =>
+    const showProps = (event: Event) => {
+      setTab("general");
       setProperties({ view: (event as CustomEvent).detail });
+    };
     // A press elsewhere moves focus by itself; leaving the app does not.
     // Capture: some chrome (a title bar) keeps its presses to itself.
     const hide = (e: PointerEvent) => {
@@ -218,14 +238,16 @@ export default function ContextMenu() {
           closeProperties();
           return;
         }
-        // Tab cycles through the dialog's buttons (Pin, Close) and never
-        // leaves it.
+        // Tab cycles through the dialog's controls (tabs, versions, Pin,
+        // Close, a version's scrolling text) and never leaves it.
         const buttons = [
           ...(closeRef.current
             ?.closest(".properties-dialog")
-            ?.querySelectorAll<HTMLButtonElement>("button") ?? []),
+            ?.querySelectorAll<HTMLElement>(
+              'button:not(:disabled), [tabindex="0"]',
+            ) ?? []),
         ];
-        const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const at = buttons.indexOf(document.activeElement as HTMLElement);
         const next =
           at < 0
             ? buttons.length - 1
@@ -272,6 +294,7 @@ export default function ContextMenu() {
     }
     if (action.type === "properties") {
       const view = menu.props ?? (item ? itemProperties(item) : null);
+      setTab("general");
       setProperties(view ? { view, item: item ?? undefined } : null);
       close(false);
       return;
@@ -330,8 +353,40 @@ export default function ContextMenu() {
             aria-label="Properties"
           >
             <h2>{properties.view.title}</h2>
+            {properties.view.fileId && (
+              <div className="props-tabs" role="tablist" aria-label="Properties">
+                {(
+                  [
+                    ["general", "General"],
+                    ["versions", "Previous versions"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    role="tab"
+                    id={`props-tab-${id}`}
+                    aria-selected={tab === id}
+                    aria-controls={`props-panel-${id}`}
+                    className={tab === id ? "selected" : undefined}
+                    onClick={() => setTab(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {properties.view.fileId && tab === "versions" ? (
+              <VersionsTab fileId={properties.view.fileId} />
+            ) : (
+            <div
+              role={properties.view.fileId ? "tabpanel" : undefined}
+              id="props-panel-general"
+              aria-labelledby={
+                properties.view.fileId ? "props-tab-general" : undefined
+              }
+            >
             <dl>
-              {properties.view.rows.flatMap(([k, v]) => [
+              {modifiedNow(properties.view, g).flatMap(([k, v]) => [
                 <dt key={k + "k"}>{k}</dt>,
                 <dd key={k + "v"}>{v}</dd>,
               ])}
@@ -351,6 +406,8 @@ export default function ContextMenu() {
               !g.toolAvailable("Metadata Inspector") && (
                 <p>More details require Metadata Inspector.</p>
               )}
+            </div>
+            )}
             <div className="row properties-actions">
               {[properties.item, propsDetail].map(
                 (card, i) =>
@@ -370,6 +427,21 @@ export default function ContextMenu() {
         </div>
       )}
     </>
+  );
+}
+/**
+ * The General rows as they stand now: a file with an earlier save restored
+ * in its place was modified when that save was made.
+ */
+function modifiedNow(
+  view: PropertiesView,
+  s: Parameters<typeof currentVersion>[1],
+): [string, string][] {
+  const now = view.fileId ? currentVersion(view.fileId, s) : null;
+  if (!view.fileId || !s.versionRestored[view.fileId] || !now)
+    return view.rows;
+  return view.rows.map(([k, v]) =>
+    k === "Modified" ? [k, now.date.replace("T", " · ")] : [k, v],
   );
 }
 /**

@@ -70,6 +70,7 @@ export function chapterStartState(chapter: number, base: GameData): GameData {
     renamed: {},
     osClockOffset: 0,
     corkString: [],
+    versionRestored: {},
   };
   let t = 0;
   const push = (m: Omit<ChatMessage, "chapter" | "at">) => {

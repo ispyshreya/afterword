@@ -5946,3 +5946,104 @@ button.bin-group-header.selected {
 [data-reduce-flashing="true"] .webcam-led.on.held {
   animation: cutscene-fade-in 0.6s linear both;
 }
+
+/* Properties > Previous versions (engine/os/VersionsTab.tsx). */
+.props-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 2px solid var(--ink);
+  margin: 0 0 14px;
+}
+.dialog .props-tabs button {
+  margin: 0;
+  border-radius: 6px 6px 0 0;
+  border-bottom: 0;
+  box-shadow: none;
+  background: #cdb8f055;
+  font-size: 12px;
+  padding: 6px 12px;
+}
+.dialog .props-tabs button.selected {
+  background: var(--cream);
+  font-weight: 700;
+  position: relative;
+  top: 2px;
+  border-bottom: 2px solid var(--cream);
+}
+.versions-panel {
+  width: 436px;
+  max-width: 100%;
+  font-size: 12px;
+}
+.versions-intro,
+.versions-empty {
+  margin: 0 0 10px;
+  color: var(--plum);
+}
+.versions-empty {
+  padding: 18px 0;
+}
+.version-list {
+  border: 1px solid #6b4e7a60;
+  background: #fffaf4;
+  max-height: 150px;
+  overflow: auto;
+}
+.version-row {
+  display: grid;
+  grid-template-columns: 1fr 170px;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+}
+.dialog .version-list button.version-row {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  font-size: 12px;
+}
+.dialog .version-list button.version-row:hover {
+  background: #cdb8f044;
+}
+.dialog .version-list button.version-row.selected {
+  background: var(--lilac);
+}
+.dialog .version-list button.version-row:focus-visible {
+  outline: 2px solid var(--plum);
+  outline-offset: -2px;
+}
+.version-head {
+  font-family: "Silkscreen";
+  font-size: 8px;
+  color: var(--plum);
+  border-bottom: 1px solid #6b4e7a40;
+}
+.version-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.version-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+.version-caption span {
+  color: var(--plum);
+}
+.version-text {
+  white-space: pre-wrap;
+  background: #fffaf4;
+  border: 1px solid #6b4e7a60;
+  padding: 10px 12px;
+  max-height: 180px;
+  overflow: auto;
+  line-height: 1.45;
+}
+.version-text:focus-visible {
+  outline: 2px solid var(--plum);
+  outline-offset: 1px;
+}

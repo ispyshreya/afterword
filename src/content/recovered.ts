@@ -1,5 +1,6 @@
 import { item } from "./library";
 import { ContentItem } from "./types";
+import { canon } from "./canon";
 
 /**
  * Files that are not what they first look like: a recording saved under a
@@ -216,4 +217,68 @@ export const nightShotsNote: ContentItem = item(
   "Wren’s notes",
   "2026-01-31",
   4,
+);
+
+/**
+ * A document with older saves (Chapter 5). The file on the Desktop is its
+ * current version; Bramble keeps earlier saves of it, listed under
+ * Properties > Previous versions (content/versions.ts). The second item is
+ * the save from the evening before, revealed the first time it is opened
+ * there; it shows inside that tab, never as a file of its own.
+ */
+export const CONTACTS_FILE = "doc_contacts";
+export const CONTACTS_DRAFT = "doc_contacts_draft";
+/** The earlier saves, oldest first (ids used by content/versions.ts). */
+export const CONTACTS_FIRST_SAVE = "doc_contacts_v1";
+export const CONTACTS_DRAFT_SAVE = "doc_contacts_v2";
+const CONTACTS_FIRST_DATE = "2025-11-30T18:05:00";
+const CONTACTS_DRAFT_DATE = "2026-02-06T21:40:00";
+
+const contactsHead =
+  "EMERGENCY CONTACTS\n(for whoever needs this. hi.)\n\nMom: Diane, in Tucson. Call her first, and gently.\nSam, next door: has the mail key.\nLandlord: only for the window. Not for anything else, he will try.";
+
+/** Each save's own text: the first list, the evening draft, the last save. */
+export const contactsBodies = {
+  first: `${contactsHead}\n\nTess: has the door code.`,
+  draft: `${contactsHead}\n\nTess: has the door code. If I go quiet on you, she is the one who will come, before anyone else does. Let her in. She is family I picked.`,
+  last: `${contactsHead}\n\nTess: we are not speaking right now. Please don’t give her the door code, and don’t let her in.`,
+} as const;
+export const contactsSaveDates = {
+  first: CONTACTS_FIRST_DATE,
+  draft: CONTACTS_DRAFT_DATE,
+  last: canon.dates.deletion,
+} as const;
+
+export const contactsFiles: ContentItem[] = [
+  item(
+    CONTACTS_FILE,
+    "emergency_contacts.txt",
+    "My Files",
+    contactsBodies.last,
+    "Desktop",
+    contactsSaveDates.last,
+    5,
+    { kind: "text", path: "Desktop", requires: "revealed" },
+  ),
+  item(
+    CONTACTS_DRAFT,
+    "emergency_contacts.txt — saved Feb 6",
+    "My Files",
+    contactsBodies.draft,
+    "Desktop",
+    contactsSaveDates.draft,
+    5,
+    { kind: "text", requires: "revealed", readingOf: CONTACTS_FILE },
+  ),
+];
+
+/** Wren's note about older saves (Notes, Chapter 5). */
+export const versionsNote: ContentItem = item(
+  "note_versions",
+  "Small mercies",
+  "Notes",
+  "Small mercy of the week: Bramble keeps older saves of every document. Right-click the file, Properties, Previous versions. Open one to read it the way it was. Restore puts it back, and the newer one is kept too, so nothing is lost either way.\n\nIt has saved me from myself four times this season, and once from Jules.\n\nA file only remembers its last save. Bramble remembers the rest.",
+  "Wren’s notes",
+  "2026-01-24",
+  5,
 );

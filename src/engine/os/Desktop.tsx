@@ -13,10 +13,17 @@ import { appHasNews, newsKey } from "../../content/news";
 import { ICON_DRIFT_COOLDOWN_MS, pickDrift } from "../vfx/schedule";
 import { climaxStage, stageRank } from "../vfx/climax";
 import {
+  desktopFileIds,
+  desktopFileNodes,
   desktopNewsId,
   lateDesktopIcons,
   lateIconFile,
 } from "../../content/news";
+import { fsView, nodeVanishing } from "../../content/filesystem";
+import { viewOf } from "../../content/visibility";
+import { nodeItem, nodeProperties, openNode } from "./openFile";
+/** The grid key of a document's desktop icon. */
+export const desktopFileKey = (id: string) => "file:" + id;
 
 /** Desktop icons fade out one by one while the remote wipe runs. */
 const DESKTOP_APPS = 16;
@@ -58,6 +65,7 @@ export { lateDesktopIcons };
 export const desktopIconOrder = [
   ...appNames.slice(0, DESKTOP_APPS),
   ...lateDesktopIcons,
+  ...desktopFileIds.map(desktopFileKey),
 ];
 export const desktopIconCells = allocateIcons(desktopIconOrder);
 
@@ -67,6 +75,9 @@ export default function Desktop({ open }: { open: OpenApp }) {
     [selected, setSelected] = useState<string | null>(null),
     // Icon drift (level 4+): one icon sits one cell away until clicked.
     [drift, setDrift] = useState<{ name: string; to: Rect } | null>(null);
+  // Documents that sit on the desktop itself (content/news.ts).
+  const files = desktopFileNodes(fsView(viewOf(g)).files);
+
   const shown = [
     ...visibleDesktopApps(g.wipeSeconds),
     ...(g.gate("listenerOnDesktop") ? lateDesktopIcons : []),
@@ -166,6 +177,42 @@ export default function Desktop({ open }: { open: OpenApp }) {
               <Icon name={name} size={32} />
               <span>{name}</span>
               {isNew(name) && <NewsDot corner />}
+            </button>
+          );
+        })}
+        {files.map((node) => {
+          const key = desktopFileKey(node.id),
+            cell = desktopIconCells[key],
+            item = nodeItem(node),
+            fresh = g.fresh.includes(newsKey("Desktop", node.id));
+          const launchFile = () => {
+            g.seen(newsKey("Desktop", node.id));
+            openNode(open, node);
+          };
+          return (
+            <button
+              key={key}
+              data-icon={key}
+              data-desktop-file={node.id}
+              {...newsProps(fresh)}
+              className={`desktop-icon desktop-file ${selected === key ? "selected" : ""} ${nodeVanishing(node, g.wipeSeconds) ? "wipe-vanish" : ""}`}
+              style={{ left: cell.x, top: cell.y }}
+              onClick={() => setSelected(key)}
+              onDoubleClick={() => {
+                audio.sfx("doubleClick");
+                launchFile();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") launchFile();
+              }}
+              onContextMenu={(e) => {
+                setSelected(key);
+                openContext(e, item, launchFile, nodeProperties(node));
+              }}
+            >
+              <Icon name="Text File" size={32} />
+              <span>{node.name}</span>
+              {fresh && <NewsDot corner />}
             </button>
           );
         })}

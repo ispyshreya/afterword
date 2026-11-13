@@ -5,11 +5,13 @@
 import {
   backmaskFiles,
   backmaskNote,
+  contactsFiles,
   darkPhotoFiles,
   laptopNote,
   nightShotsNote,
   recoveredFiles,
   timedNotes,
+  versionsNote,
 } from "../src/content/recovered";
 import { loginsNote, resetExport } from "../src/content/accounts";
 import { nightInOrder } from "../src/content/corkboard";
@@ -166,6 +168,8 @@ const addedSinceCut = new Set(
     backmaskNote,
     ...darkPhotoFiles,
     nightShotsNote,
+    ...contactsFiles,
+    versionsNote,
     nightInOrder,
     loginsNote,
     resetExport,

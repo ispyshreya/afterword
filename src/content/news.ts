@@ -6,7 +6,8 @@ import {
   postboxItems,
   viewOf,
 } from "./visibility";
-import { fsView } from "./filesystem";
+import { fsView, FsNode, HOME } from "./filesystem";
+import { CONTACTS_FILE } from "./recovered";
 import { gates, toolUnlocks } from "./chapters";
 import { meets, RuleState } from "./rules";
 import { isToolAvailable, ToolState } from "../engine/systems/tools";
@@ -24,7 +25,7 @@ import { isToolAvailable, ToolState } from "../engine/systems/tools";
  *     open or close in Notes, and
  *     `tool:<name>` for an app a newly unlocked console tool changes;
  *   - "Console" for a console tool tile;
- *   - "Desktop" for a shortcut that appears on the desktop.
+ *   - "Desktop" for a shortcut or a file that appears on the desktop.
  */
 export type NewsKey = string;
 export const newsKey = (place: string, id: string): NewsKey =>
@@ -40,6 +41,20 @@ export const lateIconFile: Record<string, string> = {
 };
 /** The id a desktop shortcut's mark uses: its file, or its app. */
 export const desktopNewsId = (icon: string) => lateIconFile[icon] ?? icon;
+/**
+ * Documents shown as icons on the desktop itself while they sit in the
+ * Desktop folder (My Files lists them there too), in grid order.
+ */
+export const desktopFileIds = [CONTACTS_FILE];
+/** Where an item's own mark shows: the desktop for its documents, else its app. */
+export const markPlace = (item: Pick<ContentItem, "id" | "app">) =>
+  desktopFileIds.includes(item.id) ? "Desktop" : item.app;
+/** The desktop's file icons for a view: the files of that list it holds now. */
+export function desktopFileNodes(files: readonly FsNode[]): FsNode[] {
+  return desktopFileIds.flatMap((id) =>
+    files.filter((f) => f.id === id && f.parent === `${HOME}\\Desktop`),
+  );
+}
 
 /**
  * The app each console tool changes, which gets a dot of its own when the
@@ -84,6 +99,9 @@ export function newsSources(
     ...closedNoteCards(v).map((id) => newsKey("Notes", id)),
     ...fsView(v, source as ContentItem[]).folders.map((f) =>
       newsKey("My Files", f.id),
+    ),
+    ...desktopFileNodes(fsView(v, source as ContentItem[]).files).map((f) =>
+      newsKey("Desktop", f.id),
     ),
     ...(meets(gates.listenerOnDesktop, s)
       ? lateDesktopIcons.map((n) => newsKey("Desktop", desktopNewsId(n)))

@@ -88,6 +88,7 @@ import PdfDocument from "./PDF/PdfDocument";
 import { readerIllustration } from "../content/media";
 import { useSearchReport } from "../engine/os/useSearchReport";
 import { nodeForViewer } from "../engine/os/openFile";
+import { currentVersion } from "../content/versions";
 import { photoArt } from "../content/media";
 import {
   countUnder,
@@ -563,7 +564,12 @@ function FileViewer({ windowId }: { windowId: string }) {
   // same moment the file leaves the explorer.
   const opened = nodeForViewer(windowId),
     node = opened && nodeSurvivesWipe(opened, g.wipeSeconds) ? opened : null;
-  const item = node?.contentRef ? contentById[node.contentRef] : undefined;
+  const stored = node?.contentRef ? contentById[node.contentRef] : undefined;
+  // A document shows the save in place now (Properties > Previous versions).
+  const now = stored && g.versionRestored[stored.id]
+    ? currentVersion(stored.id, g)
+    : null;
+  const item = stored && now ? { ...stored, ...now } : stored;
   if (item && !node?.indexing && !node?.mismatch)
     return (
       <div className="file-viewer">

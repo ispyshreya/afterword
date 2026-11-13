@@ -7,6 +7,7 @@ import {
 } from "./index";
 import { ContentItem } from "./types";
 import { canon } from "./canon";
+import { CONTACTS_FILE, contactsSaveDates } from "./recovered";
 import {
   appItems,
   hiddenShown,
@@ -277,6 +278,13 @@ export function sizeOf(i: ContentItem, kind: FsKind): number {
   return seededSize(i.id, 40 * KB, 3 * 1024 * KB);
 }
 
+/**
+ * When a file was first saved: its earliest kept save (content/versions.ts
+ * lists them), else its own date.
+ */
+const firstSaveDate: Readonly<Record<string, string>> = {
+  [CONTACTS_FILE]: contactsSaveDates.first,
+};
 function contentNode(i: ContentItem, folder: string): FsNode {
   const name = fileNameOf(i),
     kind = i.id === "tidepool_volume" ? "encrypted" : kindOfName(name);
@@ -286,7 +294,7 @@ function contentNode(i: ContentItem, folder: string): FsNode {
     path: `${folder}\\${name}`,
     parent: folder,
     kind,
-    created: i.date,
+    created: firstSaveDate[i.id] ?? i.date,
     modified: i.date,
     size: sizeOf(i, kind),
     hidden: folder.includes("\\.cache") || undefined,

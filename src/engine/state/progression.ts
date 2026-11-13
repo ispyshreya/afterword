@@ -12,7 +12,7 @@ import { meets, MustDo, RuleState } from "../../content/rules";
 import { beatById, beats, choiceKey, lineText } from "../../content/chat";
 import type { ChatMessage } from "./store";
 import { contentById, revealedFlag } from "../../content";
-import { newsKey } from "../../content/news";
+import { markPlace, newsKey } from "../../content/news";
 
 /**
  * Chapter gating (strict progression). A chapter with deductions ends when
@@ -153,7 +153,7 @@ export function repairStartReveals<
       const flag = revealedFlag(id);
       if (flags.includes(flag)) continue;
       flags = [...flags, flag];
-      const app = contentById[id]?.app;
+      const app = contentById[id] ? markPlace(contentById[id]) : undefined;
       if (chapter === data.chapter && app && Array.isArray(fresh))
         fresh = [...fresh, newsKey(app, id)];
     }

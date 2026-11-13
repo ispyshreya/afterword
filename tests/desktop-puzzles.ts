@@ -24,6 +24,9 @@ import {
 } from "../src/content/accounts";
 import { desktopPuzzles } from "../src/content/chapters";
 import { ADJUST_TOOL } from "../src/content/chapters/ch4";
+import { DRAFT_VERSION_KEY } from "../src/content/chapters/ch5";
+import { CONTACTS_FILE, CONTACTS_DRAFT_SAVE } from "../src/content/recovered";
+import { versionsOf, VERSIONS_TOOL } from "../src/content/versions";
 import { NIGHT_STRIP, nightOrder } from "../src/content/corkboard";
 import {
   READ_SETTINGS,
@@ -100,6 +103,18 @@ export function stringTheNight() {
   for (const id of nightOrder) g().tieString(id);
 }
 
+/**
+ * Open the contact list, then its Properties > Previous versions, and open
+ * the evening save (what the tab reports when a version is opened).
+ */
+export function openEarlierSave() {
+  g().openEvidence(CONTACTS_FILE);
+  const row = versionsOf(CONTACTS_FILE, g()).find(
+    (r) => r.id === CONTACTS_DRAFT_SAVE,
+  );
+  if (row) g().useTool(VERSIONS_TOOL, DRAFT_VERSION_KEY);
+}
+
 /** Whatever the current chapter's desktop puzzles need. */
 export function playDesktopPuzzles(chapter = g().chapter) {
   if (chapter === 1) resetAccount();
@@ -112,7 +127,10 @@ export function playDesktopPuzzles(chapter = g().chapter) {
     stringTheNight();
     readDarkPhoto();
   }
-  if (chapter === 5) openTimedNote();
+  if (chapter === 5) {
+    openEarlierSave();
+    openTimedNote();
+  }
 }
 
 /** Open what each of this chapter's desktop puzzles is met by (its hook's target). */

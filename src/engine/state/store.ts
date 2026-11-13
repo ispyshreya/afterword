@@ -74,6 +74,15 @@ import {
 } from "./progression";
 import { withoutRetiredIds } from "./retiredIds";
 import {
+  currentSave,
+  restoredVersion,
+  saveOf,
+  VERSIONS_TOOL,
+  versionKey,
+  versionsOf,
+} from "../../content/versions";
+
+import {
   appNewsFrom,
   clearApp,
   clearOpened,
@@ -232,6 +241,12 @@ export type GameData = {
    * with no string.
    */
   corkString: string[];
+  /**
+   * File id -> the earlier save restored in its place (Properties >
+   * Previous versions, content/versions.ts). Saves from before it have
+   * every file at its latest save.
+   */
+  versionRestored: Record<string, string>;
 };
 export type RunKind = "main" | "select";
 /** Version stamped on every save and expected when restoring the autosave. */
@@ -298,6 +313,7 @@ export const initialData = (): GameData => ({
   renamed: {},
   osClockOffset: 0,
   corkString: [],
+  versionRestored: {},
 });
 /** A stored save over the defaults, so fields added later are present. */
 const withDefaults = (saved: unknown): GameData => ({
@@ -311,8 +327,14 @@ const withDefaults = (saved: unknown): GameData => ({
  */
 export function restoredData(saved: unknown): GameData {
   // Content removed in the Round 14 cut: its ids are dropped or mapped.
-  const before = withoutRetiredIds(withDefaults(saved)),
-    after = repairStartReveals(repairMissingLines(before));
+  const before = withoutRetiredIds(withDefaults(saved));
+  // A save from before new-item marks existed gets none (content/news.ts):
+  // a file its chapter brings out arrives unmarked there.
+  const hadMarks = Array.isArray((saved as Partial<GameData> | null)?.fresh);
+  const lined = repairMissingLines(before);
+  const after = repairStartReveals<
+    Omit<GameData, "fresh"> & { fresh?: string[] }
+  >(hadMarks ? lined : { ...lined, fresh: undefined });
   const recorded = (saved as Partial<GameData> | null)?.chatSeen;
   const inserted = after.chatLog.length - before.chatLog.length;
   return {
@@ -330,6 +352,7 @@ export function restoredData(saved: unknown): GameData {
     osClockOffset: Math.round(finiteOr(after.osClockOffset, 0)),
     corkString: savedString(after.corkString),
     renamed: namesOf(after.renamed),
+    versionRestored: savesOf(after.versionRestored),
     endingShots: shotRecordsOf(after.endingShots),
   };
 }
@@ -357,6 +380,15 @@ const namesOf = (v: unknown): Record<string, string> =>
         ),
       )
     : {};
+/** A saved restore table, keeping only files and saves that exist. */
+const savesOf = (v: unknown): Record<string, string> =>
+  v && typeof v === "object" && !Array.isArray(v)
+    ? Object.fromEntries(
+        Object.entries(v).filter(
+          ([id, save]) => typeof save === "string" && !!saveOf(id, save),
+        ),
+      )
+    : {};
 type Actions = {
   newGame: () => void;
   /** Start a separate Chapter Select run at the start of `chapter`. */
@@ -369,6 +401,12 @@ type Actions = {
   openEvidence: (id: string) => void;
   /** Rename a file in My Files. `kind` is what the new name's ending says it is. */
   rename: (id: string, name: string, kind: string) => void;
+  /**
+   * Restore one of a file's previous versions (its row id in content/
+   * versions.ts versionsOf): its save goes in place and the file takes its
+   * name. The version it replaces stays in the list.
+   */
+  restoreVersion: (fileId: string, rowId: string) => void;
   /** Set the desktop clock `offset` seconds from the story clock (0 = automatic). */
   setOsClock: (offset: number) => void;
   /** The player used a console tool or an app's own control. */
@@ -698,6 +736,15 @@ const gameStore = create<Game>()(
         rename: (id, name, kind) => {
           set((s) => ({ renamed: { ...s.renamed, [id]: name } }));
           get().fire({ type: "fileRenamed", id, value: kind });
+        },
+        restoreVersion: (fileId, rowId) => {
+          const s = get();
+          const row = versionsOf(fileId, s).find((r) => r.id === rowId);
+          if (!row) return;
+          set(restoredVersion(fileId, row, s));
+          audio.sfx("recovered");
+          get().useTool(VERSIONS_TOOL, versionKey(fileId, row.id));
+          void get().save("autosave");
         },
         setOsClock: (offset) => {
           const osClockOffset = Math.round(offset) || 0;

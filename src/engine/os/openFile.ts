@@ -77,5 +77,10 @@ export function nodeProperties(
       ["Restored from", "Recycle Bin"],
     );
   if (node.hidden) rows.push(["Attributes", "Hidden"]);
-  return { title: node.name, rows, meta: node.meta };
+  // A file Bramble can read has a Previous versions tab (folders do not).
+  const fileId =
+    node.contentRef && !node.indexing && !node.raw && contentById[node.contentRef]
+      ? node.contentRef
+      : undefined;
+  return { title: node.name, rows, meta: node.meta, ...(fileId ? { fileId } : {}) };
 }
