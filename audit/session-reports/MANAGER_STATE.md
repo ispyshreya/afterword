@@ -9,8 +9,8 @@
 - Owner save: fresh read-only backup with hashes in .scratch/owner-save-backup-2026-11-11/ (owner replayed since the 11-09 backup). Never touch; every change must keep it loading.
 - Phase B order (owner, 2026-11-12): 15-2 owner playtest fixes (a puzzle hooks rule + D2/D6 hooks, b webcam notch, c CI diet, d chat reply drawer); 15-3 E1; 15-4 E2-E4 + R5 (+E3 closure); 15-5 D1, D3; 15-6 D4, D5; 15-7 D7 + M1; 15-8 S4-S7 + tray ghost eyes rule; 15-9 O1, O2; 15-10 T1; FINAL H1 (full suite, dist:win, SHA256SUMS, push, heavy CI via workflow_dispatch, SUMMARY.md Round 15). Manager full suite only after 15-4, after 15-8 and at the end.
 - Owner save: new read-only backup with hashes in .scratch/owner-save-backup-2026-11-12/ (owner played the slice; includes Chapter Select saves select*.json). Never touch.
-- Current helper: 15-6
-- Current step: 15-4b PASS and pushed; 15-6 running
+- Current helper: 15-7
+- Current step: 15-6 PASS and pushed; 15-7 running
 - Continuations used (current helper): 0 of 2
 
 ### Round 15 log
@@ -58,6 +58,10 @@
 - 15-4b: helper started (owner 15-4 decisions 1-2: per-ending replay record; click/Space/Enter advance), model sonnet. Continuations used: 0 of 2.
 - 15-4b: helper commits 7ffb002 (gallery replay uses shots recorded at first reach; click/Space/Enter advance one shot; tests; verify-cutscenes updated), 60c2279 (report section); unit 983 -> 999 (62 files); build, ipc, shell, keyboard, a11y, deductions, routes E0/A/B/C/D reported pass. New optional save field endingShots (default {}), carried like endingsSeen, sanitised on restore, written once per ending; old saves replay shared shots only; backup copies load. Helper moved a stale git-ignored .scratch/15-5/d1 copy that vitest picked up (vitest has no .scratch exclude; assigned to 15-6). Manager review: 7 files; spoiler-free; no TODO. Continuations used: 0 of 2. PASS.
 - 15-6: helper started (D4, D5 with hooks; plus vitest exclude for .scratch), model opus. Continuations used: 0 of 2.
+- 15-6: helper hit the account usage limit near the end (6 commits 4bdddcb..ca8fd99; report and dev notes uncommitted). Resumed the same helper after the reset (usage limit, not a failure; not a continuation). Continuations used: 0 of 2.
+- 15-6: helper commits 4bdddcb (vitest ignores scratch/ignored folders), 9c1db8e (Chapter Select starts carry puzzle new-item dots; closes the 15-5 gap for Ch3/Ch5), 280949f (Ch4 image-adjust puzzle in Snapshots), 5437b33 (Ch4 corkboard timeline puzzle), 84349a6 (routes play both; a11y covers them), ca8fd99 (shorter corkboard status), c3c93d0 (report + dev notes); unit 999 -> 1045 (64 files); full list reported pass (drag 163.0 fps; a11y 0 failures, lowest 4.68:1 / 3.81:1, new surfaces 4.81:1; keyboard 44). Manager confirmed all check logs postdate the last code commit. Ch4 spacing: both met at chapter start; chapter ends on one big page; no page trimmed. New optional save field corkString (default empty, sanitised); backup copies load and play to Ch7 with all 16 pages. Manager review: 31 files; spoiler-free; no TODO/emoji. Continuations used: 0 of 2. PASS.
+- 15-6 owner decisions raised: wrong finished string says how many strings run forward (friendlier, current) vs only 'order is wrong' (stricter); check unadjusted photo reads as black on a dark OLED screen.
+- 15-7: helper started (D7 with hook + M1 ghost cursor), model opus. Continuations used: 0 of 2.
 
 ## Round 14 (fix round from the owner's first blind playthrough)
 
