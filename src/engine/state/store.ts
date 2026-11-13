@@ -62,6 +62,7 @@ import { audio } from "../audio/AudioEngine";
 import { triggers } from "../systems/triggers";
 import { gameClock, WIPE_TOTAL_SECONDS } from "../systems/clock";
 import { runRules, RuleHost } from "../systems/rules";
+import { isAway } from "../systems/watch";
 import { readSaves, writeSave, decodeSave } from "./saves";
 import { chapterStartState } from "./startAtChapter";
 import {
@@ -605,8 +606,11 @@ const gameStore = create<Game>()(
             }));
         } else if ("toast" in a) g.toast(a.toast);
         else if ("setCorruption" in a) set({ corruption: a.setCorruption });
-        else if ("ledBlink" in a)
-          triggers.emit("led", String(a.ledBlink), String(a.hold ?? 350));
+        else if ("ledBlink" in a) {
+          // The light stays off while the supervisor is away (S6).
+          if (!isAway(g))
+            triggers.emit("led", String(a.ledBlink), String(a.hold ?? 350));
+        }
         else if ("playSetPiece" in a) triggers.emit("setPiece", a.playSetPiece);
         else if ("addObjective" in a) {
           if (!g.extraObjectives.some((o) => o.id === a.addObjective.id))
@@ -1097,6 +1101,9 @@ const gameStore = create<Game>()(
             inGameClock: gameClock(seconds),
             mountSeconds: s.mounted ? s.mountSeconds + 1 : 0,
           });
+          // The supervisor stepping away puts the light out (S6).
+          if (get().watchedUntil > seconds && isAway(get()))
+            set({ watchedUntil: seconds });
           // A settling chapter (last page solved, only a line on its way)
           // rests a few seconds at most, however long the line's own delay.
           const settled = settledPending(get(), s.playtimeSeconds);

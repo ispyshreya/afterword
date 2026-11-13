@@ -20,6 +20,7 @@ import {
 import { chatIdle, useChatPace } from "../../engine/systems/chatPacer";
 import { useFx } from "../../engine/vfx/fxStore";
 import { audio } from "../../engine/audio/AudioEngine";
+import { isAway } from "../../engine/systems/watch";
 import { useNotices } from "../../engine/os/Notifications";
 
 /** Every chat bubble is an ordinary item: right-click or drag to pin it. */
@@ -89,6 +90,8 @@ export default function Chat() {
   const photo = useFx((s) => s.chatPhoto),
     retyping = useFx((s) => s.chatTitle !== null);
   const who = persona(retyping ? Math.min(g.chapter, 6) : g.chapter);
+  // His status cycles to away from Chapter 4 (systems/watch.ts isAway).
+  const away = useGame(isAway);
   const shown = Math.min(pace.shown, g.chatLog.length);
   const log = useRef<HTMLDivElement | null>(null),
     newest = useRef(-1);
@@ -200,7 +203,9 @@ export default function Chat() {
         )}
         <div>
           <h3>{who.name}</h3>
-          <small>Head of Trust & Safety · {who.status}</small>
+          <small data-presence={away ? "away" : "online"}>
+            Head of Trust & Safety · {away ? "away" : who.status}
+          </small>
         </div>
       </header>
       <div
@@ -286,7 +291,7 @@ export default function Chat() {
         )}
         {idle && !layout.strip && (
           <small className="chat-idle">
-            {who.name.split(" ")[0]} is online.
+            {who.name.split(" ")[0]} is {away ? "away" : "online"}.
           </small>
         )}
       </div>

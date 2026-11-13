@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Icon, PixelSprite } from "../../art-next/PixelSprite";
 import { useGame } from "../state/store";
-import { trayEyesOpen } from "../systems/watch";
+import { isAway, trayEyesOpen } from "../systems/watch";
 import { useFx } from "../vfx/fxStore";
 import DateTimePanel from "./DateTimePanel";
 import { AFTIE_TRAY_ASLEEP } from "../../art-next/icons";
@@ -33,6 +33,7 @@ export default function Taskbar({
   // The tray ghost's eyes follow the camera light, in every chapter.
   const blinking = useFx((s) => s.ledBlink);
   const eyesOpen = useGame((s) => trayEyesOpen(s, blinking));
+  const away = useGame(isAway);
   // The tray clock is the laptop's own clock (the Date & time panel sets it).
   const osClockOffset = useGame((s) => s.osClockOffset);
   const clock = trayClockLabel(playtimeSeconds, osClockOffset);
@@ -139,7 +140,7 @@ export default function Taskbar({
         </span>
         <button
           className="tray-icon tray-aftie"
-          title={`${assist} · connected`}
+          title={`${assist} · ${away ? "away" : "connected"}`}
           aria-label={`Open chat${unread ? `, ${unreadLabel(unread)}` : ""}`}
           data-watched={eyesOpen || undefined}
           onClick={() => open("Chat")}

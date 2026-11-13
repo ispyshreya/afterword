@@ -25,6 +25,8 @@ export const ambientWatchRule: Rule = {
       { watched: false },
       { watchRested: AMBIENT_REST },
       { chatFree: true },
+      // Never while the supervisor is away (S6).
+      { away: false },
     ],
   },
   do: [{ watch: AMBIENT_WATCH_SECONDS }],

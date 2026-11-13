@@ -6,7 +6,16 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { initialData, useGame } from "../src/engine/state/store";
 import { chapterStartState } from "../src/engine/state/startAtChapter";
-import { cameraLit, isWatched, trayEyesOpen } from "../src/engine/systems/watch";
+import {
+  AWAY_SECONDS,
+  cameraLit,
+  isAway,
+  isWatched,
+  PRESENCE_CYCLE,
+  trayEyesOpen,
+} from "../src/engine/systems/watch";
+import { triggers } from "../src/engine/systems/triggers";
+import Chat from "../src/apps/Chat/Chat";
 import { useFx } from "../src/engine/vfx/fxStore";
 import Taskbar from "../src/engine/os/Taskbar";
 import type { WindowSystem } from "../src/engine/os/WindowManager";
@@ -200,5 +209,118 @@ describe("the watched desktop from Chapter 4 on", () => {
     }));
     state().openEvidence(photo);
     expect(isWatched(state())).toBe(false);
+  });
+});
+
+/** Play on to this second of the chapter's presence cycle. */
+const toPhase = (phase: number) =>
+  tick(
+    (phase - (state().chapterSeconds % PRESENCE_CYCLE) + PRESENCE_CYCLE) %
+      PRESENCE_CYCLE,
+  );
+const AWAY_FROM = PRESENCE_CYCLE - AWAY_SECONDS;
+const say = () =>
+  useGame.setState((s) => ({
+    chatLog: [
+      ...s.chatLog,
+      { who: "Marcus", text: "hi", chapter: s.chapter, at: s.playtimeSeconds },
+    ],
+  }));
+
+describe("S6: the supervisor steps away", () => {
+  test("from Chapter 4 his status cycles to away, and back", () => {
+    startAt(4);
+    toPhase(AWAY_FROM - 1);
+    expect(isAway(state())).toBe(false);
+    tick(1);
+    expect(isAway(state())).toBe(true);
+    tick(AWAY_SECONDS - 1);
+    expect(isAway(state())).toBe(true);
+    tick(1);
+    expect(isAway(state())).toBe(false);
+  });
+
+  test.each([0, 1, 2, 3])("chapter %i: never away", (chapter) => {
+    startAt(chapter);
+    for (let i = 0; i < PRESENCE_CYCLE; i++) {
+      expect(isAway(state())).toBe(false);
+      tick(1);
+    }
+  });
+
+  test("anything he says brings him back for the rest of that stretch", () => {
+    startAt(5);
+    toPhase(AWAY_FROM + 5);
+    expect(isAway(state())).toBe(true);
+    say();
+    expect(isAway(state())).toBe(false);
+    tick(10);
+    expect(isAway(state())).toBe(false);
+    // The next stretch he is away again.
+    toPhase(AWAY_FROM);
+    expect(isAway(state())).toBe(true);
+  });
+
+  test("never away once the lockdown or the wipe has begun", () => {
+    startAt(6);
+    toPhase(AWAY_FROM);
+    expect(isAway(state())).toBe(true);
+    useGame.setState({ lockdownAt: state().playtimeSeconds });
+    expect(isAway(state())).toBe(false);
+    // The last chapter begins after the lockdown: he never steps away.
+    startAt(7);
+    for (let i = 0; i < PRESENCE_CYCLE; i++) {
+      expect(isAway(state())).toBe(false);
+      tick(1);
+    }
+    expect(isAway({ ...state(), lockdownAt: null, wipeSeconds: 200 })).toBe(
+      false,
+    );
+  });
+
+  test("stepping away puts the light out; it cannot come on while he is away", () => {
+    startAt(4);
+    toPhase(AWAY_FROM - 3);
+    state().perform([{ watch: 30 }]);
+    expect(isWatched(state())).toBe(true);
+    tick(3);
+    expect(isAway(state())).toBe(true);
+    expect(isWatched(state())).toBe(false);
+    expect(trayGhost()).toEqual({ flagged: false, src: SHUT });
+    // Opening things in the dark does not wake it.
+    tick(AMBIENT_REST);
+    state().openEvidence(ordinary("Snapshots"));
+    expect(isWatched(state())).toBe(false);
+    // A one-off blink stays dark too.
+    const blinks: string[] = [];
+    const off = triggers.subscribe((e) => {
+      if (e.type === "led") blinks.push(e.id ?? "");
+    });
+    state().perform([{ ledBlink: 1 }]);
+    off();
+    expect(blinks).toEqual([]);
+  });
+
+  test("his status says so, in the chat and on the tray", () => {
+    const chat = () => {
+      Object.assign(useGame.getInitialState(), useGame.getState());
+      Object.assign(useFx.getInitialState(), useFx.getState());
+      return renderToStaticMarkup(createElement(Chat));
+    };
+    const tray = () => {
+      Object.assign(useGame.getInitialState(), useGame.getState());
+      const wm = { windows: [] } as unknown as WindowSystem;
+      return renderToStaticMarkup(
+        createElement(Taskbar, { wm, open: () => {}, onToggleStart: () => {} }),
+      );
+    };
+    startAt(4);
+    toPhase(AWAY_FROM - 1);
+    expect(chat()).toContain('data-presence="online"');
+    expect(tray()).toMatch(/tray-aftie"[^>]*title="[^"]*· connected"/);
+    tick(1);
+    expect(chat()).toContain('data-presence="away"');
+    expect(chat()).toMatch(/Head of Trust &amp; Safety · away/);
+    expect(tray()).toMatch(/tray-aftie"[^>]*title="[^"]*· away"/);
   });
 });

@@ -8,6 +8,7 @@
 import type { EndingId } from "./endings";
 import { wallSeconds } from "./dates";
 import { WIPE_TOTAL_SECONDS } from "../engine/systems/clock";
+import { isAway } from "../engine/systems/watch";
 
 /** Events on the trigger bus. The first nine are the spec's list. */
 export type EventType =
@@ -103,6 +104,8 @@ export type Condition =
   | { watchRested: number }
   /** At least this many seconds into the current chapter. */
   | { chapterTime: number }
+  /** The supervisor is away from his desk (engine/systems/watch.ts isAway). */
+  | { away: boolean }
   /** The supervisor is not in the middle of a long scripted silence. */
   | { chatFree: true }
   /** The desktop clock shows a moment before this ISO date. */
@@ -158,7 +161,12 @@ export type RuleState = {
   deductionsSolved: readonly string[];
   evidence: readonly string[];
   openedFiles: Readonly<Record<string, number>>;
-  chatLog: readonly { evidenceId?: string; at?: number; holdAfter?: number }[];
+  chatLog: readonly {
+    who?: string;
+    evidenceId?: string;
+    at?: number;
+    holdAfter?: number;
+  }[];
   chatChoices: readonly string[];
   closedAccounts: readonly string[];
   tags: Readonly<Record<string, string>>;
@@ -335,6 +343,8 @@ export function meets(c: Condition | undefined, s: RuleState): boolean {
   if ("watchRested" in c)
     return !s.watchedUntil || now >= s.watchedUntil + c.watchRested;
   if ("chapterTime" in c) return (s.chapterSeconds ?? 0) >= c.chapterTime;
+  if ("away" in c)
+    return isAway({ ...s, playtimeSeconds: now }) === c.away;
   if ("chatFree" in c)
     return !s.chatLog.some(
       (m) =>
