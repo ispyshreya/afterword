@@ -282,3 +282,21 @@ export const versionsNote: ContentItem = item(
   "2026-01-24",
   5,
 );
+
+/**
+ * Wren's note about the camera light (Notes, Chapter 4). It turns up as the
+ * chapter starts, with the new-item mark, and teaches the watched desktop
+ * from then on (chapters/stealth.ts): the light comes on after things are
+ * opened, it goes dark again, and sometimes it stays dark for a long while.
+ */
+export const DARK_NOTE = "note_dark";
+export const darkNote: ContentItem = item(
+  DARK_NOTE,
+  "Lights out",
+  "Notes",
+  "New house rule, for me and for this laptop.\n\nThe little green light comes on by itself now. Not when I’m on a call. When I open things. A few seconds after, like someone leaning in to read over my shoulder. Then it goes dark again, and it stays dark for a while.\n\nSo nothing that matters gets opened while it’s on. I open something boring, I wait for the dark, and then I open what I came for. Kettle on, kettle off, light out.\n\nSome evenings it stays dark for ages, as if whoever it is has stepped away from their desk. Those are the good minutes.\n\nProfessor worked this out before I did. He hides under the desk until it’s over.\n\n— W",
+  "Wren’s notes",
+  "2026-02-01",
+  4,
+  { requires: "revealed" },
+);

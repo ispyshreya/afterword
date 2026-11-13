@@ -250,7 +250,10 @@ describe("additions only", () => {
   const digest = (v: unknown) =>
     createHash("sha256").update(JSON.stringify(v)).digest("hex");
   const added = (id: string) =>
-    /^ch[1-6]\.queueClear$/.test(id) || round15.has(id);
+    /^ch[1-6]\.queueClear$/.test(id) ||
+    // Round 15 helper 8: the watched desktop from Chapter 4 on.
+    /^stealth\./.test(id) ||
+    round15.has(id);
   /**
    * Round 15 desktop puzzles: their own beats, rules and must-do items. The
    * one earlier rule they touch (the smart-home log's reaction) now starts
@@ -294,6 +297,8 @@ describe("additions only", () => {
     "ch6.ghost",
     "ch6.ghostCursor",
     "ch6.ghostGone",
+    // Round 15 helper 8: Wren's note about the light.
+    "ch4.darkNoteArrives",
     // The wipe's climax lines (round 15, E1): their beats and rules.
     ...CLIMAX_LINES.flatMap((l) => [l.beat, `${l.beat}.line`]),
   ]);

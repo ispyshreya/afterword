@@ -12,6 +12,7 @@ import {
   recoveredFiles,
   timedNotes,
   versionsNote,
+  darkNote,
 } from "../src/content/recovered";
 import { loginsNote, resetExport } from "../src/content/accounts";
 import { nightInOrder } from "../src/content/corkboard";
@@ -158,7 +159,7 @@ describe("required content survives the cut", () => {
   });
 });
 
-/** Files added after the cut, for the desktop puzzles (Round 15). */
+/** Files added after the cut, for the desktop puzzles and the watched desktop (Round 15). */
 const addedSinceCut = new Set(
   [
     ...recoveredFiles,
@@ -170,6 +171,7 @@ const addedSinceCut = new Set(
     nightShotsNote,
     ...contactsFiles,
     versionsNote,
+    darkNote,
     nightInOrder,
     loginsNote,
     resetExport,

@@ -7,6 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { content, contentById, revealedFlag } from "../src/content";
 import {
+  DARK_NOTE,
   DARK_PHOTO,
   DARK_WORDS,
   nightShotsNote,
@@ -212,7 +213,8 @@ describe("the puzzle in play", () => {
     expect(ids).toContain(DARK_PHOTO);
     expect(ids).not.toContain(DARK_WORDS);
     expect(newsSources(state())).toContain(newsKey("Snapshots", DARK_PHOTO));
-    expect(startReveals(4)).toEqual([DARK_PHOTO]);
+    // Wren's note about the light turns up with it (chapters/stealth.ts).
+    expect(startReveals(4)).toEqual([DARK_NOTE, DARK_PHOTO]);
     // Chapter Select starts the chapter with the mark, as in play.
     expect(state().fresh).toContain(newsKey("Snapshots", DARK_PHOTO));
     expect(puzzleDots(4)).toContain(newsKey("Snapshots", DARK_PHOTO));

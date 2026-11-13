@@ -17,6 +17,7 @@ import {
   RuleState,
 } from "../rules";
 import { deductions } from "../deductions";
+import { stealthRules } from "./stealth";
 
 /**
  * Chapter data: names, corruption, tools, Marcus's queue, and the story rule
@@ -84,6 +85,8 @@ const queueClearRules: Rule[] = QUEUE_CLEAR_CHAPTERS.map((c) => ({
 export const storyRules: Rule[] = [
   ...chapters.flatMap((c) => c.rules),
   ...queueClearRules,
+  // The watched desktop from Chapter 4 on, after every chapter's own beats.
+  ...stealthRules,
 ];
 
 /**

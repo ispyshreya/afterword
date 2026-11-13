@@ -8,7 +8,12 @@ import {
 } from "../rules";
 import { portElleryAlbumIds } from "./taskLists";
 import { revealedFlag } from "../index";
-import { DARK_PHOTO, DARK_WORDS, nightShotsNote } from "../recovered";
+import {
+  DARK_NOTE,
+  DARK_PHOTO,
+  DARK_WORDS,
+  nightShotsNote,
+} from "../recovered";
 import {
   NIGHT_IN_ORDER,
   NIGHT_STRIP,
@@ -145,6 +150,14 @@ tasks.push(...puzzleTasks(puzzles));
 export const mustDo: MustDo[] = puzzles.map((p) => p.mustDo);
 
 export const rules = chapterRules(4, [
+  {
+    // Wren's note about the camera light turns up in Notes (its mark says
+    // it is new); the watched desktop runs from here on (./stealth.ts).
+    id: "ch4.darkNoteArrives",
+    when: { event: "chapterStarted" },
+    if: { notFlag: revealedFlag(DARK_NOTE) },
+    do: [{ revealFile: DARK_NOTE }],
+  },
   {
     // The photo shows up in Snapshots (its mark says it is new).
     id: "ch4.darkPhotoArrives",

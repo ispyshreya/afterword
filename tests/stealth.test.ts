@@ -11,6 +11,17 @@ import { useFx } from "../src/engine/vfx/fxStore";
 import Taskbar from "../src/engine/os/Taskbar";
 import type { WindowSystem } from "../src/engine/os/WindowManager";
 import { AFTIE_TRAY_ASLEEP, ICONS_16 } from "../src/art-next/icons";
+import { content, contentById, revealedFlag } from "../src/content";
+import { DARK_NOTE } from "../src/content/recovered";
+import { appItems, viewOf } from "../src/content/visibility";
+import { newsKey, newsSources } from "../src/content/news";
+import {
+  AMBIENT_REST,
+  AMBIENT_SETTLE,
+  AMBIENT_WATCH_SECONDS,
+  STEALTH_FROM_CHAPTER,
+} from "../src/content/chapters/stealth";
+import { pickData, restoredData } from "../src/engine/state/store";
 import { spriteSvg, type Sprite } from "../src/art-next/core";
 
 const state = () => useGame.getState();
@@ -90,5 +101,104 @@ describe("the tray ghost's eyes follow one rule in every chapter", () => {
     const fx = readFileSync("src/engine/vfx/StoryEffects.tsx", "utf8");
     expect(fx).toMatch(/led = useFx\(\(s\) => s\.ledBlink\)/);
     expect(fx).toMatch(/useFx\.setState\(\{ ledBlink: on \}\)/);
+  });
+});
+
+/** An ordinary item (no card) of an early chapter in this app. */
+const ordinary = (app: string) =>
+  content.find((i) => i.app === app && i.chapter <= 1 && !i.evidenceId)!.id;
+const notesNow = () => appItems("Notes", viewOf(state())).map((i) => i.id);
+
+describe("S4: Wren's note about the light", () => {
+  test("turns up in Notes as Chapter 4 starts, marked new, and not before", () => {
+    for (const chapter of [0, 1, 2, 3]) {
+      startAt(chapter);
+      expect(notesNow(), `${chapter}`).not.toContain(DARK_NOTE);
+    }
+    for (const chapter of [4, 5, 6, 7]) {
+      startAt(chapter);
+      expect(notesNow(), `${chapter}`).toContain(DARK_NOTE);
+    }
+    // In play the news system marks what newly shows (content/news.ts).
+    startAt(3);
+    expect(newsSources(state())).not.toContain(newsKey("Notes", DARK_NOTE));
+    startAt(4);
+    expect(newsSources(state())).toContain(newsKey("Notes", DARK_NOTE));
+  });
+
+  test("a save from before the note gets it on load", () => {
+    startAt(5);
+    const saved = JSON.parse(JSON.stringify(pickData(state())));
+    saved.flags = saved.flags.filter(
+      (f: string) => f !== revealedFlag(DARK_NOTE),
+    );
+    const data = restoredData(saved);
+    expect(data.flags).toContain(revealedFlag(DARK_NOTE));
+  });
+
+  test("it says to wait for the dark, in Wren's own hand", () => {
+    const note = contentById[DARK_NOTE];
+    expect(note.app).toBe("Notes");
+    expect(note.chapter).toBe(STEALTH_FROM_CHAPTER);
+    expect(note.body).toMatch(/wait for the dark/);
+    expect(note.body).toMatch(/— W$/);
+  });
+});
+
+describe("the watched desktop from Chapter 4 on", () => {
+  const photo = ordinary("Snapshots"),
+    note = ordinary("Notes");
+
+  test("opening things brings the light on now and then, never at once", () => {
+    startAt(4);
+    state().openEvidence(photo);
+    expect(isWatched(state())).toBe(false);
+    tick(AMBIENT_SETTLE);
+    state().openEvidence(photo);
+    expect(isWatched(state())).toBe(true);
+    tick(AMBIENT_WATCH_SECONDS);
+    expect(isWatched(state())).toBe(false);
+    // It rests in the dark before it can come on again.
+    state().openEvidence(note);
+    expect(isWatched(state())).toBe(false);
+    tick(AMBIENT_REST);
+    state().openEvidence(note);
+    expect(isWatched(state())).toBe(true);
+  });
+
+  test.each([0, 1, 2])("chapter %i: opening things never brings it on", (chapter) => {
+    startAt(chapter);
+    tick(AMBIENT_SETTLE + AMBIENT_REST);
+    state().openEvidence(photo);
+    state().openEvidence(note);
+    expect(isWatched(state())).toBe(false);
+  });
+
+  test.each([4, 5, 6, 7])("chapter %i: the light comes on with no word from the chat", (chapter) => {
+    startAt(chapter);
+    tick(AMBIENT_SETTLE);
+    const lines = state().chatLog.length;
+    state().openEvidence(photo);
+    expect(isWatched(state())).toBe(true);
+    expect(state().chatLog.length).toBe(lines);
+  });
+
+  test("not while the supervisor is in a long scripted silence", () => {
+    startAt(4);
+    tick(AMBIENT_SETTLE);
+    useGame.setState((s) => ({
+      chatLog: [
+        ...s.chatLog,
+        {
+          who: "Marcus",
+          text: "…",
+          chapter: 4,
+          at: s.playtimeSeconds,
+          holdAfter: 60000,
+        },
+      ],
+    }));
+    state().openEvidence(photo);
+    expect(isWatched(state())).toBe(false);
   });
 });
