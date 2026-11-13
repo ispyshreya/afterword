@@ -1057,3 +1057,51 @@ word blank ("The vice president in {2} is the same man as the founder in
   also has a new-item dot). The string feeds D4.1 (small page), the photo
   feeds D4.2 (the big page and the sameScar set piece), so the chapter
   ends on one big page. No deduction was trimmed or changed.
+
+## Round 15 (helper 15-7): D7 previous versions (Ch5), M1 ghost cursor (Ch6)
+
+### D7 earlier save (Chapter 5)
+- File: `emergency_contacts.txt` (`doc_contacts`, content/recovered.ts),
+  Desktop folder, shown as a desktop file icon and in My Files > Desktop.
+  Turns up at Chapter 5 start (revealFile on chapterStarted; load repair
+  via startReveals gives it to older Ch5+ saves, marked new only in a Ch5
+  save that already had marks).
+- Saves (content/versions.ts): first save 2025-11-30 18:05 (Mom, Sam, the
+  landlord; "Tess: has the door code."); evening draft 2026-02-06 21:40
+  (adds: if I go quiet, Tess is the one who will come, let her in, family I
+  picked); last save = canon deletion time 2026-02-07 01:47 (the Tess line
+  rewritten to "we are not speaking ... don't give her the door code, and
+  don't let her in"). The last save is the intruder's: same minute as the
+  1:47 remote deletion, after heartZero 1:30. It frames Tess, matching
+  Marcus's Ch5 "the producer lied" bait and E0. No canon value changed; the
+  only night time used is canon deletion (21:40 is before the 22:00 scan
+  window).
+- Solve: Properties > Previous versions, open (or restore) the Feb 6 save.
+  Payoff `doc_contacts_draft` (readingOf the file; pinnable from the tab as
+  "Pin this version") feeds D5.1 (Tess found her already dead: she came
+  because Wren asked/trusted her, not as an intruder). D6 timed note feeds
+  D5.2; nothing feeds D5.3, so the chapter ends on its last page alone.
+- Teaching: note_versions "Small mercies" (Notes, Ch5): Bramble keeps
+  older saves; right-click, Properties, Previous versions; Open/Restore.
+  Ties to the existing note about keeping originals and Jules.
+- Marcus on first open: "see? even wren didn't want the producer around at
+  the end. family gets that file as is, no edits" (he wrote it).
+- Notebook seen line: saved at 1:47 the night she died, says not to let Tess
+  in, doesn't sound like her. Answer: someone saved over it at 1:47 after
+  her heart stopped; her own evening save says Tess has the code and would
+  be the one to come.
+
+### M1 ghost cursor (Chapter 6)
+- Afterword working the laptop live after the lockdown (consistent with
+  the remote 1:47 deletions and the spyware). Fires 30 s after the lockdown
+  once the chat is free, once per run; sets the watched state (LED) 20 s.
+- Target: the contact list on the desktop (renamed to `~contacts.tmp`, then
+  dragged to the bin) - Afterword tidying away the file that shows its
+  edit. If that file is pinned: the desktop sticky note (bin only). If both
+  pinned: nothing. Never evidence, any deduction card, any desktop-puzzle
+  item of the current or a later chapter, drafts, T:, wipe-exempt items.
+- Recovery: Recycle Bin restore always works for these (lockdown has taken
+  Recovery by then); Previous versions lists "before rename" (restores the
+  name). Marcus (Ch6 register): "Intake is tidying the device remotely.
+  Nothing for you to do." Notebook: that wasn't my cursor ... the Recycle
+  Bin still has it ... Bramble keeps a file's older versions.
