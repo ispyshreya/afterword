@@ -1105,3 +1105,68 @@ word blank ("The vice president in {2} is the same man as the founder in
   name). Marcus (Ch6 register): "Intake is tidying the device remotely.
   Nothing for you to do." Notebook: that wasn't my cursor ... the Recycle
   Bin still has it ... Bramble keeps a file's older versions.
+
+## Round 15 (helper 15-8): S4-S7 stealth, tray ghost eyes rule
+
+### Tray ghost eyes (owner rule)
+- One rule in every chapter (engine/systems/watch.ts `trayEyesOpen`): eyes
+  open exactly while the camera light is on, i.e. the watched state
+  (`watchedUntil`) or a one-off `ledBlink` (Ch3 process blink, Ch5 D5.3
+  two-blink, Ch6 lockdown 3 s hold, Ch7 greeting). The blink state moved
+  from StoryEffects' local state to the fx store (`ledBlink`) so the tray
+  can see it. Before this, a one-off blink lit the LED with the eyes shut.
+
+### S4 (Chapter 4) Wren's note "Lights out"
+- `note_dark`, Notes, dated 2026-02-01 (after canon `spywareDiscovered`
+  2026-01-30; consistent with the listener note "I didn't remove their
+  program because they'd have known I'd found it"). Revealed at Ch4 start
+  (`ch4.darkNoteArrives`, new-item mark; older saves get it on load). It
+  never names who watches. It teaches: the light comes on a few seconds
+  after she opens things; wait for the dark before opening what matters;
+  sometimes it stays dark for ages "as if whoever it is has stepped away"
+  (S6); Professor hides under the desk (echoes the S8 tier-1 hint). No
+  reserved vocabulary (no "camera"/"webcam" in the body).
+- From Ch4 the light comes on by itself after an opening (no supervisor
+  line): `stealth.watch`, 30 s into the chapter, 15 s on, 40 s rest, never
+  in a scripted silence or while he is away. Ch3's commented S1 is
+  unchanged.
+
+### S6 supervisor away
+- Marcus's status: last 45 s of every 150 s of chapter time from Ch4 until
+  the lockdown (so never in Ch7, which starts after it, nor in the wipe).
+  Any Marcus line since the stretch began brings him back. While away: no
+  watch starts, a running watch ends (tick clamps `watchedUntil`), one-off
+  blinks stay dark. Chat header shows "away", idle line "Marcus is away.",
+  tray tooltip "· away". This is the "good minutes" of Wren's note.
+
+### S5 (Chapter 5 on) being seen
+- Watched items (content/chapters/stealth.ts `watchedFor`): Ch5 the
+  Afterword-side items (Kessler Seafood about page, About Afterword, the
+  console network endpoint, afterword.com and /team, the afterglow process
+  and its network view) - mixed evidence and ordinary pages so the
+  reaction is not a pure clue marker; Ch6 adds Priya's intake notes, the
+  keynote page, the Bangor 2010 article and the 01:09 doorbell frame; Ch7
+  adds the listener README, dossier.pdf and the testimony recording.
+- Counted only when the light has already been on 2 s (the opening that
+  brings it on never counts; one opening reported twice by a list and its
+  reader counts once). Consequence in Ch5, Ch6 before the lockdown and Ch7
+  before the wipe: Marcus asks a question (ch5 lowercase "what are you
+  reading right now?" etc.; ch6 cold "That isn't in the Catalog."; ch7
+  "Close that."), never saying how he knows, and the item locks 60 s with a
+  "Locked by the device administrator" countdown card in the reader.
+  Recordings (testimony) play outside the reader, so they never lock.
+- First time in any of Ch5-7: Notebook line "I opened it while that little
+  green light was on, and he noticed straight away. Wren waited for the
+  dark. I should too."
+- Opening Priya's notes under the light before the lockdown starts the
+  lockdown as before and is not also counted.
+
+### S7 (Chapters 6-7) late consequences
+- After the lockdown has run 5 s: being seen moves `lockdownAt` 30 s
+  earlier (no lock card); tools whose step was jumped fire `toolLocked`
+  (toast + sound) at once; after all six have locked it changes nothing.
+  The ghost cursor (lockdown + 30 s) may come sooner as a result.
+- During the wipe: 20 s off `wipeSeconds`, never below 90 s left; capitals
+  lines "I SAW THAT." / "PUT IT DOWN." / "THAT WON'T HELP YOU."; nothing
+  locks (the endings need T: and Drafts). chooseEnding, gates, canon and
+  passwords unchanged.
