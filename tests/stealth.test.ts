@@ -489,8 +489,8 @@ describe("S5: opening a watched item under the light", () => {
     expect(marcusSaid()).toContain(lineOf("ch6.caught1"));
     startAt(7);
     lightOn();
-    state().openEvidence("dossier");
-    expect(isLocked("dossier")).toBe(true);
+    state().openEvidence("listener");
+    expect(isLocked("listener")).toBe(true);
     expect(marcusSaid()).toContain(lineOf("ch7.caught1"));
   });
 
@@ -604,7 +604,7 @@ describe("S7: being seen late costs time, never the game", () => {
     // Near the end it stops at the floor and goes no lower.
     useGame.setState({ wipeSeconds: WIPE_FLOOR_SECONDS + 5 });
     tick(1);
-    state().openEvidence("hi");
+    state().openEvidence("listener");
     expect(state().wipeSeconds).toBe(WIPE_FLOOR_SECONDS);
     tick(1);
     const atFloor = state().wipeSeconds!;
@@ -618,8 +618,13 @@ describe("S7: being seen late costs time, never the game", () => {
     state().mount();
     lightOn();
     const before = state().wipeSeconds;
-    state().openEvidence("hi");
-    expect(isLocked("hi")).toBe(true);
+    state().openEvidence("dossier");
+    expect(isLocked("dossier")).toBe(true);
     expect(state().wipeSeconds).toBe(before);
+    // A recording plays outside the reader: it never locks.
+    tick(AMBIENT_WATCH_SECONDS + AMBIENT_REST);
+    lightOn();
+    state().openEvidence("testimony");
+    expect(isLocked("testimony")).toBe(false);
   });
 });

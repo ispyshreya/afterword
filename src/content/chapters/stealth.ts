@@ -1,4 +1,5 @@
 import { Condition, Rule } from "../rules";
+import { contentById } from "../index";
 
 /**
  * The watched desktop from Chapter 4 on (engine/systems/watch.ts). Chapter
@@ -56,13 +57,22 @@ const watchedFor: Record<number, readonly string[]> = {
     "E_AFTERGLOW_NET",
   ],
   6: ["E_PRIYA_NOTES", "E_KEYNOTE_WATCH", "E_BANGOR_2010", "E_DOORBELL_109"],
-  7: ["listener", "testimony", "hi", "dossier"],
+  7: ["listener", "dossier", "testimony"],
 };
 /** Items that draw a reaction when opened under the light in `chapter`. */
 export const watchedItems = (chapter: number): string[] =>
   Object.entries(watchedFor)
     .filter(([from]) => Number(from) <= chapter)
     .flatMap(([, ids]) => ids);
+
+/**
+ * The ones a lock can cover: everything read in a reader. A recording plays
+ * outside it, so it never locks; during the wipe it still counts (S7).
+ */
+export const relockableItems = (chapter: number): string[] =>
+  watchedItems(chapter).filter(
+    (id) => !["audio", "video"].includes(contentById[id]?.kind ?? ""),
+  );
 
 /** The supervisor's pointed questions, by chapter (content/chat/chN.ts). */
 export const caughtBeats: Record<number, readonly string[]> = {
@@ -83,7 +93,7 @@ const caughtRule = (
   extra: Condition[],
 ): Rule => ({
   id: `stealth.caught.ch${chapter}`,
-  when: { event: "fileOpened", id: watchedItems(chapter), chapter },
+  when: { event: "fileOpened", id: relockableItems(chapter), chapter },
   if: { all: [seen, ...extra] },
   do: [{ caught: { relock: RELOCK_SECONDS, beats: caughtBeats[chapter] } }],
 });
