@@ -147,7 +147,10 @@ export function VersionsTab({ fileId }: { fileId: string }) {
   );
 }
 
-/** Pin the reading of the opened version (the same action as everywhere). */
+/**
+ * Pin the reading of the opened version (the same action as everywhere);
+ * named apart from the dialog's own Pin button, which pins the file.
+ */
 function ReadingPin({ item }: { item: ContentItem }) {
   const pinned = useGame((s) => s.evidence.includes(item.id));
   const g = useGame();
@@ -155,7 +158,7 @@ function ReadingPin({ item }: { item: ContentItem }) {
     <button
       onClick={() => (pinned ? g.unpin(item.id) : g.pin(item.id, item))}
     >
-      {pinned ? "Unpin from Notebook" : "Pin to Notebook"}
+      {pinned ? "Unpin this version" : "Pin this version"}
     </button>
   );
 }

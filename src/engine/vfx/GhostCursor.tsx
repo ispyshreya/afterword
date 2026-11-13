@@ -8,6 +8,7 @@ import { desktopFileKey, desktopIconCells, STICKY_NOTE } from "../os/Desktop";
 import { STAGE_W } from "../os/windowGeometry";
 import { GHOST_NAME, nextGhostStep, onDesktop } from "../systems/ghost";
 import { contentById } from "../../content";
+import { REDUCED_MS } from "./effects";
 import { fileNameOf } from "../../content/filesystem";
 
 /**
@@ -141,8 +142,12 @@ export default function GhostCursor() {
         carry.current.style.opacity = "1";
       }
     };
+    // Its fades are short and still under Reduce Motion (as every fade is).
+    const fadeMs = () => (motion.current ? REDUCED_MS : GHOST_TIMING.fade);
     const opacity = (v: number) => {
-      if (cursor.current) cursor.current.style.opacity = String(v);
+      if (!cursor.current) return;
+      cursor.current.style.transitionDuration = `${fadeMs()}ms`;
+      cursor.current.style.opacity = String(v);
     };
     /** Wait `ms` of unpaused time (a player's held button pauses it). */
     const wait = (ms: number, onFrame?: (k: number) => void) =>
@@ -166,7 +171,7 @@ export default function GhostCursor() {
     const go = async (to: Pt, ms: number) => {
       if (motion.current) {
         opacity(0);
-        await wait(GHOST_TIMING.fade);
+        await wait(fadeMs());
         place(to);
         opacity(1);
         await wait(GHOST_TIMING.fade);
@@ -222,7 +227,7 @@ export default function GhostCursor() {
       await wait(16);
       place(pos);
       opacity(1);
-      await wait(GHOST_TIMING.appear);
+      await wait(motion.current ? fadeMs() : GHOST_TIMING.appear);
       const at = targetPoint(target);
       await go(at, GHOST_TIMING.approach);
       await wait(GHOST_TIMING.settle);
@@ -261,7 +266,7 @@ export default function GhostCursor() {
       if (!motion.current)
         await go({ x: pos.x + 120, y: pos.y - 80 }, GHOST_TIMING.leave);
       opacity(0);
-      await wait(GHOST_TIMING.fade);
+      await wait(fadeMs());
       setShown(false);
       g().ghostEnd(false);
     };

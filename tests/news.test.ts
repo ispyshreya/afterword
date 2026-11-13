@@ -24,6 +24,9 @@ import {
   appNewsFrom,
   clearApp,
   clearOpened,
+  desktopFileIds,
+  desktopFileNodes,
+  desktopFiles,
   nextAppNews,
   newsKey,
   newsSources,
@@ -41,6 +44,8 @@ import { draftSendAction } from "../src/content/media";
 import { storyRules, toolUnlocks } from "../src/content/chapters";
 import { drafts } from "../src/content/library";
 import { evidenceById } from "../src/content/evidence";
+import { fsView } from "../src/content/filesystem";
+import { viewOf } from "../src/content/visibility";
 import {
   chapterStartState,
   puzzleDots,
@@ -530,4 +535,25 @@ describe("the chat can always be reopened (A5)", () => {
 
 test("the news system can be synced by hand", () => {
   expect(() => syncNews()).not.toThrow();
+});
+
+describe("desktop file icons from the desktop's own files", () => {
+  test("match the icons worked out from the whole device, in every chapter and after a rename or a throw", () => {
+    let seen = 0;
+    for (let chapter = 0; chapter <= 7; chapter++) {
+      const s = chapterStartState(chapter, initialData());
+      const id = desktopFileIds[0];
+      for (const variant of [
+        s,
+        { ...s, renamed: { ...s.renamed, [id]: "renamed.txt" } },
+        { ...s, trashed: [...s.trashed, id] },
+      ]) {
+        const v = viewOf(variant);
+        const whole = desktopFileNodes(fsView(v).files);
+        expect(desktopFiles(v)).toEqual(whole);
+        seen += whole.length;
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
 });

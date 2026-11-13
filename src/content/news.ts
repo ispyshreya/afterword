@@ -4,9 +4,10 @@ import {
   appItems,
   closedNoteCards,
   postboxItems,
+  PlayerView,
   viewOf,
 } from "./visibility";
-import { fsView, FsNode, HOME } from "./filesystem";
+import { fsView, FsNode, HOME, visibleFiles } from "./filesystem";
 import { CONTACTS_FILE } from "./recovered";
 import { gates, toolUnlocks } from "./chapters";
 import { meets, RuleState } from "./rules";
@@ -49,6 +50,18 @@ export const desktopFileIds = [CONTACTS_FILE];
 /** Where an item's own mark shows: the desktop for its documents, else its app. */
 export const markPlace = (item: Pick<ContentItem, "id" | "app">) =>
   desktopFileIds.includes(item.id) ? "Desktop" : item.app;
+/**
+ * The desktop's file icons for a player view, worked out from those few
+ * files alone (the desktop draws on every change, so it never lists the
+ * whole device for this).
+ */
+export function desktopFiles(
+  v: PlayerView,
+  source: readonly ContentItem[] = content,
+): FsNode[] {
+  const own = source.filter((i) => desktopFileIds.includes(i.id));
+  return own.length ? desktopFileNodes(visibleFiles(v, own)) : [];
+}
 /** The desktop's file icons for a view: the files of that list it holds now. */
 export function desktopFileNodes(files: readonly FsNode[]): FsNode[] {
   return desktopFileIds.flatMap((id) =>
@@ -100,9 +113,7 @@ export function newsSources(
     ...fsView(v, source as ContentItem[]).folders.map((f) =>
       newsKey("My Files", f.id),
     ),
-    ...desktopFileNodes(fsView(v, source as ContentItem[]).files).map((f) =>
-      newsKey("Desktop", f.id),
-    ),
+    ...desktopFiles(v, source).map((f) => newsKey("Desktop", f.id)),
     ...(meets(gates.listenerOnDesktop, s)
       ? lateDesktopIcons.map((n) => newsKey("Desktop", desktopNewsId(n)))
       : []),

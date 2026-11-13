@@ -5948,10 +5948,16 @@ button.bin-group-header.selected {
 }
 
 /* Desktop documents (content/news.ts desktopFileIds) share the app icons'
-   look; the one the ghost cursor carries stays behind as a faded outline. */
-.desktop-icon.ghost-held,
-.sticky.ghost-held {
+   look; the one the ghost cursor carries stays behind as a faded icon
+   (its name travels with the cursor). */
+.desktop-icon.ghost-held svg {
   opacity: 0.35;
+}
+.sticky.ghost-held {
+  visibility: hidden;
+}
+.desktop-icon.ghost-held span {
+  visibility: hidden;
 }
 .sticky.ghost-picked {
   outline: 1px dotted var(--plum);
@@ -6136,4 +6142,7 @@ button.bin-group-header.selected {
 .version-text:focus-visible {
   outline: 2px solid var(--plum);
   outline-offset: 1px;
+}
+.dialog .version-actions button {
+  margin: 10px 0 0 6px;
 }

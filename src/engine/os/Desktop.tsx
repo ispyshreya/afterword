@@ -14,12 +14,12 @@ import { ICON_DRIFT_COOLDOWN_MS, pickDrift } from "../vfx/schedule";
 import { climaxStage, stageRank } from "../vfx/climax";
 import {
   desktopFileIds,
-  desktopFileNodes,
+  desktopFiles,
   desktopNewsId,
   lateDesktopIcons,
   lateIconFile,
 } from "../../content/news";
-import { fsView, nodeVanishing } from "../../content/filesystem";
+import { nodeVanishing } from "../../content/filesystem";
 import { viewOf } from "../../content/visibility";
 import { nodeItem, nodeProperties, openNode } from "./openFile";
 import { useFx } from "../vfx/fxStore";
@@ -82,7 +82,7 @@ export default function Desktop({ open }: { open: OpenApp }) {
   const ghostPicked = useFx((s) => s.ghostPicked),
     ghostHeld = useFx((s) => s.ghostHeld);
   // Documents that sit on the desktop itself (content/news.ts).
-  const files = desktopFileNodes(fsView(viewOf(g)).files);
+  const files = desktopFiles(viewOf(g));
   const stickyHere = !g.trashed.includes(STICKY_NOTE);
   const shown = [
     ...visibleDesktopApps(g.wipeSeconds),
