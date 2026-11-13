@@ -18,6 +18,7 @@ import {
   countUnder,
   displayPath,
   renameProblem,
+  fileNameOf,
   folderOf,
   FsNode,
   FsView,
@@ -36,6 +37,7 @@ import {
   formatSize,
 } from "../../content/recycle";
 import { ContentItem } from "../../content/types";
+import { contentById, survivesWipe } from "../../content";
 import { fileIconName, Icon } from "../../art-next/PixelSprite";
 import { EvidenceReader } from "../AppRouter";
 import {
@@ -602,6 +604,11 @@ type BinRow = {
   item?: ContentItem;
   /** A deleted folder: the batch files still inside it (restored together). */
   files?: string[];
+  /**
+   * Thrown away this run (the Chapter 6 ghost cursor): the bin restores it
+   * by itself, with or without the console's Recovery tool.
+   */
+  thrown?: boolean;
 };
 type Flight = { key: number; from: Point; to: Point };
 /** What a bin row is: a deleted folder, or a file of its own kind. */
@@ -660,6 +667,23 @@ function RecycleBin() {
         restored: isRestored(i.id, view, false),
         item: i,
       })),
+    // Files thrown away this run, under the name they had when they went.
+    ...g.trashed.flatMap((id): BinRow[] => {
+      const i = contentById[id];
+      if (!i || !survivesWipe(i, g.wipeSeconds)) return [];
+      return [
+        {
+          id,
+          name: g.renamed[id] ?? fileNameOf(i),
+          original: folderOf(i),
+          deletedAt: g.ghost?.target === id ? g.ghost.clock : g.inGameClock,
+          size: Math.max(1024, new Blob([i.body]).size),
+          restored: false,
+          item: i,
+          thrown: true,
+        },
+      ];
+    }),
   ];
   // A restored file leaves the bin for its original folder.
   const rows = all.filter((r) => !r.restored);
@@ -675,6 +699,8 @@ function RecycleBin() {
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   const canRestore = canSetFlag("recovered", view);
   const waiting = rows;
+  // What the bin can always give back, Recovery or not.
+  const thrownRows = rows.filter((r) => r.thrown);
   const current =
     selected === "batch"
       ? null
@@ -699,6 +725,17 @@ function RecycleBin() {
   function restore(list: BinRow[], all: boolean) {
     if (!list.length) return;
     fly(list);
+    const thrown = list.filter((r) => r.thrown);
+    if (thrown.length) g.restoreTrashed(thrown.map((r) => r.id));
+    list = list.filter((r) => !r.thrown);
+    if (!list.length) {
+      g.toast(
+        thrown.length === 1
+          ? `${thrown[0].name} restored to ${thrown[0].original}.`
+          : `${thrown.length} items restored to their original folders.`,
+      );
+      return;
+    }
     const ids = list.flatMap((r) => r.files ?? [r.id]);
     markRestored([
       ...list.map((r) => r.id),
@@ -782,16 +819,26 @@ function RecycleBin() {
           </button>
         </div>
         <button
-          disabled={!canRestore || !current}
-          title={canRestore ? "Restore the selected item" : "Requires Afterword Recovery"}
+          disabled={!current || (!canRestore && !current.thrown)}
+          title={
+            canRestore || current?.thrown
+              ? "Restore the selected item"
+              : "Requires Afterword Recovery"
+          }
           onClick={() => current && restore([current], false)}
         >
           Restore
         </button>
         <button
-          disabled={!canRestore || !waiting.length}
-          title={canRestore ? "Restore every item" : "Requires Afterword Recovery"}
-          onClick={() => restore(waiting, true)}
+          disabled={!(canRestore ? waiting : thrownRows).length}
+          title={
+            canRestore || thrownRows.length
+              ? "Restore every item"
+              : "Requires Afterword Recovery"
+          }
+          onClick={() =>
+            canRestore ? restore(waiting, true) : restore(thrownRows, false)
+          }
         >
           Restore All
         </button>

@@ -440,8 +440,11 @@ function authoredFiles(v: PlayerView, source = content): FsNode[] {
   // season's research folder, listed from the same chapter as the board.
   for (const i of appItems("Corkboard", v, source))
     if (byId[i.id]) out.push(contentNode(i, byId[i.id]));
+  // Files thrown in the Recycle Bin this run wait there until restored.
   // The remote wipe removes local files in batches (set piece 8).
-  return out.filter((n) => nodeSurvivesWipe(n, v.wipeSeconds));
+  return out.filter(
+    (n) => !v.trashed?.includes(n.id) && nodeSurvivesWipe(n, v.wipeSeconds),
+  );
 }
 
 /** Files the remote wipe never reaches: the mounted drive and the readme. */

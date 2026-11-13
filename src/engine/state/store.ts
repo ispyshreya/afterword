@@ -81,7 +81,16 @@ import {
   versionKey,
   versionsOf,
 } from "../../content/versions";
-
+import {
+  GHOST_NAME,
+  GHOST_WATCH_SECONDS,
+  GhostRecord,
+  GhostStep,
+  ghostTarget,
+  savedGhost,
+} from "../systems/ghost";
+import { fileNameOf } from "../../content/filesystem";
+import { GHOST_GONE } from "../../content/chapters/ch6";
 import {
   appNewsFrom,
   clearApp,
@@ -247,6 +256,16 @@ export type GameData = {
    * every file at its latest save.
    */
   versionRestored: Record<string, string>;
+  /**
+   * Files thrown in the Recycle Bin this run (the Chapter 6 ghost cursor):
+   * the bin always restores them. Saves from before it have none.
+   */
+  trashed: string[];
+  /**
+   * The ghost cursor's record once it has started (engine/systems/ghost.ts);
+   * null before. Saves from before it never had one.
+   */
+  ghost: GhostRecord | null;
 };
 export type RunKind = "main" | "select";
 /** Version stamped on every save and expected when restoring the autosave. */
@@ -314,6 +333,8 @@ export const initialData = (): GameData => ({
   osClockOffset: 0,
   corkString: [],
   versionRestored: {},
+  trashed: [],
+  ghost: null,
 });
 /** A stored save over the defaults, so fields added later are present. */
 const withDefaults = (saved: unknown): GameData => ({
@@ -353,6 +374,8 @@ export function restoredData(saved: unknown): GameData {
     corkString: savedString(after.corkString),
     renamed: namesOf(after.renamed),
     versionRestored: savesOf(after.versionRestored),
+    trashed: trashedOf(after.trashed),
+    ghost: savedGhost(after.ghost),
     endingShots: shotRecordsOf(after.endingShots),
   };
 }
@@ -389,6 +412,15 @@ const savesOf = (v: unknown): Record<string, string> =>
         ),
       )
     : {};
+/** A saved bin list, keeping only known files, once each. */
+const trashedOf = (v: unknown): string[] =>
+  Array.isArray(v)
+    ? [
+        ...new Set(
+          v.filter((id): id is string => typeof id === "string" && !!contentById[id]),
+        ),
+      ]
+    : [];
 type Actions = {
   newGame: () => void;
   /** Start a separate Chapter Select run at the start of `chapter`. */
@@ -407,6 +439,15 @@ type Actions = {
    * name. The version it replaces stays in the list.
    */
   restoreVersion: (fileId: string, rowId: string) => void;
+  /** Put files thrown in the Recycle Bin this run back where they were. */
+  restoreTrashed: (ids: string[]) => void;
+  /**
+   * The ghost cursor: start (picks its target, once per run), report a
+   * step done, or end it (cancelled when the player took the file back).
+   */
+  ghostStart: () => void;
+  ghostStep: (step: GhostStep) => void;
+  ghostEnd: (cancelled: boolean) => void;
   /** Set the desktop clock `offset` seconds from the story clock (0 = automatic). */
   setOsClock: (offset: number) => void;
   /** The player used a console tool or an app's own control. */
@@ -593,6 +634,7 @@ const gameStore = create<Game>()(
         } else if ("readPriya" in a) g.readPriya(a.readPriya);
         else if ("sfx" in a) audio.sfx(a.sfx);
         else if ("checkpoint" in a) void g.save("chapter5");
+        else if ("ghostCursor" in a) g.ghostStart();
         else if ("watch" in a) {
           set((s) => ({
             watchedUntil: Math.max(s.watchedUntil, s.playtimeSeconds + a.watch),
@@ -744,6 +786,65 @@ const gameStore = create<Game>()(
           set(restoredVersion(fileId, row, s));
           audio.sfx("recovered");
           get().useTool(VERSIONS_TOOL, versionKey(fileId, row.id));
+          void get().save("autosave");
+        },
+        restoreTrashed: (ids) => {
+          const s = get();
+          const back = ids.filter((id) => s.trashed.includes(id));
+          if (!back.length) return;
+          set({ trashed: s.trashed.filter((id) => !back.includes(id)) });
+          audio.sfx("recovered");
+          for (const id of back) get().useTool("Recycle Bin", id);
+          void get().save("autosave");
+        },
+        ghostStart: () => {
+          const s = get();
+          if (s.ghost) return;
+          const target = ghostTarget(s);
+          if (!target) return;
+          set({
+            ghost: {
+              target: target.id,
+              steps: target.steps,
+              at: s.playtimeSeconds,
+              clock: s.inGameClock,
+              state: "running",
+            },
+            watchedUntil: Math.max(
+              s.watchedUntil,
+              s.playtimeSeconds + GHOST_WATCH_SECONDS,
+            ),
+          });
+          audio.sfx("led");
+          triggers.emit("watch", String(GHOST_WATCH_SECONDS));
+          triggers.emit("setPiece", "ghostCursor");
+        },
+        ghostStep: (step) => {
+          const s = get(),
+            r = s.ghost;
+          if (!r || r.state !== "running" || !r.steps.includes(step)) return;
+          if (step === "rename" && !r.renamedTo) {
+            const item = contentById[r.target];
+            const from = s.renamed[r.target] ?? (item ? fileNameOf(item) : "");
+            set({
+              renamed: { ...s.renamed, [r.target]: GHOST_NAME },
+              ghost: { ...r, renamedFrom: from, renamedTo: GHOST_NAME },
+            });
+          } else if (step === "trash" && !r.trashed) {
+            set({
+              trashed: s.trashed.includes(r.target)
+                ? s.trashed
+                : [...s.trashed, r.target],
+              ghost: { ...r, trashed: true },
+            });
+            audio.sfx("deleted");
+          }
+        },
+        ghostEnd: (cancelled) => {
+          const r = get().ghost;
+          if (!r || r.state !== "running") return;
+          set({ ghost: { ...r, state: cancelled ? "cancelled" : "done" } });
+          get().flag(GHOST_GONE);
           void get().save("autosave");
         },
         setOsClock: (offset) => {

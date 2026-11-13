@@ -37,7 +37,36 @@ export const lockdownRoutine = (file: string): Action[] => [
   { ledBlink: 1, hold: 3000 },
 ];
 
+/**
+ * The ghost cursor (set piece M1, engine/systems/ghost.ts): some time after
+ * the lockdown, once the supervisor has finished talking, a second pointer
+ * goes for a file on the desktop. When it is gone the player's own hand
+ * writes down that what it moved can be brought back.
+ */
+export const GHOST_AFTER_LOCKDOWN = 30;
+export const GHOST_GONE = "ghostCursorGone";
+export const GHOST_NOTE =
+  "That wasn’t my cursor. Something else on this laptop just went for Wren’s things… If it threw anything away, the Recycle Bin still has it. And Bramble keeps a file’s older versions in its Properties.";
+
 export const rules = chapterRules(6, [
+  {
+    id: "ch6.ghostCursor",
+    when: { event: "timeInChapter" },
+    if: {
+      all: [
+        { lockdownFor: GHOST_AFTER_LOCKDOWN },
+        { chatFree: true },
+        { wiping: false },
+      ],
+    },
+    once: true,
+    do: [{ ghostCursor: true }],
+  },
+  {
+    id: "ch6.ghostGone",
+    when: { event: "flagSet", id: GHOST_GONE, chapter: { min: 6 } },
+    do: [{ chat: "ch6.ghost" }, { notebookNote: GHOST_NOTE }],
+  },
   {
     id: "ch6.quiet",
     when: { event: "chapterStarted" },

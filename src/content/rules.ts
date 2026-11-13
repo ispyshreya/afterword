@@ -90,6 +90,8 @@ export type Condition =
   | { mounted: boolean }
   | { mountedFor: number }
   | { lockdown: boolean }
+  /** The lockdown began at least this many seconds ago. */
+  | { lockdownFor: number }
   | { tasksDone: number }
   | { count: Counter; min: number }
   | { wiping: boolean }
@@ -132,7 +134,12 @@ export type Action =
   | { sfx: string }
   | { checkpoint: true }
   /** Start (or extend) the watched state for this many seconds. */
-  | { watch: number };
+  | { watch: number }
+  /**
+   * The ghost cursor set piece (engine/systems/ghost.ts): it picks what it
+   * goes for and starts, once per run.
+   */
+  | { ghostCursor: true };
 
 export type Rule = {
   /** Unique, stable id; shown in the debug trigger log. */
@@ -312,6 +319,11 @@ export function meets(c: Condition | undefined, s: RuleState): boolean {
   if ("mountedFor" in c) return s.mounted && s.mountSeconds >= c.mountedFor;
   if ("mounted" in c) return s.mounted === c.mounted;
   if ("lockdown" in c) return (s.lockdownAt !== null) === c.lockdown;
+  if ("lockdownFor" in c)
+    return (
+      s.lockdownAt !== null &&
+      (s.playtimeSeconds ?? 0) - s.lockdownAt >= c.lockdownFor
+    );
   if ("count" in c) return countOf(c.count, s) >= c.min;
   if ("wiping" in c) return (s.wipeSeconds != null) === c.wiping;
   if ("wipeElapsed" in c)

@@ -22,6 +22,10 @@ import {
 import { fsView, nodeVanishing } from "../../content/filesystem";
 import { viewOf } from "../../content/visibility";
 import { nodeItem, nodeProperties, openNode } from "./openFile";
+import { useFx } from "../vfx/fxStore";
+
+/** The desktop's own sticky note (a file in the Desktop folder too). */
+export const STICKY_NOTE = "sticky_note";
 /** The grid key of a document's desktop icon. */
 export const desktopFileKey = (id: string) => "file:" + id;
 
@@ -75,9 +79,11 @@ export default function Desktop({ open }: { open: OpenApp }) {
     [selected, setSelected] = useState<string | null>(null),
     // Icon drift (level 4+): one icon sits one cell away until clicked.
     [drift, setDrift] = useState<{ name: string; to: Rect } | null>(null);
+  const ghostPicked = useFx((s) => s.ghostPicked),
+    ghostHeld = useFx((s) => s.ghostHeld);
   // Documents that sit on the desktop itself (content/news.ts).
   const files = desktopFileNodes(fsView(viewOf(g)).files);
-
+  const stickyHere = !g.trashed.includes(STICKY_NOTE);
   const shown = [
     ...visibleDesktopApps(g.wipeSeconds),
     ...(g.gate("listenerOnDesktop") ? lateDesktopIcons : []),
@@ -195,7 +201,7 @@ export default function Desktop({ open }: { open: OpenApp }) {
               data-icon={key}
               data-desktop-file={node.id}
               {...newsProps(fresh)}
-              className={`desktop-icon desktop-file ${selected === key ? "selected" : ""} ${nodeVanishing(node, g.wipeSeconds) ? "wipe-vanish" : ""}`}
+              className={`desktop-icon desktop-file ${selected === key || ghostPicked === node.id ? "selected" : ""} ${ghostHeld === node.id ? "ghost-held" : ""} ${nodeVanishing(node, g.wipeSeconds) ? "wipe-vanish" : ""}`}
               style={{ left: cell.x, top: cell.y }}
               onClick={() => setSelected(key)}
               onDoubleClick={() => {
@@ -217,10 +223,15 @@ export default function Desktop({ open }: { open: OpenApp }) {
           );
         })}
       </div>
-      <aside className="sticky">
-        ep 9 — DON'T let T<br />
-        talk you out of it.<small>— w.</small>
-      </aside>
+      {stickyHere && (
+        <aside
+          className={`sticky ${ghostHeld === STICKY_NOTE ? "ghost-held" : ""} ${ghostPicked === STICKY_NOTE ? "ghost-picked" : ""}`}
+          data-desktop-file={STICKY_NOTE}
+        >
+          ep 9 — DON'T let T<br />
+          talk you out of it.<small>— w.</small>
+        </aside>
+      )}
     </>
   );
 }

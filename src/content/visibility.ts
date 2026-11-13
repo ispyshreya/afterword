@@ -32,6 +32,8 @@ export type PlayerView = {
   restored?: readonly string[];
   /** File id -> the name the player gave it in My Files. */
   renamed?: Readonly<Record<string, string>>;
+  /** Files sitting in the Recycle Bin after being thrown away this run. */
+  trashed?: readonly string[];
 };
 
 export function viewOf(
@@ -40,6 +42,7 @@ export function viewOf(
     wipeSeconds: number | null;
     restoredFiles?: readonly string[];
     renamed?: Readonly<Record<string, string>>;
+    trashed?: readonly string[];
   },
 ): PlayerView {
   return {
@@ -50,6 +53,7 @@ export function viewOf(
     tool: (name) => isToolAvailable(name, s),
     restored: s.restoredFiles ?? [],
     renamed: s.renamed ?? {},
+    trashed: s.trashed ?? [],
   };
 }
 

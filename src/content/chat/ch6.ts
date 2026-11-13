@@ -58,6 +58,11 @@ export const ch6: Beat[] = [
     lines: [{ ghost: SILENT_TYPING_MS, after: TITLE_DONE_MS }],
   },
   {
+    // After the second cursor has been on the desktop (chapters/ch6.ts).
+    id: "ch6.ghost",
+    lines: ["Intake is tidying the device remotely. Nothing for you to do."],
+  },
+  {
     // Marcus's work queue is empty while a Notebook page is still open.
     // By now the queue includes his instructions, so he is short with it.
     id: "ch6.queueClear",

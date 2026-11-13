@@ -31,6 +31,7 @@ import { isEditable, shortcutFor } from "./engine/os/shortcuts";
 import { focusActiveSearch } from "./engine/os/searchFocus";
 import StoryEffects from "./engine/vfx/StoryEffects";
 import ClimaxLayer, { ClimaxTint } from "./engine/vfx/ClimaxLayer";
+import GhostCursor from "./engine/vfx/GhostCursor";
 import CrashReboot from "./engine/vfx/CrashReboot";
 import { climaxExit, climaxStage } from "./engine/vfx/climax";
 import { WallpaperFlicker } from "./engine/vfx/Layers";
@@ -662,6 +663,7 @@ export default function App() {
           <>
             <StoryEffects open={open} />
             <ClimaxLayer wm={wm} />
+            <GhostCursor />
             <ContextMenu />
           </>
         )}

@@ -17,6 +17,12 @@ export type FxState = {
   flipping: string[];
   /** Increments for each glitch burst; the stage listens for changes. */
   glitch: number;
+  /**
+   * The ghost cursor (engine/vfx/GhostCursor.tsx): the desktop item it has
+   * clicked on, and the one it is carrying (shown faded where it was).
+   */
+  ghostPicked: string | null;
+  ghostHeld: string | null;
 };
 
 export const useFx = create<FxState>(() => ({
@@ -26,6 +32,8 @@ export const useFx = create<FxState>(() => ({
   aftie: null,
   flipping: [],
   glitch: 0,
+  ghostPicked: null,
+  ghostHeld: null,
 }));
 
 /** Give a window an extra class for `ms` milliseconds. */

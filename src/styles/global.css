@@ -5947,6 +5947,96 @@ button.bin-group-header.selected {
   animation: cutscene-fade-in 0.6s linear both;
 }
 
+/* Desktop documents (content/news.ts desktopFileIds) share the app icons'
+   look; the one the ghost cursor carries stays behind as a faded outline. */
+.desktop-icon.ghost-held,
+.sticky.ghost-held {
+  opacity: 0.35;
+}
+.sticky.ghost-picked {
+  outline: 1px dotted var(--plum);
+  outline-offset: 2px;
+}
+
+/* Ghost cursor (engine/vfx/GhostCursor.tsx): a second pixel pointer in
+   cold mint with hollow eyes, never the player's cream-and-pink arrow. It
+   lets every press through and never takes focus. */
+.ghost-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1550;
+  pointer-events: none;
+}
+.ghost-cursor,
+.ghost-carry {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+  will-change: transform;
+}
+.ghost-cursor svg {
+  display: block;
+  image-rendering: pixelated;
+  filter: drop-shadow(2px 2px 0 #2a1b3355);
+}
+.ghost-px-O {
+  fill: var(--bruise);
+}
+.ghost-px-F {
+  fill: var(--mint);
+}
+.ghost-px-E {
+  fill: var(--plum);
+}
+.ghost-carry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 84px;
+  margin-left: -36px;
+  transition: none;
+}
+.ghost-carry span {
+  font-family: "Silkscreen";
+  font-size: 8px;
+  line-height: 1.1;
+  padding: 2px 4px;
+  margin-top: 4px;
+  background: var(--lilac);
+  color: var(--ink);
+  border-radius: 2px;
+  max-width: 82px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ghost-rename {
+  position: absolute;
+  transform: translateX(-50%);
+  font-family: "Silkscreen";
+  font-size: 8px;
+  line-height: 1.1;
+  padding: 2px 4px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  white-space: nowrap;
+}
+.ghost-rename.picked {
+  background: var(--plum);
+  color: var(--cream);
+}
+.ghost-caret {
+  display: inline-block;
+  width: 1px;
+  height: 9px;
+  margin-left: 1px;
+  vertical-align: -1px;
+  background: var(--ink);
+}
+
 /* Properties > Previous versions (engine/os/VersionsTab.tsx). */
 .props-tabs {
   display: flex;

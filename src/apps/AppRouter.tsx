@@ -562,8 +562,14 @@ function FileViewer({ windowId }: { windowId: string }) {
   const g = useGame();
   // A viewer closes over its file when the remote wipe deletes it, at the
   // same moment the file leaves the explorer.
+  // A file thrown in the Recycle Bin is gone from its viewer too.
   const opened = nodeForViewer(windowId),
-    node = opened && nodeSurvivesWipe(opened, g.wipeSeconds) ? opened : null;
+    node =
+      opened &&
+      nodeSurvivesWipe(opened, g.wipeSeconds) &&
+      !g.trashed.includes(opened.id)
+        ? opened
+        : null;
   const stored = node?.contentRef ? contentById[node.contentRef] : undefined;
   // A document shows the save in place now (Properties > Previous versions).
   const now = stored && g.versionRestored[stored.id]

@@ -284,12 +284,16 @@ describe("additions only", () => {
     "ch4.nightString",
     "ch4.nightStripSeen",
     "ch4.nightInOrder",
-    // Round 15 helper 7: the Chapter 5 previous-versions puzzle.
+    // Round 15 helper 7: the Chapter 5 previous-versions puzzle and the
+    // Chapter 6 ghost cursor set piece.
     "ch5.previousVersions",
     "ch5.contacts",
     "ch5.contactsArrive",
     "ch5.contactsSeen",
     "ch5.contactsDraft",
+    "ch6.ghost",
+    "ch6.ghostCursor",
+    "ch6.ghostGone",
     // The wipe's climax lines (round 15, E1): their beats and rules.
     ...CLIMAX_LINES.flatMap((l) => [l.beat, `${l.beat}.line`]),
   ]);
