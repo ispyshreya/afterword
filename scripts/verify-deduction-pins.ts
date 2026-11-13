@@ -53,6 +53,17 @@ import { chapterStartState } from "../src/engine/state/startAtChapter";
 import { GameData, initialData, pickData } from "../src/engine/state/store";
 import { passBoot } from "./boot";
 import { captureDir } from "./capture-dirs";
+import {
+  CONTACTS_DRAFT,
+  CONTACTS_DRAFT_SAVE,
+  CONTACTS_FILE,
+} from "../src/content/recovered";
+import { VERSIONS_SOLVED } from "../src/content/chapters/ch5";
+import { fileNameOf, HOME } from "../src/content/filesystem";
+
+/** The Desktop folder in My Files, and the Chapter 5 document in it. */
+const DESKTOP_FOLDER = `${HOME}\\Desktop`;
+const CONTACTS_PATH = `${DESKTOP_FOLDER}\\${fileNameOf(contentById[CONTACTS_FILE])}`;
 
 type Gesture = "menu" | "drag" | "keys" | "properties";
 type Surface = "reader" | "row";
@@ -96,8 +107,11 @@ async function launch(chapter: number): Promise<ElectronApplication> {
   const start = chapterStartState(chapter, initialData());
   // The chapter's desktop puzzle (not a supervisor line) counts as done:
   // the route script plays it; this check is about the pages.
+  // The previous-versions puzzle is played here through the real UI.
   const puzzleFlags = mustDoFor(chapter).flatMap((m) =>
-    !m.line && "flag" in m.done ? [m.done.flag] : [],
+    !m.line && "flag" in m.done && m.done.flag !== VERSIONS_SOLVED
+      ? [m.done.flag]
+      : [],
   );
   const state: GameData = {
     ...start,
@@ -518,6 +532,86 @@ async function beforePage(d: Deduction) {
     await closeAll();
   }
 }
+/**
+ * The Chapter 5 previous-versions puzzle through the real UI, a different
+ * way on each pass. Pass 1: the desktop icon's Properties, the evening
+ * save opened read-only and its reading pinned from the tab. Pass 2: the
+ * file's row in My Files > Desktop, Properties by keyboard, the evening
+ * save restored in place; the file then opens at that save.
+ */
+async function previousVersions(pass: number) {
+  await closeAll();
+  const dialog = page.getByRole("dialog", { name: "Properties" });
+  if (pass === 0) {
+    const icon = page.locator(`[data-desktop-file="${CONTACTS_FILE}"]`);
+    await icon.dblclick();
+    await page.locator(".os-window.active .reader").waitFor();
+    await closeAll();
+    await icon.click({ button: "right" });
+    await page
+      .locator(".context-menu")
+      .getByRole("menuitem", { name: "Properties", exact: true })
+      .click();
+    await dialog
+      .getByRole("tab", { name: "Previous versions", exact: true })
+      .click();
+    await dialog.locator(`[data-version="${CONTACTS_DRAFT_SAVE}"]`).click();
+    await dialog.getByRole("button", { name: "Open", exact: true }).click();
+    await dialog.locator(".version-text").waitFor();
+    await dialog
+      .getByRole("button", { name: "Pin this version", exact: true })
+      .click();
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    if (!(await notebookCards()).includes(CONTACTS_DRAFT))
+      throw new Error("the opened version did not pin from the tab");
+    log("  previous versions: opened from the desktop, pinned from the tab");
+  } else {
+    const w = await openApp("My Files");
+    await w
+      .getByRole("textbox", { name: "Folder address" })
+      .fill(DESKTOP_FOLDER);
+    await page.keyboard.press("Enter");
+    const row = w.locator(`[data-path="${CSS_ESCAPE(CONTACTS_PATH)}"]`);
+    await row.dblclick();
+    await page.locator(".os-window.active .reader").waitFor();
+    const files = await openApp("My Files");
+    await files
+      .getByRole("textbox", { name: "Folder address" })
+      .fill(DESKTOP_FOLDER);
+    await page.keyboard.press("Enter");
+    await files.locator(`[data-path="${CSS_ESCAPE(CONTACTS_PATH)}"]`).focus();
+    await page.keyboard.press("Shift+F10");
+    await page.locator(".context-menu").waitFor();
+    for (let i = 0; i < 12 && (await menuLabel()) !== "Properties"; i++)
+      await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await dialog
+      .getByRole("tab", { name: "Previous versions", exact: true })
+      .focus();
+    await page.keyboard.press("Enter");
+    await dialog.locator(`[data-version="${CONTACTS_DRAFT_SAVE}"]`).focus();
+    await page.keyboard.press("Enter");
+    await dialog.getByRole("button", { name: "Restore", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await dialog.locator('[data-version="latest"]').waitFor();
+    await page.keyboard.press("Escape");
+    await files
+      .locator(`[data-path="${CSS_ESCAPE(CONTACTS_PATH)}"]`)
+      .dblclick();
+    await page
+      .locator(".os-window.active .reader")
+      .filter({ hasText: contentById[CONTACTS_DRAFT].body.split("\n").at(-1)! })
+      .waitFor();
+    log("  previous versions: restored by keyboard from My Files");
+  }
+  await openApp("Notebook");
+  await page
+    .locator(
+      '[data-puzzle="ch5.previousVersions"][data-puzzle-state="answered"]',
+    )
+    .waitFor();
+  await closeAll();
+}
 /** Chapters where a tool arrives between pages: pins cannot all come first. */
 const MID_CHAPTER_TOOL = new Set([5]);
 
@@ -799,6 +893,7 @@ async function runChapter(chapter: number, pass: number) {
       await restoreAllAndCheckBin();
     }
     if (chapter === 3 && pass === 0) await headersMatrix();
+    if (chapter === 5) await previousVersions(pass);
     if (pass === 0 || MID_CHAPTER_TOOL.has(chapter)) {
       // Page by page; on the second pass each page's cards go in reverse.
       for (const { d, cards } of plan) {

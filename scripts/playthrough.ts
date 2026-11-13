@@ -13,6 +13,10 @@ import { fileNameOf } from "../src/content/filesystem";
 import {
   BACKMASK_FILE,
   BACKMASK_WORDS,
+  CONTACTS_DRAFT,
+  CONTACTS_DRAFT_SAVE,
+  CONTACTS_FILE,
+  CONTACTS_FIRST_SAVE,
   DARK_PHOTO,
   DARK_WORDS,
   MISNAMED_FILE,
@@ -25,6 +29,8 @@ import { passBoot } from "./boot";
 import { endingCutscenes } from "../src/content/cutscenes";
 import { shotsFor } from "../src/engine/vfx/cutscene";
 import { captureDir } from "./capture-dirs";
+import { GHOST_NAME } from "../src/engine/systems/ghost";
+import { GHOST_NOTE } from "../src/content/chapters/ch6";
 let page: Page, app: ElectronApplication;
 // Route screenshots show story content: scratch folder by default, the
 // spoiler folder only on the tracked opt-in (see capture-dirs.ts).
@@ -612,6 +618,97 @@ async function openClosedNote() {
   console.log("PUZZLE closed note opened");
 }
 
+/** The desktop's icon for the Chapter 5 document. */
+const contactsIcon = () => page.locator(`[data-desktop-file="${CONTACTS_FILE}"]`);
+/** Open the document's Properties from its desktop icon, on a tab. */
+async function contactsProperties(tab: "General" | "Previous versions") {
+  await closeAll();
+  await contactsIcon().click({ button: "right" });
+  await page
+    .locator(".context-menu")
+    .getByRole("menuitem", { name: "Properties", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Properties" });
+  await dialog.getByRole("tab", { name: tab, exact: true }).click();
+  return dialog;
+}
+
+/**
+ * The previous-versions puzzle (Chapter 5): the document arrives on the
+ * desktop marked new; opening it meets the puzzle. Its Properties list
+ * two earlier saves; the older one opens read-only and changes nothing;
+ * the evening save opens, answers the Notebook question and pins from the
+ * tab.
+ */
+async function previousVersions() {
+  await closeAll();
+  if ((await contactsIcon().getAttribute("data-new")) !== "true")
+    throw new Error("The desktop document arrived without its new-item mark");
+  await contactsIcon().dblclick();
+  await page.locator(".os-window.active .reader").waitFor();
+  await openApp("Notebook");
+  await page
+    .locator('[data-puzzle="ch5.previousVersions"][data-puzzle-state="open"]')
+    .waitFor();
+  const dialog = await contactsProperties("Previous versions");
+  const row = (id: string) => dialog.locator(`[data-version="${id}"]`);
+  await row(CONTACTS_FIRST_SAVE).click();
+  await dialog.getByRole("button", { name: "Open", exact: true }).click();
+  await dialog.locator(".version-text").waitFor();
+  await dialog.getByRole("button", { name: "Back to versions", exact: true }).click();
+  // The draft opens with the keyboard: select, then Enter.
+  await row(CONTACTS_DRAFT_SAVE).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await dialog
+    .locator(".version-text")
+    .filter({
+      hasText: contentById[CONTACTS_DRAFT].body.split("\n").at(-1)!,
+    })
+    .waitFor();
+  await dialog.getByRole("button", { name: "Pin this version", exact: true }).click();
+  await dialog.getByRole("button", { name: "Unpin this version", exact: true }).waitFor();
+  await page.screenshot({ path: shots + "previous-versions-" + target + ".png" });
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await openApp("Notebook");
+  await page
+    .locator('[data-puzzle="ch5.previousVersions"][data-puzzle-state="answered"]')
+    .waitFor();
+  console.log("PUZZLE previous version opened");
+}
+
+/**
+ * The ghost cursor (Chapter 6): some time after the lockdown a second
+ * cursor renames the desktop document and drags it into the bin while the
+ * player watches. The route waits for it to finish, then brings the file
+ * back from the Recycle Bin (the console's Recovery tool is locked by
+ * then) and its name back from Previous versions.
+ */
+async function ghostAndRecover() {
+  await closeAll();
+  await page.locator(".ghost-cursor").waitFor({ timeout: 90000 });
+  console.log("SET PIECE ghost cursor");
+  await page.locator(".ghost-layer").waitFor({ state: "detached", timeout: 30000 });
+  if (await contactsIcon().count())
+    throw new Error("The ghost cursor left the document on the desktop");
+  await openApp("Notebook");
+  await page.locator(".notebook").getByText(GHOST_NOTE).waitFor();
+  await openApp("Recycle Bin");
+  const bin = page.locator(".os-window.active .recycle-bin");
+  await bin.locator(`[data-bin-id="${CONTACTS_FILE}"]`).click();
+  await bin.getByRole("button", { name: "Restore", exact: true }).click();
+  await closeAll();
+  await contactsIcon().filter({ hasText: GHOST_NAME }).waitFor();
+  const dialog = await contactsProperties("Previous versions");
+  await dialog.locator('[data-version="rename"]').click();
+  await dialog.getByRole("button", { name: "Restore", exact: true }).click();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await contactsIcon()
+    .filter({ hasText: fileNameOf(contentById[CONTACTS_FILE]) })
+    .waitFor();
+  console.log("SET PIECE ghost cursor recovered");
+}
+
 async function finishRoute() {
   if (process.env.AFTERWORD_STOP_CHAPTER) return;
   if (target === "E0") {
@@ -981,12 +1078,18 @@ async function run() {
         await hearFlippedMemo();
       }
       if (d.chapter === 4) await stringTheNight();
-      if (d.chapter === 5) await openClosedNote();
+      if (d.chapter === 5) {
+        await previousVersions();
+        await openClosedNote();
+      }
     }
     // The second Chapter 4 puzzle comes mid-chapter, before its last page.
     if (d.id === "D4.2") await adjustDarkPhoto();
     if (target === "E0" && d.id === "D5.1") break;
     if (d.id === "D2.1") await playEpisodeFrom("episode2", 74);
+    // The lockdown came with the first page's cards; the second cursor
+    // comes before the second page.
+    if (d.id === "D6.2") await ghostAndRecover();
     if (target === "D" && d.id === "D3.1") {
       await openApp("Tally");
       await page.getByTitle("Cell comment", { exact: true }).click();

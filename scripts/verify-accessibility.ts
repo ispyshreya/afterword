@@ -46,7 +46,12 @@ import { verifyCutscenes } from "./verify-cutscenes";
 import { securityQuestions } from "../src/content/accounts";
 import { corruptionLevels } from "../src/content/chapters";
 import { contentById } from "../src/content";
-import { BACKMASK_FILE, DARK_PHOTO } from "../src/content/recovered";
+import {
+  BACKMASK_FILE,
+  CONTACTS_DRAFT_SAVE,
+  CONTACTS_FILE,
+  DARK_PHOTO,
+} from "../src/content/recovered";
 import { nightOrder } from "../src/content/corkboard";
 import { ADJUST_STEP, READ_SETTINGS } from "../src/engine/procedural/darkPhoto";
 
@@ -722,6 +727,74 @@ async function puzzlePass(failures: Failure[], counts: { pairs: number }, missin
         missing.add("dark photo words");
       else {
         await words.scrollIntoViewIfNeeded();
+        await contrastPass(page, level, failures, counts, "puzzle");
+      }
+    } finally {
+      await app.evaluate(({ app }) => app.exit()).catch(() => {});
+    }
+  }
+  {
+    // Chapter 5: a file's Properties with its tabs, the Previous versions
+    // list with a version selected, and a version opened read-only.
+    const { app, page } = await chapterProfile(5);
+    const level = corruptionLevels[5];
+    try {
+      await toDesktop(page);
+      await closeAll(page);
+      await page.locator(`[data-desktop-file="${CONTACTS_FILE}"]`).click({ button: "right" });
+      await page.locator(".context-menu").getByRole("menuitem", { name: "Properties", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Properties" });
+      await dialog.getByRole("tab", { name: "General", exact: true }).waitFor();
+      await contrastPass(page, level, failures, counts, "puzzle");
+      await dialog.getByRole("tab", { name: "Previous versions", exact: true }).click();
+      if (!(await dialog.locator(".version-list").waitFor({ timeout: 5000 }).then(() => true, () => false)))
+        missing.add("previous versions list");
+      else {
+        await dialog.locator(`[data-version="${CONTACTS_DRAFT_SAVE}"]`).click();
+        await contrastPass(page, level, failures, counts, "puzzle");
+        await dialog.getByRole("button", { name: "Open", exact: true }).click();
+        if (!(await dialog.locator(".version-text").waitFor({ timeout: 5000 }).then(() => true, () => false)))
+          missing.add("previous version opened");
+        else await contrastPass(page, level, failures, counts, "puzzle");
+      }
+    } finally {
+      await app.evaluate(({ app }) => app.exit()).catch(() => {});
+    }
+  }
+  {
+    // Chapter 6: the ghost cursor's rename box and the file it carries
+    // (glide timing, so each stays on screen long enough to measure), then
+    // the Recycle Bin holding what it threw away while Recovery is locked.
+    const level = corruptionLevels[6];
+    const profile = await profileAt(level);
+    const start = chapterStartState(6, initialData());
+    const state = {
+      ...pickData({ ...start, started: true }),
+      corruption: level,
+      lockdownAt: start.playtimeSeconds - 600,
+    };
+    await writeFile(join(profile, "saves", "autosave.json"), JSON.stringify({ state, version: 1, savedAt: "2026-11-12T00:00:00Z" }));
+    await writeFile(join(profile, "saves", "settings.json"), JSON.stringify({ bootSeen: true, reduceMotion: false, reduceFlashing: true }));
+    const { app, page } = await launch(profile);
+    try {
+      await toDesktop(page);
+      for (const [sel, name] of [[".ghost-rename", "ghost rename box"], [".ghost-carry", "ghost carried file"]] as const) {
+        if (!(await page.locator(sel).waitFor({ timeout: 30000 }).then(() => true, () => false))) missing.add(name);
+        else await contrastPass(page, level, failures, counts, "puzzle");
+      }
+      await page.locator(".ghost-layer").waitFor({ state: "detached", timeout: 30000 });
+      // The supervisor's line that follows arrives as a toast: measure once
+      // it has finished coming in.
+      await page.locator(".chat-toast").waitFor({ timeout: 8000 }).catch(() => {});
+      await page.waitForTimeout(800);
+      await openSurface(page, "program", "Recycle Bin");
+      const bin = page.locator(".os-window.active .recycle-bin");
+      const row = bin.locator(`[data-bin-id="${CONTACTS_FILE}"]`);
+      if (!(await row.waitFor({ timeout: 5000 }).then(() => true, () => false))) missing.add("thrown file in the bin");
+      else {
+        await row.click();
+        await contrastPass(page, level, failures, counts, "puzzle");
+        await bin.getByRole("button", { name: "Details", exact: true }).click();
         await contrastPass(page, level, failures, counts, "puzzle");
       }
     } finally {

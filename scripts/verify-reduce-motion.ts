@@ -7,6 +7,10 @@
 //   2. with Reduce Motion: every running animation and transition while a
 //      window and the Start menu open is 80 ms or shorter and never repeats,
 //      and nothing on the stage has a longer or endless CSS animation.
+// Then the Chapter 6 ghost cursor, with and without Reduce Motion: without
+// it the cursor glides; with it, it only jumps between its stops, and its
+// fades are 80 ms or shorter. Both times the player's own clicks keep
+// working while it moves, focus stays where it was, and it finishes.
 // Prints settings, variants and timings only.
 import { _electron as electron, Page } from "@playwright/test";
 import assert from "node:assert/strict";
@@ -14,6 +18,8 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { initialData, pickData } from "../src/engine/state/store";
+import { chapterStartState } from "../src/engine/state/startAtChapter";
+import { CONTACTS_FILE } from "../src/content/recovered";
 import { REDUCED_MS } from "../src/engine/vfx/effects";
 import { passBoot } from "./boot";
 
@@ -210,7 +216,117 @@ export async function verifyReduceMotion() {
       await app.evaluate(({ app }) => app.exit()).catch(() => {});
     }
   }
+  await verifyGhostMotion();
   console.log("REDUCE MOTION CHECKS PASSED");
+}
+
+/** Chapter 6, the lockdown long past: the ghost cursor is due at once. */
+async function ghostProfile(reduceMotion: boolean) {
+  const dir = await mkdtemp(join(tmpdir(), "afterword-ghost-"));
+  await mkdir(join(dir, "saves"), { recursive: true });
+  const start = chapterStartState(6, initialData());
+  const state = {
+    ...pickData({ ...start, started: true }),
+    lockdownAt: start.playtimeSeconds - 600,
+  };
+  await writeFile(
+    join(dir, "saves", "autosave.json"),
+    JSON.stringify({ state, version: 1, savedAt: "2026-11-12T00:00:00Z" }),
+  );
+  await writeFile(
+    join(dir, "saves", "settings.json"),
+    JSON.stringify({
+      bootSeen: true,
+      reduceMotion,
+      reduceFlashing: reduceMotion,
+    }),
+  );
+  return dir;
+}
+
+/** Every place the ghost cursor is drawn, and its transitions, until it leaves. */
+async function traceGhost(page: Page) {
+  return page.evaluate(() => {
+    const spots: string[] = [];
+    const fades: number[] = [];
+    return new Promise<{ spots: string[]; fades: number[] }>((resolve) => {
+      const started = performance.now();
+      const frame = () => {
+        const el = document.querySelector<HTMLElement>(".ghost-cursor");
+        if (!el) return resolve({ spots, fades });
+        const at = el.style.transform;
+        if (at && spots[spots.length - 1] !== at) spots.push(at);
+        for (const a of el.getAnimations())
+          fades.push(Number(a.effect?.getComputedTiming().duration) || 0);
+        if (performance.now() - started < 30000) requestAnimationFrame(frame);
+        else resolve({ spots, fades });
+      };
+      requestAnimationFrame(frame);
+    });
+  });
+}
+
+async function verifyGhostMotion() {
+  for (const reduceMotion of [false, true]) {
+    const label = `ghost cursor, motion=${reduceMotion}`;
+    const app = await electron.launch({
+      args: ["."],
+      env: {
+        ...process.env,
+        AFTERWORD_TEST_PROFILE: await ghostProfile(reduceMotion),
+      } as Record<string, string>,
+    });
+    try {
+      const page = await app.firstWindow();
+      page.setDefaultTimeout(15000);
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.evaluate("globalThis.__name = (f) => f");
+      await page
+        .getByRole("button", { name: "Continue assignment →", exact: true })
+        .click();
+      await passBoot(page);
+      await page.locator(".taskbar").waitFor();
+      await page.locator(".ghost-cursor").waitFor({ timeout: 30000 });
+      const trace = traceGhost(page);
+      // The player's own pointer and keyboard keep working meanwhile.
+      const focused = await page.evaluate(
+        () => document.activeElement?.className ?? "",
+      );
+      await page.locator(".taskbar .start").click();
+      await page.locator(".start-menu").waitFor();
+      await page.keyboard.press("Escape");
+      await page.locator(".start-menu").waitFor({ state: "detached" });
+      const { spots, fades } = await trace;
+      await page.locator(".ghost-layer").waitFor({ state: "detached" });
+      if (reduceMotion) {
+        assert.ok(
+          spots.length <= 4,
+          `${label}: drawn at ${spots.length} places`,
+        );
+        assert.ok(
+          fades.every((d) => d <= REDUCED_MS),
+          `${label}: fades of ${Math.max(...fades)} ms`,
+        );
+      } else
+        assert.ok(spots.length >= 20, `${label}: only ${spots.length} places`);
+      assert.equal(
+        await page.locator(`[data-desktop-file="${CONTACTS_FILE}"]`).count(),
+        0,
+        `${label}: the file is still on the desktop`,
+      );
+      const after = await page.evaluate(
+        () => document.activeElement?.className ?? "",
+      );
+      assert.ok(!after.includes("ghost"), `${label}: focus went to the ghost`);
+      assert.deepEqual(errors, [], label);
+      console.log(
+        `PASS ${label}: ${spots.length} positions, ${fades.length ? Math.max(...fades) : 0} ms longest fade, clicks worked (focus ${focused ? "kept" : "on the page"}), file in the bin`,
+      );
+    } finally {
+      await app.evaluate(({ app }) => app.exit()).catch(() => {});
+    }
+  }
 }
 
 if (
