@@ -52,6 +52,7 @@ import { ContentItem, Deduction, DeductionSlot } from "../src/content/types";
 import { chapterStartState } from "../src/engine/state/startAtChapter";
 import { GameData, initialData, pickData } from "../src/engine/state/store";
 import { passBoot } from "./boot";
+import { watchedItems } from "../src/content/chapters/stealth";
 import { captureDir } from "./capture-dirs";
 import {
   CONTACTS_DRAFT,
@@ -407,6 +408,27 @@ async function gesture(
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
 }
 
+/**
+ * Items the supervisor keeps an eye on from Chapter 5: opened while the
+ * camera light is on, they lock for a minute (content/chapters/stealth.ts).
+ * The script waits for the dark before opening one, as a careful player
+ * does, and if the light still came on just before (another item opening
+ * on the way there), it waits for the lock to lift by itself.
+ */
+const WATCHED = new Set(watchedItems(7));
+async function waitForDark() {
+  await page
+    .locator(".webcam-led.watching")
+    .waitFor({ state: "detached", timeout: 75000 });
+}
+async function waitOutLock() {
+  await page.waitForTimeout(300);
+  const lock = page.locator(".os-window.active [data-relocked]");
+  if (!(await lock.count())) return;
+  log("  waited for a lock to lift");
+  await lock.waitFor({ state: "detached", timeout: 65000 });
+}
+
 let turn = 0;
 /** Cards pinned in earlier chapters: a later page reuses them as they are. */
 let carried = new Set<string>();
@@ -416,7 +438,9 @@ async function pinCard(id: string, offset: number) {
     log(`  ${id} pinned in an earlier chapter`);
     return;
   }
+  if (WATCHED.has(id)) await waitForDark();
   const { row, reader } = await reveal(id);
+  if (WATCHED.has(id)) await waitOutLock();
   const how = GESTURES[(turn + offset) % GESTURES.length];
   const surface: Surface =
     reader && (!row || (turn + offset) % 2 === 1) ? "reader" : "row";

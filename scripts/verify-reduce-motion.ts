@@ -11,6 +11,9 @@
 // it the cursor glides; with it, it only jumps between its stops, and its
 // fades are 80 ms or shorter. Both times the player's own clicks keep
 // working while it moves, focus stays where it was, and it finishes.
+// Then the camera light while the laptop is watched (Chapter 4 on), with
+// each setting and neither: it blinks only with neither; Reduce Motion and
+// Reduce Flashing each hold it steady; the tray ghost's eyes are open.
 // Prints settings, variants and timings only.
 import { _electron as electron, Page } from "@playwright/test";
 import assert from "node:assert/strict";
@@ -217,6 +220,7 @@ export async function verifyReduceMotion() {
     }
   }
   await verifyGhostMotion();
+  await verifyWatchedLight();
   console.log("REDUCE MOTION CHECKS PASSED");
 }
 
@@ -322,6 +326,67 @@ async function verifyGhostMotion() {
       assert.deepEqual(errors, [], label);
       console.log(
         `PASS ${label}: ${spots.length} positions, ${fades.length ? Math.max(...fades) : 0} ms longest fade, clicks worked (focus ${focused ? "kept" : "on the page"}), file in the bin`,
+      );
+    } finally {
+      await app.evaluate(({ app }) => app.exit()).catch(() => {});
+    }
+  }
+}
+
+/** The watched light: it blinks only when neither setting is on. */
+async function verifyWatchedLight() {
+  for (const combo of [
+    { reduceMotion: false, reduceFlashing: false },
+    ...combos,
+  ]) {
+    const label = `watched light motion=${combo.reduceMotion} flashing=${combo.reduceFlashing}`;
+    const dir = await mkdtemp(join(tmpdir(), "afterword-motion-"));
+    await mkdir(join(dir, "saves"), { recursive: true });
+    const start = chapterStartState(5, initialData());
+    const state = {
+      ...pickData({ ...start, started: true }),
+      watchedUntil: start.playtimeSeconds + 600,
+      watchedFrom: start.playtimeSeconds,
+    };
+    await writeFile(
+      join(dir, "saves", "autosave.json"),
+      JSON.stringify({ state, version: 1, savedAt: "2026-11-13T00:00:00Z" }),
+    );
+    await writeFile(
+      join(dir, "saves", "settings.json"),
+      JSON.stringify({ bootSeen: true, ...combo }),
+    );
+    const app = await electron.launch({
+      args: ["."],
+      env: { ...process.env, AFTERWORD_TEST_PROFILE: dir } as Record<
+        string,
+        string
+      >,
+    });
+    try {
+      const page = await app.firstWindow();
+      page.setDefaultTimeout(15000);
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page
+        .getByRole("button", { name: "Continue assignment →", exact: true })
+        .click();
+      await passBoot(page);
+      const led = page.locator(".webcam-led.on.watching");
+      await led.waitFor();
+      await page.locator(".tray-aftie[data-watched]").waitFor();
+      const animation = await led.evaluate(
+        (el) => getComputedStyle(el).animationName,
+      );
+      const steady = combo.reduceMotion || combo.reduceFlashing;
+      assert.equal(
+        animation,
+        steady ? "none" : "led-watching",
+        `${label}: ${animation}`,
+      );
+      assert.deepEqual(errors, [], label);
+      console.log(
+        `PASS ${label}: light ${steady ? "steady" : "blinking"}, tray eyes open`,
       );
     } finally {
       await app.evaluate(({ app }) => app.exit()).catch(() => {});

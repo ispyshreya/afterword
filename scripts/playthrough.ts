@@ -31,6 +31,7 @@ import { shotsFor } from "../src/engine/vfx/cutscene";
 import { captureDir } from "./capture-dirs";
 import { GHOST_NAME } from "../src/engine/systems/ghost";
 import { GHOST_NOTE } from "../src/content/chapters/ch6";
+import { CAUGHT_NOTE, watchedItems } from "../src/content/chapters/stealth";
 let page: Page, app: ElectronApplication;
 // Route screenshots show story content: scratch folder by default, the
 // spoiler folder only on the tracked opt-in (see capture-dirs.ts).
@@ -156,6 +157,29 @@ async function pinFromMenu(target: ReturnType<Page["locator"]>) {
 async function pinByDrag(target: ReturnType<Page["locator"]>) {
   await target.dragTo(page.locator('.taskbar .pin-drop'));
 }
+/**
+ * Items the supervisor keeps an eye on from Chapter 5: opened while the
+ * camera light is on, they lock for a minute (content/chapters/stealth.ts).
+ * The route waits for the dark first, as Wren's note says to.
+ */
+const WATCHED = new Set(watchedItems(7));
+async function waitForDark() {
+  await page
+    .locator(".webcam-led.watching")
+    .waitFor({ state: "detached", timeout: 75000 });
+}
+/**
+ * The light can still come on just before a watched item opens (another
+ * item opening on the way there brings it on); then the item locks as it
+ * opens and frees itself a minute later. The route waits, as a player would.
+ */
+async function waitOutLock() {
+  await page.waitForTimeout(300);
+  const lock = page.locator(".os-window.active [data-relocked]");
+  if (!(await lock.count())) return;
+  console.log("  waited for a lock to lift");
+  await lock.waitFor({ state: "detached", timeout: 65000 });
+}
 let dragged = false;
 const pinnedIds = new Set<string>();
 async function pin(id: string) {
@@ -163,6 +187,7 @@ async function pin(id: string) {
   if (pinnedIds.has(id)) return;
   console.log("  card", pinnedIds.size + 1);
   pinnedIds.add(id);
+  if (WATCHED.has(id)) await waitForDark();
   await openApp(item.app);
   const window = page.locator(".os-window.active");
   if (item.app === "Chat") {
@@ -304,6 +329,7 @@ async function pin(id: string) {
   } else if (item.app === "Console Settings") {
     await window.locator(".item").filter({ hasText: item.title }).click();
   }
+  if (WATCHED.has(id)) await waitOutLock();
   // A file opened from My Files is now the active window.
   const reader = page.locator(".os-window.active .reader").filter({
     has: page.getByRole("heading", { name: item.title, exact: true }),
@@ -586,6 +612,41 @@ async function beWatched() {
     state: "detached",
   });
   console.log("PUZZLE watched twice, noticed");
+}
+
+/**
+ * Being seen (Chapter 5, E0 route): bring the camera light on, then open a
+ * page the supervisor keeps an eye on. It locks with a countdown, he asks a
+ * question, the Notebook writes a line; a minute later it opens by itself.
+ */
+async function beSeen() {
+  const title = contentById.web_team.title;
+  await openUntilWatched("Snapshots", ".photo-grid .photo-open");
+  await page.waitForTimeout(2500);
+  await openApp("Driftwood");
+  const window = page.locator(".os-window.active");
+  await window
+    .getByRole("textbox", { name: "Search browser history" })
+    .fill(title);
+  await window
+    .locator(".browser-sidebar button")
+    .filter({ hasText: title })
+    .first()
+    .click();
+  await window.locator("[data-relocked]").waitFor();
+  console.log("STEALTH seen: item locked");
+  await page.screenshot({ path: shots + "relocked-" + target + ".png" });
+  await window.locator("[data-relocked]").waitFor({
+    state: "detached",
+    timeout: 65000,
+  });
+  await window
+    .locator(".reader")
+    .filter({ has: page.getByRole("heading", { name: title, exact: true }) })
+    .waitFor();
+  console.log("STEALTH lock lifted");
+  await openApp("Notebook");
+  await page.locator(".notebook").getByText(CAUGHT_NOTE).waitFor();
 }
 
 /** The closed note (Chapter 5): set the laptop clock back, then open it. */
@@ -1081,6 +1142,7 @@ async function run() {
       if (d.chapter === 5) {
         await previousVersions();
         await openClosedNote();
+        if (target === "E0") await beSeen();
       }
     }
     // The second Chapter 4 puzzle comes mid-chapter, before its last page.

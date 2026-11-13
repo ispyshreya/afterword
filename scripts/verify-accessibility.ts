@@ -45,6 +45,7 @@ import { verifyClimax } from "./verify-climax";
 import { verifyCutscenes } from "./verify-cutscenes";
 import { securityQuestions } from "../src/content/accounts";
 import { corruptionLevels } from "../src/content/chapters";
+import { AWAY_SECONDS, PRESENCE_CYCLE } from "../src/engine/systems/watch";
 import { contentById } from "../src/content";
 import {
   BACKMASK_FILE,
@@ -797,6 +798,42 @@ async function puzzlePass(failures: Failure[], counts: { pairs: number }, missin
         await bin.getByRole("button", { name: "Details", exact: true }).click();
         await contrastPass(page, level, failures, counts, "puzzle");
       }
+    } finally {
+      await app.evaluate(({ app }) => app.exit()).catch(() => {});
+    }
+  }
+  {
+    // Chapter 5 stealth: a page locked for a while because it was opened
+    // under the camera light (its countdown card), and the chat while the
+    // supervisor is away (his status line). The save sits a little way into
+    // an away stretch with a page locked for ten minutes.
+    const level = corruptionLevels[5];
+    const profile = await profileAt(level);
+    const start = chapterStartState(5, initialData());
+    const into = PRESENCE_CYCLE - AWAY_SECONDS + 3;
+    const playtimeSeconds = start.playtimeSeconds + into;
+    const state = {
+      ...pickData({ ...start, started: true }),
+      corruption: level,
+      playtimeSeconds,
+      chapterSeconds: into,
+      relocked: { web_team: playtimeSeconds + 600 },
+    };
+    await writeFile(join(profile, "saves", "autosave.json"), JSON.stringify({ state, version: 1, savedAt: "2026-11-13T00:00:00Z" }));
+    const { app, page } = await launch(profile);
+    try {
+      await toDesktop(page);
+      await openSurface(page, "program", "Driftwood");
+      const win = page.locator(".os-window.active");
+      await win.getByRole("textbox", { name: "Search browser history" }).fill(contentById.web_team.title);
+      await win.locator(".browser-sidebar button").filter({ hasText: contentById.web_team.title }).first().click();
+      if (!(await win.locator("[data-relocked]").waitFor({ timeout: 5000 }).then(() => true, () => false)))
+        missing.add("locked page card");
+      else await contrastPass(page, level, failures, counts, "stealth");
+      await openSurface(page, "program", "Chat");
+      if (!(await page.locator('.chat-contact [data-presence="away"]').waitFor({ timeout: 5000 }).then(() => true, () => false)))
+        missing.add("chat while away");
+      else await contrastPass(page, level, failures, counts, "stealth");
     } finally {
       await app.evaluate(({ app }) => app.exit()).catch(() => {});
     }
