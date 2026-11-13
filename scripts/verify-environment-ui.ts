@@ -51,6 +51,13 @@ export async function verifyGameEnvironment() {
         .getByRole("button", { name, exact: true })
         .click();
       await page.locator(`.os-window[data-window-id="${name}"]`).waitFor();
+      // The window flies in from the Start menu (a spring of about half a
+      // second). Measuring or pressing on it before it lands aims at a spot
+      // the window then moves away from: wait until it has landed.
+      await page.waitForFunction((id) => {
+        const w = document.querySelector(`.os-window[data-window-id="${id}"]`);
+        return !!w && getComputedStyle(w).transform === "none";
+      }, name);
     };
     await page
       .getByRole("button", { name: "New assignment", exact: true })
