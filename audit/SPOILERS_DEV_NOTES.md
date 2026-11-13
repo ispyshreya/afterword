@@ -997,3 +997,63 @@ word blank ("The vice president in {2} is the same man as the founder in
   stairs ... skip it". The watched-desktop Waveline comment skips this memo.
 - Solution: Waveline, select memo, Reverse on, 0.5x (setting alone reveals;
   playing is optional).
+
+## Round 15 (helper 15-6): D4 dark photo (Ch4), D5 night string (Ch4)
+
+### D4 dark photo (Chapter 4)
+- IMG_2421.png (`snap_darkpage`, Snapshots, folder All, Feb 1 2026 23:48,
+  flash off) turns up at Chapter 4 start (revealFile on chapterStarted;
+  load repair via startReveals adds it to older Ch4+ saves, marked new in
+  Ch4). Painted in engine/procedural/darkPhoto.ts: a ruled notebook page
+  shot from above with the lamp off, pencil across a corner. Levels 0-6 of
+  255 (paper 5, pencil 3), so as taken it is black; text contrast 1.01:1.
+- The writing (5x7 pixel font, in the pixels): KEEP OFF THE SCREEN /
+  AGE PROGRESSION: / HIDDEN IN .CACHE\TP / SCHOOL NOTEBOOK SCAN: /
+  LANTERNS, EVERY PAGE / COMPARE. DON'T ASK / YET. It points at the hidden
+  callie_age_progression.png (path .cache\tp, Show Hidden) and the 2009
+  school notebook doodles (IMG_0874), and says "compare", without naming
+  Tess, Callie, the scar or the conclusion. Feeds D4.2.
+- Solve: writing/page contrast >= 3:1 on the adjusted pixels (brightness is
+  exposure, 2^(b/16); contrast is spread around mid-grey, 2^(c/50)). Band:
+  brightness about +75 to +90 with contrast +25 or more (brightness +85/+90
+  alone just reaches it); contrast alone, darkening, or +100/+100 never.
+  Preset when reopened after solving: +80/+50 (6.0:1).
+- Payoff item `snap_darkpage_words` (readingOf the photo, shown under it in
+  Snapshots once read; transcription of the lines above).
+- Teaching: note_nightshots "Night shots" (Notes, Ch4, dated Jan 31): lamp-
+  off shots come out black; Snapshots > Adjust, brightness then contrast;
+  "Some pages I only photograph with the lamp off now. A laptop can't read
+  what it can't see." (fits S4 "waited for the dark"; S4 itself not done).
+  Marcus: "just a black square lol. pocket shot ... you can skip it".
+- Notebook answer: a page of her notes shot in the dark on purpose; she hid
+  the age-progression picture in a hidden folder and wanted it compared
+  with an old school notebook, without asking anyone yet.
+
+### D5 night string (Chapter 4)
+- The player's own index cards on a strip under Wren's board (Corkboard,
+  Ch4+), no times. Cards and canon events, in canon order: own keypad lock
+  (wrenLock 11:02 PM, Hearth Home lock log), text to Tess (textTess 12:51
+  AM, Relay E_TEXT_TESS_1251), door unlocked from the laptop (unlock 1:12,
+  E_HEARTH_UNLOCK_112), heart rate zero (heartZero 1:30, Pulse
+  E_HR_ZERO_130), 312 files deleted (deletion 1:47, Recycle Bin
+  E_DELETED_147), Tess's keypad code (tessArrival 2:14, E_TESS_CODE_214).
+  Left out on purpose: lights 1:13 (too close to 1:12), both manual
+  thumb-turn locks 1:41/2:31 (identical cards), doorbell 1:09 (Ch6 clue),
+  voicemail 2:52 (Ch5 clue). The order is computed from canon.dates; canon
+  unchanged.
+- Feedback: only "k of 5 strings run forward in time" on a finished wrong
+  string. Solved: cards show their times; "the night, in order (my cards)"
+  (`cork_night`) lists them and ends "Tess's code is the last card on the
+  string." Feeds D4.1 (she said she last saw Wren Friday afternoon).
+- Marcus on first opening: "oh nice, you made cards. legal loves a timeline
+  for the closure file ... the times are all in the logs somewhere lol"
+  (he can see what the player does; Ch3 watching continues).
+- Notebook answer: her own lock, the text to Tess, the door from the
+  laptop, her heart stopping, her files deleted, and last Tess's own code;
+  "I need to know what Tess has said about that night."
+
+### Chapter 4 spacing
+- Both puzzles are met at chapter start (task in Marcus's queue; the photo
+  also has a new-item dot). The string feeds D4.1 (small page), the photo
+  feeds D4.2 (the big page and the sameScar set piece), so the chapter
+  ends on one big page. No deduction was trimmed or changed.
