@@ -11,6 +11,7 @@ import {
   WATCH_SECONDS,
 } from "../src/content/chapters/ch3";
 import type { Rule } from "../src/content/rules";
+import { chapterStings } from "../src/content/chapterStings";
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
@@ -300,6 +301,10 @@ describe("additions only", () => {
     "ch6.ghostGone",
     // Round 15 helper 8: Wren's note about the light.
     "ch4.darkNoteArrives",
+    // Chapter ending beats (round 15, O2): their lines and rules.
+    ...Object.keys(chapterStings).flatMap((c) => [
+      `ch${c}.sting`,
+    ]),
     // The wipe's climax lines (round 15, E1): their beats and rules.
     ...CLIMAX_LINES.flatMap((l) => [l.beat, `${l.beat}.line`]),
   ]);

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { passBoot } from "./boot";
+import { passBoot, skipColdOpen } from "./boot";
 import { captureDir } from "./capture-dirs";
 
 export async function verifyGameEnvironment() {
@@ -65,6 +65,7 @@ export async function verifyGameEnvironment() {
     await page
       .getByRole("button", { name: "I’m ready →", exact: true })
       .click();
+    await skipColdOpen(page);
     await readyCanvas(".login-tile canvas");
     const login = await page
       .locator(".login-tile canvas")

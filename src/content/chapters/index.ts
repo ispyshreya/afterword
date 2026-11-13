@@ -18,6 +18,7 @@ import {
 } from "../rules";
 import { deductions } from "../deductions";
 import { stealthRules } from "./stealth";
+import { stingRules } from "../chapterStings";
 
 /**
  * Chapter data: names, corruption, tools, Marcus's queue, and the story rule
@@ -87,6 +88,7 @@ export const storyRules: Rule[] = [
   ...queueClearRules,
   // The watched desktop from Chapter 4 on, after every chapter's own beats.
   ...stealthRules,
+  ...stingRules,
 ];
 
 /**

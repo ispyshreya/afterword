@@ -4,6 +4,10 @@ import type { Beat } from "./types";
 
 export const ch5: Beat[] = [
   {
+    id: "ch5.sting",
+    lines: ["just checking you're still there."],
+  },
+  {
     // The contact list on the Desktop (chapters/ch5.ts).
     id: "ch5.contacts",
     lines: [

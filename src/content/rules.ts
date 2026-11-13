@@ -23,6 +23,8 @@ export type EventType =
   | "settingChanged"
   // Engine events the rule tables also react to.
   | "chapterStarted"
+  /** The chapter is about to change (id: the chapter that ends). */
+  | "chapterEnded"
   | "flagSet"
   | "fileTagged"
   | "playback"

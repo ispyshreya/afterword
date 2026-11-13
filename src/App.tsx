@@ -35,6 +35,7 @@ import GhostCursor from "./engine/vfx/GhostCursor";
 import CrashReboot from "./engine/vfx/CrashReboot";
 import { climaxExit, climaxStage } from "./engine/vfx/climax";
 import { WallpaperFlicker } from "./engine/vfx/Layers";
+import ColdOpen from "./engine/os/ColdOpen";
 import BootSequence, { SLIDE_UP_MS } from "./engine/os/BootSequence";
 import { onboardingVideo } from "./content/media";
 import EndingSequence from "./apps/Endings/EndingSequence";
@@ -197,7 +198,7 @@ export default function App() {
   ]);
   useEffect(() => {
     const track: Track = musicFor(g);
-    const portal = ["menu", "boot", "warning", "settings", "chapters"].includes(
+    const portal = ["menu", "coldopen", "boot", "warning", "settings", "chapters"].includes(
       screen,
     );
     // The portal and boot stay sweet; on the laptop, tension follows corruption.
@@ -236,6 +237,14 @@ export default function App() {
   const boot = (then: () => void = () => {}) => {
     setAfterBoot({ run: then });
     setScreen("boot");
+  };
+  /**
+   * A new assignment opens with the cold open (O1), then the boot sequence.
+   * Loads and Chapter Select go straight to the boot sequence.
+   */
+  const coldOpenThen = (then: () => void) => {
+    setAfterBoot({ run: then });
+    setScreen("coldopen");
   };
   const booted = () => {
     if (!g.settings.bootSeen) g.setting("bootSeen", true);
@@ -450,13 +459,19 @@ export default function App() {
               onClick={() => {
                 g.newGame();
                 closeAllWindows();
-                boot(firstDesktop);
+                coldOpenThen(firstDesktop);
               }}
             >
               I’m ready →
             </button>
             <button onClick={() => setScreen("menu")}>Back</button>
           </div>
+        )}
+        {screen === "coldopen" && (
+          <ColdOpen
+            reduceMotion={g.settings.reduceMotion}
+            onDone={() => setScreen("boot")}
+          />
         )}
         {screen === "boot" && (
           <BootSequence

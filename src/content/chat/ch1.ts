@@ -4,6 +4,10 @@ import type { Beat } from "./types";
 
 export const ch1: Beat[] = [
   {
+    id: "ch1.sting",
+    lines: ["oh, ignore any weird pings. old laptop :)"],
+  },
+  {
     id: "ch1.accountReset",
     lines: [
       "ugh, that one never had a saved login. family still wants it closed though, so if you can get through the reset questions, go for it. they're always stuff like pet names lol",

@@ -1239,3 +1239,62 @@
 .crash-blocks i.on {
   background: var(--butter);
 }
+
+/* Cold open (round 15, O1): black, a ticking log, files going away. */
+.cold-open {
+  position: absolute;
+  inset: 0;
+  z-index: 2400;
+  background: #05030a;
+  color: var(--cream);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.cold-open-body {
+  width: min(460px, 80vw);
+  min-height: 300px;
+  font-family: "Silkscreen", monospace;
+  font-size: 12px;
+  line-height: 1.9;
+  letter-spacing: 0.04em;
+}
+.cold-open-body ol,
+.cold-open-body ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cold-open-log li {
+  color: var(--lilac);
+}
+.cold-open-log time {
+  color: var(--cream);
+  margin-right: 10px;
+}
+.cold-open-files {
+  margin-top: 18px !important;
+}
+.cold-open-files li {
+  color: var(--cream);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.cold-open-files li.gone {
+  opacity: 0;
+  transform: translateX(8px);
+}
+.cold-open-connect {
+  margin-top: 22px;
+  color: var(--cream);
+  font-family: "Pixelify Sans", sans-serif;
+  font-size: 16px;
+}
+.cold-open:focus-within .boot-skip:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 3px;
+}
+.cold-open[data-reduce-motion="true"] .cold-open-files li {
+  transition: none;
+  transform: none;
+}

@@ -12,7 +12,7 @@ import { _electron as electron, ElectronApplication, Page } from "@playwright/te
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { passBoot } from "./boot";
+import { passBoot, skipColdOpen } from "./boot";
 import { captureDir } from "./capture-dirs";
 
 const out = captureDir("setpieces");
@@ -89,6 +89,7 @@ async function run() {
   await page.getByRole("button", { name: "New assignment", exact: true }).click();
   await page.getByRole("button", { name: "I’m ready →", exact: true }).click();
 
+  await skipColdOpen(page);
   // 1. Boot sequence, first launch (not skippable), then the desktop.
   if (wanted(1)) {
     await frames("01-boot", [150, 1000, 1900, 2500, 3500, 4600, 5800, 6700, 7300, 8300]);

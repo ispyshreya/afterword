@@ -1132,6 +1132,8 @@ const gameStore = create<Game>()(
         },
         advance: (chapter) => {
           if (chapter > 7) return;
+          // The chapter's ending beat (O2) fires while it is still current.
+          get().fire({ type: "chapterEnded", id: String(get().chapter) });
           set({
             chapter,
             chapterSeconds: 0,

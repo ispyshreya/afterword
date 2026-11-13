@@ -63,8 +63,11 @@ describe("boot sequence", () => {
 
   test("every way into the laptop from the portal boots first", () => {
     const app = readFileSync("src/App.tsx", "utf8");
-    // New assignment, Continue, Load and Chapter Select.
-    expect(app.match(/\bboot\(/g)?.length ?? 0).toBeGreaterThanOrEqual(4);
+    // Continue, Load and Chapter Select boot straight in; a new assignment
+    // plays the cold open first, which hands over to the boot sequence.
+    expect(app.match(/\bboot\(/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+    expect(app).toMatch(/coldOpenThen\(firstDesktop\)/);
+    expect(app).toMatch(/onDone=\{\(\) => setScreen\("boot"\)\}/);
     expect(app).toMatch(/startChapter\(i, true\)/);
   });
 

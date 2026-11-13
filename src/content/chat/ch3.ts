@@ -4,6 +4,10 @@ import type { Beat } from "./types";
 
 export const ch3: Beat[] = [
   {
+    id: "ch3.sting",
+    lines: ["you're really thorough, huh. that's good. mostly."],
+  },
+  {
     id: "ch3.backmask",
     lines: [
       "lol that one sounds like a chipmunk falling down the stairs. one of her sound experiments i think. skip it, it's not for the family",

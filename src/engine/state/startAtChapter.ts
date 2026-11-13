@@ -215,6 +215,8 @@ export function chapterStartState(chapter: number, base: GameData): GameData {
       s.deductionsSolved = [...s.deductionsSolved, d.id];
       fire({ type: "deductionSolved", id: d.id });
     }
+    // The chapter's ending beat, then the next chapter, as in play (O2).
+    fire({ type: "chapterEnded", id: String(c) });
   }
 
   const playtimeSeconds = target * SECONDS_PER_CHAPTER;
