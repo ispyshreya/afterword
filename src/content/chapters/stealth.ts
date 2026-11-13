@@ -88,10 +88,55 @@ const caughtRule = (
   do: [{ caught: { relock: RELOCK_SECONDS, beats: caughtBeats[chapter] } }],
 });
 
+/**
+ * Being seen late (S7). After the Chapter 6 lockdown has begun, being seen
+ * brings its next steps `HURRY_LOCKDOWN_SECONDS` closer instead of locking
+ * the item; during the Chapter 7 wipe it takes `WIPE_CUT_SECONDS` off the
+ * wipe, never leaving less than `WIPE_FLOOR_SECONDS`, so the endings stay
+ * in reach. The opening that starts the lockdown never counts as seen.
+ */
+export const HURRY_LOCKDOWN_SECONDS = 30;
+/** Seconds into the lockdown before being seen can hurry it. */
+export const HURRY_AFTER_LOCKDOWN = 5;
+export const WIPE_CUT_SECONDS = 20;
+export const WIPE_FLOOR_SECONDS = 90;
+/** His lines during the wipe, in capitals like the rest of it. */
+export const caughtWipeBeats: readonly string[] = [
+  "ch7.caughtWipe1",
+  "ch7.caughtWipe2",
+  "ch7.caughtWipe3",
+];
+
 export const caughtRules: Rule[] = [
   caughtRule(5, []),
   caughtRule(6, [{ lockdown: false }]),
   caughtRule(7, [{ wiping: false }]),
+  {
+    id: "stealth.hurryLockdown",
+    when: { event: "fileOpened", id: watchedItems(6), chapter: 6 },
+    if: { all: [seen, { lockdownFor: HURRY_AFTER_LOCKDOWN }] },
+    do: [
+      {
+        caught: {
+          hurryLockdown: HURRY_LOCKDOWN_SECONDS,
+          beats: caughtBeats[6],
+        },
+      },
+    ],
+  },
+  {
+    id: "stealth.shortenWipe",
+    when: { event: "fileOpened", id: watchedItems(7), chapter: 7 },
+    if: { all: [seen, { wiping: true }] },
+    do: [
+      {
+        caught: {
+          shortenWipe: { by: WIPE_CUT_SECONDS, floor: WIPE_FLOOR_SECONDS },
+          beats: caughtWipeBeats,
+        },
+      },
+    ],
+  },
   {
     id: "stealth.caughtNote",
     when: {

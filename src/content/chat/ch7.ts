@@ -32,6 +32,9 @@ export const ch7: Beat[] = [
   { id: "ch7.caught1", lines: ["What are you looking at?"] },
   { id: "ch7.caught2", lines: ["Close that."] },
   { id: "ch7.caught3", lines: ["I said close it."] },
+  { id: "ch7.caughtWipe1", lines: ["I SAW THAT."] },
+  { id: "ch7.caughtWipe2", lines: ["PUT IT DOWN."] },
+  { id: "ch7.caughtWipe3", lines: ["THAT WON'T HELP YOU."] },
   // The wipe's climax: as it escalates he stops sounding like a person at a
   // desk. Capitals only, short, never explaining (content/chapters/ch7.ts
   // schedules them; engine/vfx/climax.ts stages the screen around them).

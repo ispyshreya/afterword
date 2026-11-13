@@ -39,6 +39,21 @@ import {
   watchedItems,
 } from "../src/content/chapters/stealth";
 import { beatById } from "../src/content/chat";
+import {
+  caughtWipeBeats,
+  HURRY_AFTER_LOCKDOWN,
+  HURRY_LOCKDOWN_SECONDS,
+  WIPE_CUT_SECONDS,
+  WIPE_FLOOR_SECONDS,
+} from "../src/content/chapters/stealth";
+import { lockdownRoutine, PERMISSIONS_TOAST } from "../src/content/chapters/ch6";
+import { lockdownOrder } from "../src/content/chapters";
+import {
+  LOCKDOWN_DONE_SECONDS,
+  LOCKDOWN_STEP_SECONDS,
+  toolsLockingWithin,
+} from "../src/engine/systems/tools";
+import { WIPE_TOTAL_SECONDS } from "../src/engine/systems/clock";
 import { EvidenceReader } from "../src/apps/AppRouter";
 import { spriteSvg, type Sprite } from "../src/art-next/core";
 
@@ -340,12 +355,15 @@ const marcusSaid = () =>
   state()
     .chatLog.filter((m) => m.who === "Marcus")
     .map((m) => m.text);
-/** Bring the light on with an ordinary item and let it settle. */
+/**
+ * Bring the light on the way a player does, by opening an ordinary item
+ * until it comes on, then let it settle.
+ */
 function lightOn() {
-  tick(Math.max(0, AMBIENT_SETTLE - state().chapterSeconds));
-  // The light never comes on while the supervisor is away (S6).
-  while (isAway(state())) tick(1);
-  state().openEvidence(ordinary("Snapshots"));
+  for (let i = 0; i < 400 && !isWatched(state()); i++) {
+    state().openEvidence(ordinary("Snapshots"));
+    if (!isWatched(state())) tick(1);
+  }
   expect(isWatched(state())).toBe(true);
   tick(CAUGHT_GRACE);
 }
@@ -492,5 +510,116 @@ describe("S5: opening a watched item under the light", () => {
     expect(data.relocked).toEqual({ [item]: 400 });
     expect(data.watchedFrom).toBe(0);
     expect(restoredData({ ...saved, relocked: [1, 2] }).relocked).toEqual({});
+  });
+});
+
+describe("S7: being seen late costs time, never the game", () => {
+  test("after the lockdown has begun it brings the next locks closer instead", () => {
+    startAt(6);
+    state().perform(lockdownRoutine("a file"));
+    const began = state().lockdownAt!;
+    const first = lockdownOrder[0];
+    expect(state().toolAvailable(first)).toBe(true);
+    // Just before the first tool would lock, the light is on.
+    tick(LOCKDOWN_STEP_SECONDS - 20);
+    state().perform([{ watch: 10 }]);
+    tick(CAUGHT_GRACE);
+    const seen = state().playtimeSeconds - began;
+    expect(seen).toBeLessThan(LOCKDOWN_STEP_SECONDS);
+    const locked: string[] = [];
+    const off = triggers.subscribe((e) => {
+      if (e.type === "toolLocked") locked.push(e.id ?? "");
+    });
+    state().openEvidence("E_KEYNOTE_WATCH");
+    off();
+    expect(state().lockdownAt).toBe(began - HURRY_LOCKDOWN_SECONDS);
+    expect(locked).toEqual([first]);
+    expect(state().toolAvailable(first)).toBe(false);
+    expect(state().toastText).toBe(PERMISSIONS_TOAST);
+    expect(marcusSaid()).toContain(lineOf("ch6.caught1"));
+    // The lock card is for before the lockdown; the item itself stays open.
+    expect(isLocked("E_KEYNOTE_WATCH")).toBe(false);
+    expect(state().ending).toBeNull();
+    // The next tick does not lock the same tool twice.
+    const again: string[] = [];
+    const off2 = triggers.subscribe((e) => {
+      if (e.type === "toolLocked") again.push(e.id ?? "");
+    });
+    tick(1);
+    off2();
+    expect(again).toEqual([]);
+  });
+
+  test("the hurried steps are exactly the ones jumped over", () => {
+    expect(toolsLockingWithin(0, LOCKDOWN_STEP_SECONDS - 1)).toEqual([]);
+    expect(toolsLockingWithin(LOCKDOWN_STEP_SECONDS - 1, LOCKDOWN_STEP_SECONDS)).toEqual([
+      lockdownOrder[0],
+    ]);
+    expect(toolsLockingWithin(LOCKDOWN_STEP_SECONDS, LOCKDOWN_STEP_SECONDS + 30)).toEqual([]);
+    expect(toolsLockingWithin(0, LOCKDOWN_DONE_SECONDS)).toEqual(lockdownOrder);
+  });
+
+  test("the opening that starts the lockdown is never also seen", () => {
+    startAt(6);
+    lightOn();
+    state().openEvidence("E_PRIYA_NOTES");
+    expect(state().lockdownAt).toBe(state().playtimeSeconds);
+    expect(isLocked("E_PRIYA_NOTES")).toBe(false);
+    expect(state().flags.some((f) => f.startsWith("caught.6."))).toBe(false);
+    tick(HURRY_AFTER_LOCKDOWN - 1);
+    // The light from before is still on, but the lockdown is too new.
+    if (isWatched(state())) {
+      state().openEvidence("E_KEYNOTE_WATCH");
+      expect(state().flags.some((f) => f.startsWith("caught.6."))).toBe(false);
+    }
+  });
+
+  test("once every tool has locked, being seen changes nothing more", () => {
+    startAt(6);
+    state().perform(lockdownRoutine("a file"));
+    tick(LOCKDOWN_DONE_SECONDS);
+    const at = state().lockdownAt;
+    lightOn();
+    state().openEvidence("E_KEYNOTE_WATCH");
+    expect(state().lockdownAt).toBe(at);
+    expect(marcusSaid()).toContain(lineOf("ch6.caught1"));
+  });
+
+  test("during the wipe it takes time off the wipe, never below the floor", () => {
+    startAt(7);
+    state().mount();
+    state().startWipe();
+    expect(state().wipeSeconds).toBe(WIPE_TOTAL_SECONDS);
+    // The wipe's own watch is on; a moment later the drive's files count.
+    expect(isWatched(state())).toBe(true);
+    tick(CAUGHT_GRACE);
+    const left = state().wipeSeconds!;
+    state().openEvidence("testimony");
+    expect(state().wipeSeconds).toBe(left - WIPE_CUT_SECONDS);
+    expect(marcusSaid()).toContain(lineOf(caughtWipeBeats[0]));
+    expect(lineOf(caughtWipeBeats[0])).toBe(lineOf(caughtWipeBeats[0]).toUpperCase());
+    // Nothing locks during the wipe: the endings need these files.
+    expect(isLocked("testimony")).toBe(false);
+    expect(state().gate("finalActions")).toBe(true);
+    // Near the end it stops at the floor and goes no lower.
+    useGame.setState({ wipeSeconds: WIPE_FLOOR_SECONDS + 5 });
+    tick(1);
+    state().openEvidence("hi");
+    expect(state().wipeSeconds).toBe(WIPE_FLOOR_SECONDS);
+    tick(1);
+    const atFloor = state().wipeSeconds!;
+    state().openEvidence("dossier");
+    expect(state().wipeSeconds).toBe(atFloor);
+    expect(state().ending).toBeNull();
+  });
+
+  test("before the wipe the last chapter locks the item instead", () => {
+    startAt(7);
+    state().mount();
+    lightOn();
+    const before = state().wipeSeconds;
+    state().openEvidence("hi");
+    expect(isLocked("hi")).toBe(true);
+    expect(state().wipeSeconds).toBe(before);
   });
 });

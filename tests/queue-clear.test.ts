@@ -253,7 +253,7 @@ describe("additions only", () => {
     /^ch[1-6]\.queueClear$/.test(id) ||
     // Round 15 helper 8: the watched desktop from Chapter 4 on.
     /^stealth\./.test(id) ||
-    /^ch[5-7]\.caught\d$/.test(id) ||
+    /^ch[5-7]\.caught(Wipe)?\d$/.test(id) ||
     round15.has(id);
   /**
    * Round 15 desktop puzzles: their own beats, rules and must-do items. The
