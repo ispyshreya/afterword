@@ -34,3 +34,6 @@ user-data/
 .env.*
 !.env.example
 *.bundle
+
+# Spoiler screenshots (never tracked)
+audit/screenshots/SPOILERS/
