@@ -144,3 +144,34 @@ describe("Ctrl+F while the window in front is still opening", () => {
     expect(SEARCH_WAIT_MS).toBeLessThanOrEqual(5000);
   });
 });
+
+import { nextSetPiece, trailerAllowed } from "../src/engine/os/trailer";
+
+describe("trailer mode", () => {
+  test("only debug builds and --capture launches may use it", () => {
+    expect(trailerAllowed({ debug: false })).toBe(false);
+    expect(trailerAllowed({ debug: false, capture: false })).toBe(false);
+    expect(trailerAllowed({ debug: true })).toBe(true);
+    expect(trailerAllowed({ debug: false, capture: true })).toBe(true);
+  });
+  test("shortcuts are inert unless allowed", () => {
+    const k = (key: string) => ({ key, ctrlKey: true, shiftKey: true });
+    for (const c of ["t", "l", "j"])
+      expect(shortcutFor(k(c), ctx())).toBeNull();
+    expect(shortcutFor(k("T"), ctx({ trailerAllowed: true }))).toBe(
+      "toggleTrailer",
+    );
+    expect(shortcutFor(k("l"), ctx({ trailerAllowed: true }))).toBe(
+      "toggleLoop",
+    );
+    expect(shortcutFor(k("j"), ctx({ trailerAllowed: true }))).toBe(
+      "nextSetPiece",
+    );
+  });
+  test("jump cycles set pieces and wraps", () => {
+    expect(nextSetPiece(["a", "b"], null)).toBe("a");
+    expect(nextSetPiece(["a", "b"], "a")).toBe("b");
+    expect(nextSetPiece(["a", "b"], "b")).toBe("a");
+    expect(nextSetPiece([], null)).toBeNull();
+  });
+});

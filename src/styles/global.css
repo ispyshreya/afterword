@@ -6151,3 +6151,16 @@ button.bin-group-header.selected {
 .dialog .version-actions button {
   margin: 10px 0 0 6px;
 }
+
+/* Trailer / screenshot mode (debug builds and --capture only). */
+.stage.trailer-mode,
+.stage.trailer-mode * {
+  cursor: none !important;
+}
+.stage.trailer-mode .taskbar,
+.stage.trailer-mode .toast-stack,
+.stage.trailer-mode .debug-panel,
+.stage.trailer-mode .start-menu,
+.stage.trailer-mode .ghost-layer {
+  display: none !important;
+}

@@ -14,10 +14,15 @@ export type ShortcutContext = {
   startMenu: boolean;
   quitPrompt: boolean;
   debugAllowed: boolean;
+  /** Debug build or --capture launch. */
+  trailerAllowed?: boolean;
 };
 export type ShortcutAction =
   | "openNotebook"
   | "toggleDebug"
+  | "toggleTrailer"
+  | "toggleLoop"
+  | "nextSetPiece"
   | "focusSearch"
   | "closeDialog"
   | "cancelQuit"
@@ -33,6 +38,11 @@ export function shortcutFor(
   const onDesktop = ctx.screen === "desktop" && !ctx.ending;
   if (e.ctrlKey && e.shiftKey && key === "d")
     return ctx.debugAllowed ? "toggleDebug" : null;
+  if (e.ctrlKey && e.shiftKey && (key === "t" || key === "l" || key === "j")) {
+    if (!ctx.trailerAllowed) return null;
+    if (key === "t") return "toggleTrailer";
+    return key === "l" ? "toggleLoop" : "nextSetPiece";
+  }
   if (e.ctrlKey && key === "n") return onDesktop ? "openNotebook" : null;
   if (e.ctrlKey && key === "f") return onDesktop ? "focusSearch" : null;
   if (key === "escape") {

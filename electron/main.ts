@@ -209,6 +209,7 @@ app.whenReady().then(() => {
   ipcMain.handle("version", () => ({
     version: app.getVersion(),
     debug: !app.isPackaged || process.argv.includes("--debug"),
+    capture: process.argv.includes("--capture"),
   }));
   if (!app.isPackaged && process.env.VITE_DEV_SERVER_URL)
     win.loadURL(process.env.VITE_DEV_SERVER_URL);

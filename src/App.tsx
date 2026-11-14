@@ -45,6 +45,7 @@ import StartMenu from "./engine/os/StartMenu";
 import Taskbar from "./engine/os/Taskbar";
 import Dialog from "./engine/os/Dialog";
 import DebugPanel from "./engine/os/DebugPanel";
+import { nextSetPiece, trailerAllowed } from "./engine/os/trailer";
 import {
   setChatVisible,
   startChatNotices,
@@ -71,6 +72,9 @@ export default function App() {
     [confirmChapter, setConfirmChapter] = useState<number | null>(null),
     [confirmNew, setConfirmNew] = useState(false),
     [replay, setReplay] = useState<EndingId | null>(null),
+    [trailerOk, setTrailerOk] = useState(false),
+    [trailer, setTrailer] = useState(false),
+    [loop, setLoop] = useState(false),
     // The fake crash at the end of the wipe has played for this ending.
     [rebooted, setRebooted] = useState(false),
     // What to do once the boot sequence hands over to the desktop.
@@ -135,7 +139,10 @@ export default function App() {
     window.addEventListener("resize", resize);
     const quit = () => g.requestQuit(true);
     window.addEventListener("afterword-quit", quit);
-    void window.afterword?.getVersion().then((v) => g.setDebug(v.debug));
+    void window.afterword?.getVersion().then((v) => {
+      g.setDebug(v.debug);
+      setTrailerOk(trailerAllowed(v));
+    });
     void readSaves().then((s) => {
       setSlots(s);
       if ((s.autosave as { recovered?: boolean })?.recovered)
@@ -167,11 +174,18 @@ export default function App() {
         startMenu: start,
         quitPrompt: g.quitRequested,
         debugAllowed: g.debug,
+        trailerAllowed: trailerOk,
       });
       if (!action) return;
       e.preventDefault();
       if (action === "openNotebook") open("Notebook");
       else if (action === "toggleDebug") setDebug((v) => !v);
+      else if (action === "toggleTrailer") setTrailer((v) => !v);
+      else if (action === "toggleLoop") setLoop((v) => !v);
+      else if (action === "nextSetPiece")
+        setReplay((cur) =>
+          nextSetPiece(Object.keys(endings) as EndingId[], cur),
+        );
       else if (action === "focusSearch") focusActiveSearch();
       else if (action === "closeDialog") {
         setConfirmChapter(null);
@@ -191,6 +205,7 @@ export default function App() {
     wm.windows,
     start,
     g.debug,
+    trailerOk,
     g.quitRequested,
     screen,
     confirmChapter,
@@ -198,9 +213,14 @@ export default function App() {
   ]);
   useEffect(() => {
     const track: Track = musicFor(g);
-    const portal = ["menu", "coldopen", "boot", "warning", "settings", "chapters"].includes(
-      screen,
-    );
+    const portal = [
+      "menu",
+      "coldopen",
+      "boot",
+      "warning",
+      "settings",
+      "chapters",
+    ].includes(screen);
     // The portal and boot stay sweet; on the laptop, tension follows corruption.
     audio.setTrack(
       portal ? "Gentle Goodbye" : track,
@@ -308,7 +328,7 @@ export default function App() {
           (screen === "desktop" && !g.ending && climaxStage(g.wipeSeconds)) ||
           undefined
         }
-        className={`stage text-${g.settings.textSize} ${g.settings.crt ? "crt" : ""}`}
+        className={`stage text-${g.settings.textSize} ${g.settings.crt ? "crt" : ""} ${trailerOk && trailer ? "trailer-mode" : ""}`}
         style={{ transform: `translate(-50%,-50%) scale(${scale})` }}
       >
         <Wallpaper
@@ -639,7 +659,12 @@ export default function App() {
           <EndingSequence
             id={replay}
             replay
-            onDone={() => setReplay(null)}
+            onDone={() => {
+              // Trailer loop: the same set piece plays again.
+              const again = trailerOk && trailer && loop ? replay : null;
+              setReplay(null);
+              if (again) setTimeout(() => setReplay(again), 0);
+            }}
             onReturn={() => setReplay(null)}
           />
         )}
@@ -697,8 +722,8 @@ export default function App() {
             confirm={{
               label: "Save & Quit",
               onClick: () => {
-                void Promise.all([g.save("autosave"), flushPlaytest()]).then(() =>
-                  window.afterword?.quit(),
+                void Promise.all([g.save("autosave"), flushPlaytest()]).then(
+                  () => window.afterword?.quit(),
                 );
               },
             }}
