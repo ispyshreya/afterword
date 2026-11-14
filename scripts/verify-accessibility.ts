@@ -907,6 +907,39 @@ async function cutscenePass(failures: Failure[], counts: { pairs: number }, miss
   }
 }
 
+/**
+ * The opening before a new assignment's first boot (O1): contrast once the
+ * log, the file list (some files gone) and the connection line are on screen,
+ * then the Skip control by keyboard.
+ */
+async function coldOpenPass(failures: Failure[], counts: { pairs: number }, missing: Set<string>) {
+  const profile = await profileAt(0);
+  const { app, page } = await launch(profile);
+  try {
+    await page.getByRole("button", { name: "New assignment", exact: true }).click();
+    // A profile with a save in progress asks before replacing it.
+    const over = page.getByRole("button", { name: "Start over", exact: true });
+    if (await over.waitFor({ timeout: 1500 }).then(() => true, () => false)) await over.click();
+    await page.getByRole("button", { name: "I’m ready →", exact: true }).click();
+    const cold = page.locator(".cold-open");
+    if (!(await cold.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+      missing.add("cold open");
+      return;
+    }
+    await page.locator(".cold-open-files").waitFor({ timeout: 15000 });
+    await page.locator(".cold-open-files li.gone").first().waitFor({ timeout: 8000 });
+    await contrastPass(page, 0, failures, counts, "coldopen");
+    await page.locator(".cold-open-connect").waitFor({ timeout: 15000 });
+    await page.waitForTimeout(1700);
+    await contrastPass(page, 0, failures, counts, "coldopen");
+    await page.keyboard.press("Escape");
+    if (!(await cold.waitFor({ state: "detached", timeout: 3000 }).then(() => true, () => false)))
+      missing.add("cold open skip by keyboard");
+  } finally {
+    await app.evaluate(({ app }) => app.exit()).catch(() => {});
+  }
+}
+
 // ------------------------------------------------------------ camera notch
 
 /** Per corruption level: the notch against the wallpaper, the lit light against the notch. */
@@ -1193,6 +1226,7 @@ async function main() {
   await climaxPass(failures, counts, missing);
   await puzzlePass(failures, counts, missing);
   await cutscenePass(failures, counts, missing);
+  await coldOpenPass(failures, counts, missing);
 
   for (const size of [115, 130]) {
     ({ app } = await launch(await profileAt(0, size)));

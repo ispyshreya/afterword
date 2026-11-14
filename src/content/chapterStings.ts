@@ -5,8 +5,8 @@ import type { Rule } from "./rules";
  * one small sting, fired by the `chapterEnded` event just before the next
  * chapter starts: the webcam light flicks, or the supervisor says one off
  * line. They reuse the existing LED blink and chat actions, add no save
- * state and fire once per chapter change (a load or Chapter Select start
- * never fires one). The last chapter ends in the wipe and its ending
+ * state and fire once per chapter change (a load fires none; a Chapter Select
+ * start replays them for the chapters it skips, as play would have). The last chapter ends in the wipe and its ending
  * sequence, not here.
  */
 export type Sting =

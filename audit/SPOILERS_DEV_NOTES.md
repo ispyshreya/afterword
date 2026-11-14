@@ -1170,3 +1170,16 @@ word blank ("The vice president in {2} is the same man as the founder in
   lines "I SAW THAT." / "PUT IT DOWN." / "THAT WON'T HELP YOU."; nothing
   locks (the endings need T: and Drafts). chooseEnding, gates, canon and
   passwords unchanged.
+
+## Round 15 (helper 15-9): O1 cold open, O2 chapter endings
+
+- Cold open (src/content/coldOpen.ts): seven log times come from canon.dates
+  (textTess, doorbell, unlock, lights, heartZero, manualLock, deletion), with
+  neutral device events; "removed 6 items" matches the deletion time. Six
+  filenames go one by one; the last line is "Connecting to device WREN-MBP...".
+- Chapter endings (src/content/chapterStings.ts): LED blinks after Ch0, 2, 4
+  (2 blinks), 6; Marcus lines after Ch1 ("ignore any weird pings"), Ch3
+  ("really thorough... mostly"), Ch5 ("just checking you're still there").
+  All fire on chapterEnded before the next chapter starts.
+- Owner repo note: eaad600 (pushed) also contains 72 screenshots under
+  audit/screenshots/SPOILERS/cutscenes-15-4/ (staged by the earlier helper).
