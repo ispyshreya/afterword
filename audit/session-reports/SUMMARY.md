@@ -125,3 +125,25 @@ Reports: `audit/v2/`; exact targeted reruns: `audit/v2/AFTERWORD_IMPROVEMENT_ROA
    - Play from a new assignment, and say if any new in-game wording should change: Marcus's west-coast excuse, the six queue-clear lines, the solved-page facts, the "Just finishing my notes" pause and the Drafts Send notes.
    - Your current save loads. In the Chapter 5 checkpoint, the missing west-coast line is added when it loads, one pin of a removed text is dropped, and history of removed items is dropped.
    - Optional: install from `release/` and check `SHA256SUMS.txt`, decide on code signing, and say when you want the re-audit and Round 15.
+
+## Round 15 (owner's second playthrough feedback and new features)
+
+1. **Shipped (spoiler-free, by component and mechanic)**
+   - Feedback fixes R1-R9 and owner playtest fixes: puzzle-hook rule, camera notch, CI diet, chat reply drawer (late and small-talk replies never expire).
+   - D1-D7: new desktop puzzles across chapters, each with a hook, a Notebook question and a payoff.
+   - S1-S8: supervisor and stealth mechanics, including the tray ghost eyes rule, away status, re-lock and later-chapter consequences.
+   - M1: ghost cursor set piece, with Reduce Motion fades.
+   - O1-O2: cold open and chapter-ending transitions.
+   - E1-E4: staged wipe climax, crash-and-reboot on every completed wipe, per-ending epilogue scenes, gallery replay of the shots recorded at first reach.
+   - T1: trailer and screenshot mode (debug and --capture only).
+   - H1: full suite, Windows build, checksums, push, heavy CI.
+
+2. **Tests: 797 before (start of round), 1159 after, all passing (yes).** Final suite on `6273202`: unit (68 files), build, IPC, shell, windows, environment, accessibility, keyboard, audio, probe, deductions and routes E0, A, B, C, D all passed first time, no reruns.
+   - Installer SHA-256: `b02317e8cc5e445aec974ceacb11a74a75ff897c00b38b10a71f37fc376ccc85`
+   - Portable SHA-256: `4e94a41b00b8e6de671b15f9462494008161ed21c59d6c79a1d9e5767083436b`
+
+3. **Known items**
+   - Spoiler screenshots were tracked in earlier history and are now untracked and ignored; history still contains them until the owner's single cleanup before public release.
+   - Several timing and wording choices are marked for the owner to check on the next play (see the per-session reports).
+   - Two check-script timing flakes were root-caused and fixed in the scripts, not the game.
+   - Not tested on a clean PC; no code signing.
