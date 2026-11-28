@@ -2211,6 +2211,26 @@ textarea {
   font-style: italic;
   color: #4a3557;
 }
+/*
+ * Episode pictures (round 16): the shared cutscene canvas at 2x under the
+ * transport, with its Hide/Show button. Nothing here travels; Reduce Motion
+ * holds the picture in the canvas itself.
+ */
+.episode-vignette {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 15px 12px;
+  background: #e6dfea;
+}
+.episode-vignette .vignette-toggle {
+  align-self: flex-end;
+  font-size: 12px;
+}
+.vignette-picture {
+  padding: 4px;
+}
 .transcript-header {
   font-family: "Silkscreen";
   font-size: 8px;

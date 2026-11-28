@@ -12,6 +12,7 @@ import type { PixelTarget, PortraitSpec } from "./portraits";
 import { mix, TOKENS as C } from "./core";
 import { cast, closeUps, type FigureLook } from "../content/cutscenes";
 import type { Mouth } from "../engine/vfx/cutscene";
+import { vignettePainters } from "./vignettePainters";
 
 export const W = 160,
   H = 90;
@@ -984,6 +985,9 @@ export const painters: Record<string, Painter> = {
     p.rect(mix("#6b5a50", C.butter, 0.3), 116, 67, 28, 2);
     lantern(p, 124, 50, glow);
   },
+
+  // The episode playback vignettes in Waveline share the same canvas.
+  ...vignettePainters,
 };
 
 export const sceneIds = Object.keys(painters);

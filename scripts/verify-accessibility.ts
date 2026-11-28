@@ -214,6 +214,11 @@ const READER_STATES: StateView[] = [
       at("focused control", ["@play", "@focus"]),
     ];
   }),
+  // The episode pictures panel while an early episode plays: open, hidden
+  // with its button, then shown again (the choice is remembered).
+  { name: "Waveline episode pictures", program: "Waveline", steps: ['.audio-sidebar > button:has-text("ep01.wav")', "@play", ".episode-vignette .cutscene-frame"] },
+  { name: "Waveline episode pictures hidden", program: "Waveline", steps: ['.audio-sidebar > button:has-text("ep01.wav")', "@play", ".vignette-toggle", '.vignette-toggle[aria-expanded="false"]'] },
+  { name: "Waveline episode pictures shown", program: "Waveline", steps: ['.audio-sidebar > button:has-text("ep01.wav")', "@play", ".vignette-toggle", '.episode-vignette .cutscene-frame[role="img"]'] },
   { name: "File viewer", file: ".txt", steps: [".reader"] },
   { name: "Notebook questions", program: "Notebook", steps: [".questions-layout"] },
   { name: "Notebook card list", program: "Notebook", steps: [".card-slot", "@enter", ".slot-picker"] },

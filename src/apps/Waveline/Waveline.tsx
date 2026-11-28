@@ -32,6 +32,8 @@ import {
 } from "../../engine/procedural/backmask";
 import { waveformPeaks } from "../../engine/procedural/waveform";
 import { lineAt, transcriptLines } from "../../engine/audio/transcript";
+import { vignetteBeats, vignetteVisible } from "../../engine/vfx/vignette";
+import EpisodeVignette from "./EpisodeVignette";
 export default function Waveline({ fileId }: { fileId?: string }) {
   const g = useGame();
   // The library list follows the shared visibility model, wipe included,
@@ -110,6 +112,9 @@ export default function Waveline({ fileId }: { fileId?: string }) {
       : lineAt(lines, time, duration),
     // Each line is spoken by its own speaker (AW-055), not one fixed voice.
     voices = transcriptVoices(lines, profile?.voice ?? "Wren");
+  // Episode pictures follow the script while it plays forwards.
+  const beats = words ? [] : vignetteBeats(current?.id),
+    showPictures = vignetteVisible({ beats, playing, time, reverse });
   useEffect(() => {
     if (!playing) return;
     const stopBed = profile?.bed ? audio.recordingBed(profile.bed) : () => {};
@@ -385,6 +390,14 @@ export default function Waveline({ fileId }: { fileId?: string }) {
                   {rate === 1 ? "normal speed" : "half speed"}
                 </span>
               </div>
+              {showPictures && current && (
+                <EpisodeVignette
+                  itemId={current.id}
+                  beats={beats}
+                  line={currentLine}
+                  playing={playing}
+                />
+              )}
               <div className="transcript-header">
                 TRANSCRIPT{" "}
                 <span>{playing ? "● PLAYING" : "READ AT YOUR OWN PACE"}</span>

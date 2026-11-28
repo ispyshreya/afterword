@@ -130,6 +130,11 @@ export type Settings = {
    * default; settings files from before it existed load with it off.
    */
   playtestLog: boolean;
+  /**
+   * Waveline's episode pictures panel is open (its Hide/Show button).
+   * Settings files from before it existed load with it open.
+   */
+  episodeVisuals: boolean;
 };
 export const defaultSettings: Settings = {
   master: 60,
@@ -145,6 +150,7 @@ export const defaultSettings: Settings = {
   fullscreen: false,
   bootSeen: false,
   playtestLog: false,
+  episodeVisuals: true,
 };
 export type ChatMessage = {
   who: "Marcus" | "You";
