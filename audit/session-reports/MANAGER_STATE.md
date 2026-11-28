@@ -210,3 +210,7 @@
 - Session 11: helper started. Continuations used: 0 of 2.
 - Session 11: helper commits b1dcc1c..f9582aa (12 commits, pushed; CI Tests, Windows builds and new UI routes workflow all success on f9582aa). Manager verification of f9582aa with DEFAULT screenshot settings (no env vars): unit 452/452 (was 418), build, audio, shell, windows (drag fps 56.7), environment, a11y, probe, routes E0/A/B/C/D pass with no renderer errors; afterwards git status shows only the six protected files and all six hashes unchanged (step 9 proven). Owner additions confirmed: cursor idle numbers reported before/after (frame p95 at corruption 4 from 115.8 ms to 17.1 ms); audit/session-reports/SUMMARY.md lists paths only and recommends restore; no root SUMMARY.md. Diff scan clean; CHANGELOG and reports free of story terms. Continuations used: 0. PASS.
 - Open owner items: restore-vs-commit decision for the six screenshots (SUMMARY.md recommends restore); Sound Test listening (E11); optional standard-account installer test; optional code signing.
+
+## Round 16 (owner playtest feedback)
+- Plan: audit/ROUND16_PLAN.md. Steps 16-1 copy audit, 16-2 episode length cut, 16-3 episode visuals, then full suite and final build.
+- Current step: 16-1 (helper starting). Continuations used: 0 of 2.
