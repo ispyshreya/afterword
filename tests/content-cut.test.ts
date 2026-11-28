@@ -42,7 +42,7 @@ import { acceptedCards, deductions } from "../src/content/deductions";
 import { pinnedCard } from "../src/content/pins";
 import { healthDayItem } from "../src/content/health";
 import { ContentItem } from "../src/content/types";
-import { reworded } from "./round15-rewording";
+import { RECUT_EPISODES, retimed, reworded } from "./round15-rewording";
 import { isRetiredId } from "../src/engine/state/retiredIds";
 import { initialData, useGame } from "../src/engine/state/store";
 import { logicSources, requiredContent } from "./required-content";
@@ -63,7 +63,10 @@ const atCut = (c: ContentItem) => {
   const change = reworded[c.id];
   if (!change) return c;
   expect(c.body, c.id).toContain(change[1]);
-  return { ...c, body: c.body.replace(change[1], change[0]) };
+  const body = c.body.replace(change[1], () => change[0]);
+  return retimed[c.id]
+    ? { ...c, body, duration: retimed[c.id] }
+    : { ...c, body };
 };
 const day = (d: string) => Date.parse(d.slice(0, 10) + "T00:00:00Z") / 864e5;
 /** Monday of the item's week. */
@@ -180,9 +183,12 @@ const addedSinceCut = new Set(
 
 describe("the cut only removes", () => {
   test("only the desktop puzzles' own files were added since the cut", () => {
-    expect(content.filter((c) => !old[c.id]).map((c) => c.id).sort()).toEqual(
-      [...addedSinceCut].sort(),
-    );
+    expect(
+      content
+        .filter((c) => !old[c.id])
+        .map((c) => c.id)
+        .sort(),
+    ).toEqual([...addedSinceCut].sort());
   });
 
   test("every kept item is byte-identical to its pre-cut self, and nothing is new", () => {
@@ -218,6 +224,48 @@ describe("the cut only removes", () => {
     expect(Object.keys(old)).toHaveLength(1700);
     expect(content.length).toBeLessThan(300);
     expect(browserHistory.length).toBeLessThan(40);
+  });
+});
+
+describe("Round 16 episode length cut", () => {
+  const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
+  /** Numbers and mid-sentence capitalised words: dates, names, places. */
+  const terms = (s: string) => [
+    ...new Set([
+      ...(s.match(/\b\d+\b/g) ?? []),
+      ...(s.match(/(?<=[a-z,] )[A-Z][A-Za-z]+/g) ?? []),
+    ]),
+  ];
+  const recut = Object.entries(RECUT_EPISODES);
+
+  test("each recut recording is 40 to 50 percent shorter, script included", () => {
+    expect(recut).toHaveLength(4);
+    for (const [id, was] of recut) {
+      const cut = 1 - words(contentById[id].body) / words(was.body);
+      expect(cut, id).toBeGreaterThanOrEqual(0.4);
+      expect(cut, id).toBeLessThanOrEqual(0.5);
+      expect(contentById[id.replace("episode", "script")].body, id).toContain(
+        contentById[id].body,
+      );
+    }
+  });
+
+  test("each recut recording keeps every number and name it had", () => {
+    for (const [id, was] of recut)
+      for (const t of terms(was.body))
+        expect(contentById[id].body, `${id} ${t}`).toContain(t);
+  });
+
+  test("recording length follows the transcript at the earlier speaking pace", () => {
+    for (const [id, was] of recut) {
+      const c = contentById[id];
+      const expected = (was.duration * words(c.body)) / words(was.body);
+      expect(c.duration, id).toBeLessThan(was.duration);
+      expect(Math.abs(c.duration! - expected) / expected, id).toBeLessThan(0.1);
+      expect(contentById[id.replace("episode", "script")].duration).toBe(
+        c.duration,
+      );
+    }
   });
 });
 

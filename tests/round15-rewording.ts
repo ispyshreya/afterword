@@ -1,4 +1,6 @@
 import { THURSDAY_AFTER, thursdaysAfter } from "../src/content/calendar";
+import { contentById } from "../src/content";
+import recut from "./fixtures/episodes-before-recut.json";
 /**
  * Owner-requested text changes after the content cut (Round 15, R1), as
  * [before, after] pairs. Undoing each one restores the earlier item exactly,
@@ -24,6 +26,29 @@ export const REWORDED_THURSDAY: readonly [string, string] = [
   MEETING_LINE,
   MEETING_LINE + THURSDAY_AFTER,
 ];
+/**
+ * Round 16 (16-2): Season 2 episodes 1-4 were cut for length, recording and
+ * script alike. The fixture keeps each recording's earlier transcript and
+ * length; the recording and its script share the transcript.
+ */
+export const RECUT_EPISODES = recut as Record<
+  string,
+  { body: string; duration: number }
+>;
+const recutPairs = Object.entries(RECUT_EPISODES).flatMap(([id, was]) => {
+  const pair: readonly [string, string] = [was.body, contentById[id].body];
+  return [
+    [id, pair],
+    [id.replace("episode", "script"), pair],
+  ] as const;
+});
+/** Earlier recording lengths of recut items, by content id. */
+export const retimed: Readonly<Record<string, number>> = Object.fromEntries(
+  Object.entries(RECUT_EPISODES).flatMap(([id, was]) => [
+    [id, was.duration],
+    [id.replace("episode", "script"), was.duration],
+  ]),
+);
 /** Content ids whose text changed, with the change each one received. */
 export const reworded: Readonly<Record<string, readonly [string, string]>> = {
   listener: REWORDED_PIECE,
@@ -32,4 +57,5 @@ export const reworded: Readonly<Record<string, readonly [string, string]>> = {
   ...Object.fromEntries(
     [...thursdaysAfter].map((d) => ["meeting_" + d, REWORDED_THURSDAY]),
   ),
+  ...Object.fromEntries(recutPairs),
 };
