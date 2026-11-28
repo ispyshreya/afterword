@@ -218,3 +218,5 @@
 - 16-2: helper starting.
 - 16-2: helper commit 6ec09bc (episodes cut 40-42%, recordings 300s to 180s, 462 targeted tests pass, build pass). PASS pending full suite.
 - 16-3: helper starting. HANDOFF note: 3 steps reached after 16-3.
+- 16-3: helper commit 9c44a36 (episode picture panel, 12 new tests, 426 targeted pass, build, a11y at level 0 only, verify-shell). Full suite and UI routes not yet run. Continuations used: 0 of 2.
+- HANDOFF: next = manager full suite (unit, build, audio, shell, windows, environment, a11y all levels, probe, routes E0/A/B/C/D), then FINAL (dist:win --publish never, SHA256SUMS, SUMMARY.md Round 16 section, push; skip CI).
