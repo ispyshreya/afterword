@@ -198,7 +198,7 @@ async function run() {
   check(
     "replay returns to the gallery",
     (await page
-      .getByRole("heading", { name: "What we leave behind." })
+      .getByRole("heading", { name: "Endings", exact: true })
       .count()) === 1,
   );
   const live = await page.evaluate(async () => {

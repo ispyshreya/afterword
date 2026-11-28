@@ -387,13 +387,7 @@ export function EvidenceList({ app }: { app: string }) {
           ) : (
             <div className="app-empty">
               <Icon name={app} size={64} />
-              <h2>
-                {app === "Postbox"
-                  ? "A little piece of someone’s life."
-                  : "Take your time."}
-              </h2>
               <p>Select an item to open it.</p>
-              <small>{items.length} items in this view</small>
             </div>
           )}
         </div>
@@ -454,7 +448,6 @@ function Route({ app, id, open }: { app: string; id: string; open: OpenApp }) {
     return (
       <div className="case-file padded">
         <div className="eyebrow">AFTERWORD · COMPLIMENTARY GRIEF SERVICE</div>
-        <h1>Every life leaves a little behind.</h1>
         <div className="case-person">
           <div className="portrait-large">
             <Portrait name="Wren" size={96} />
@@ -497,7 +490,6 @@ function Route({ app, id, open }: { app: string; id: string; open: OpenApp }) {
   if (app === "Catalog")
     return (
       <div className="padded">
-        <div className="eyebrow">A LITTLE ORDER. A LITTLE CARE.</div>
         <h1>Device catalog</h1>
         <p>Review Wren’s folders before closing her accounts.</p>
         {["Desktop", "Documents", "Pictures", "Music", "Downloads"].map(
@@ -531,11 +523,8 @@ function Route({ app, id, open }: { app: string; id: string; open: OpenApp }) {
   if (app === "Tag")
     return (
       <div className="padded">
-        <h1>Keep what matters.</h1>
-        <p>
-          Open a photograph, message, or file and choose a tag. A photograph
-          tagged “Keep for Family” becomes part of Diane’s archive.
-        </p>
+        <h1>Tag</h1>
+        <p>Open a photograph, message or file and choose a tag.</p>
         <div className="row">
           <button onClick={() => open("Snapshots")}>Open Snapshots</button>
           <button onClick={() => open("Relay")}>Open Relay</button>
@@ -547,8 +536,8 @@ function Route({ app, id, open }: { app: string; id: string; open: OpenApp }) {
       <div className="padded">
         <h1>Metadata Inspector</h1>
         <p>
-          Full metadata is now shown beneath documents and messages. Check
-          dates, sender devices, and headers before you export.
+          Metadata now shows under documents and messages. Check dates, sender
+          devices and headers.
         </p>
         <button onClick={() => open("Postbox")}>Inspect mail</button>
       </div>
@@ -627,9 +616,9 @@ function FileViewer({ windowId }: { windowId: string }) {
     ? `Bramble can’t read this file as ${article(typeLabel(node))}. What is inside does not match its name. Give it back the ending it had and it will open again.`
     : node.raw
     ? node.kind === "audio"
-      ? "Raw production audio. No transcript was made for this recording, so there is nothing to read."
-      : "No preview available. Bramble has no viewer for this production file."
-    : "Bramble is still indexing this file after the restore. It will open here once indexing finishes.";
+      ? "Raw production audio. No transcript."
+      : "No preview available."
+    : "Still indexing after the restore.";
   return (
     <div className="file-viewer padded">
       <div className="file-placeholder">
@@ -673,9 +662,7 @@ function CloseAccounts() {
   );
   return (
     <div className="padded">
-      <div className="eyebrow">ONE LESS THING FOR THE FAMILY</div>
       <h1>Close accounts</h1>
-      <p>Confirm the account holder and the family’s request.</p>
       {vaultAccounts.map((name) => (
         <article className="catalog-row" key={name}>
           <span>
@@ -763,7 +750,6 @@ function ResetAccount({
           }}
         >
           <h2>Reset your {RESET_ACCOUNT} password</h2>
-          <p>Answer the security questions on file for this account.</p>
           {securityQuestions.map((q) => (
             <label key={q.id} className="reset-question">
               <span>{q.question}</span>
@@ -820,18 +806,16 @@ function PasswordApp({ app }: { app: string }) {
   return (
     <div className="password-app">
       <Icon name={app} size={72} />
-      <div className="eyebrow">
-        {app === "TIDEPOOL" ? "ENCRYPTED VOLUME" : "PRIVATE & LOCAL"}
-      </div>
+      {app === "TIDEPOOL" && <div className="eyebrow">ENCRYPTED VOLUME</div>}
       <h1>{app}</h1>
       {unlocked ? (
         <>
           <p>
             {app === "Lockbox"
-              ? "Vault unlocked. Financial closure credentials are available."
+              ? "Vault unlocked."
               : app === "TIDEPOOL"
-                ? "Drive T: mounted. The recording, dossier, and video are in My Files."
-                : "Session notes decrypted. You can read them in Notes."}
+                ? "Drive T: mounted. Open it in My Files."
+                : "Session notes decrypted. Open them in Notes."}
           </p>
           {app === "Lockbox" && (
             <div className="vault-logins">
@@ -896,7 +880,6 @@ export function IncidentReport() {
   return (
     <div className="padded">
       <h1>Incident report</h1>
-      <p>Your observations help us keep families safe.</p>
       <label>
         Name a person of interest
         <select

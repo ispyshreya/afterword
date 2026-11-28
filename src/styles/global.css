@@ -140,13 +140,6 @@ h3 {
   font-size: 21px;
   letter-spacing: 0;
 }
-.desktop-brand small {
-  display: block;
-  font-family: "Caveat";
-  font-size: 19px;
-  letter-spacing: 0;
-  margin-top: 1px;
-}
 .desktop-icons {
   position: absolute;
   left: 0;
@@ -496,10 +489,6 @@ h3 {
   font-family: "Silkscreen";
   font-size: 9px;
   line-height: 2.5;
-}
-.portal-bottom span {
-  font-family: "M PLUS Rounded 1c";
-  font-size: 11px;
 }
 .portal-card {
   background: #fffaf5f2;
@@ -2322,9 +2311,6 @@ textarea {
   font-size: 32px;
   margin: 0;
 }
-.hearth-brand small {
-  font-size: 10px;
-}
 .offline-badge {
   margin-left: auto;
   font-family: "Silkscreen";
@@ -2496,13 +2482,8 @@ textarea {
 }
 .pulse-header h1 {
   color: #956c8b;
-  margin: 0;
+  margin: 0 auto 0 0;
   font-size: 39px;
-}
-.pulse-header > span {
-  font-family: "Silkscreen";
-  font-size: 7px;
-  margin-right: auto;
 }
 .health-cards {
   display: flex;
@@ -2627,9 +2608,6 @@ textarea {
   font-family: "Caveat";
   font-size: 36px;
   margin: 0;
-}
-.sheet-banner span {
-  font-size: 11px;
 }
 .sheet {
   width: 100%;
@@ -6076,7 +6054,6 @@ button.bin-group-header.selected {
   max-width: 100%;
   font-size: 12px;
 }
-.versions-intro,
 .versions-empty {
   margin: 0 0 10px;
   color: var(--plum);

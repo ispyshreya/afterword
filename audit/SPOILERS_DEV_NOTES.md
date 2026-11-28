@@ -1183,3 +1183,19 @@ word blank ("The vice president in {2} is the same man as the founder in
   All fire on chapterEnded before the next chapter starts.
 - Owner repo note: eaad600 (pushed) also contains 72 screenshots under
   audit/screenshots/SPOILERS/cutscenes-15-4/ (staged by the earlier helper).
+
+## Round 16 (helper 16-1): Ch1 Stillwater Thursday question
+- Question "Where do you spend your Thursday nights?" accepts Moon Rabbit
+  forms (accounts.ts). Existing hooks: note_logins ("where I am every
+  Thursday night"), Driftwood bookmark web_karaoke ("Karaoke Thursdays",
+  sign-up from 8 PM), the Ch0 note "Moon Rabbit songs (aspirational)"
+  ("every single Thursday"), history visit, tier-3 Professor hint.
+- Fairness gap: the Calendar shows the Thursday 7 PM recovery meeting, a
+  plausible wrong answer, with nothing on the Calendar about after it.
+- Fix: calendar.ts appends "Then Moon Rabbit." to the meeting note on six
+  Thursdays (2025-06-12, 07-24, 08-28, 10-02, 10-23, 2026-01-08). Skipped
+  2025-08-14 (Maine trip) and the last Thursdays before Feb 7 to avoid
+  clashing with the smart-home and travel records. meeting_2026-01-08 added
+  to the question's sources (account-reset fair-play test checks it says
+  the answer and is visible in Ch1). Hash-locked text undone via
+  tests/round15-rewording.ts REWORDED_THURSDAY.

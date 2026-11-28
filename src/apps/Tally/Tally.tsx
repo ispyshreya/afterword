@@ -26,7 +26,6 @@ export default function Tally() {
     return (
       <div className="app-empty" data-wiped>
         <h2>This sheet is no longer here.</h2>
-        <p>It was removed from the device.</p>
       </div>
     );
   return (
@@ -40,7 +39,6 @@ export default function Tally() {
       </div>
       <div className="sheet-banner">
         <h2>one day at a time.</h2>
-        <span>not a grade. a record.</span>
       </div>
       <table className="sheet">
         <thead>

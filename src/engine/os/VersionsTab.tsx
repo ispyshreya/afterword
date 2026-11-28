@@ -98,9 +98,6 @@ export function VersionsTab({ fileId }: { fileId: string }) {
         </div>
       ) : rows.length ? (
         <>
-          <p className="versions-intro">
-            Previous versions come from Bramble’s saved copies of this file.
-          </p>
           <div className="version-list" role="group" aria-label="File versions">
             <div className="version-row version-head" aria-hidden="true">
               <span>Name</span>

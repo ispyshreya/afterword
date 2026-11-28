@@ -62,10 +62,7 @@ export default function AttachPicker({
         <div className="attach-panel" role="dialog" aria-label="Attach files">
           <small className="eyebrow">ATTACH FROM A MOUNTED DRIVE</small>
           {files.length === 0 ? (
-            <p className="attach-empty">
-              No drives are mounted. Connect or mount a drive to attach its
-              files.
-            </p>
+            <p className="attach-empty">No drives are mounted.</p>
           ) : (
             <div className="attach-list">
               {files.map((f) => (

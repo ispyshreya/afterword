@@ -109,7 +109,6 @@ export default function Pulse() {
     <div className="pulse padded" ref={root}>
       <header className="pulse-header">
         <h1>Pulse</h1>
-        <span>LISTEN TO YOUR BODY.</span>
         <input
           aria-label="Health day"
           type="date"
@@ -126,7 +125,6 @@ export default function Pulse() {
       {wiped ? (
         <div className="app-empty" data-wiped>
           <h2>This day’s record is no longer here.</h2>
-          <p>It was removed from the device.</p>
         </div>
       ) : (
         <>

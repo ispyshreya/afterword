@@ -95,7 +95,6 @@ export default function Postbox({
               {all.some((i) => i.folder === f && isNew(i.id)) && <NewsDot />}
             </button>
           ))}
-          <small>All mail is cached locally.</small>
         </aside>
         <div className="item-list" {...roving.listProps}>
           {items.map((i) => (
@@ -134,7 +133,6 @@ export default function Postbox({
             </>
           ) : (
             <div className="app-empty">
-              <h2>A little piece of someone’s life.</h2>
               <p>
                 {folder === "Scheduled"
                   ? "No scheduled mail."

@@ -66,7 +66,7 @@ export default function Taskbar({
       </button>
       <button
         className={`pin-drop ${pinOver ? "over" : ""}`}
-        title="Drop anything here to pin it to your Notebook. Click to open the Notebook (Ctrl+N)."
+        title="Drop here to pin. Click to open the Notebook (Ctrl+N)."
         aria-label="Pin here: drop to pin, or open the Notebook"
         onDragOver={(e) => {
           e.preventDefault();

@@ -369,9 +369,6 @@ export default function App() {
         {screen === "menu" && (
           <div className="portal">
             <div className="portal-story">
-              <div className="eyebrow">
-                A DESKTOP MYSTERY ABOUT WHAT WE LEAVE BEHIND
-              </div>
               <h1>
                 afterword<span>.</span>
               </h1>
@@ -381,8 +378,6 @@ export default function App() {
               </p>
               <div className="portal-bottom">
                 BRAMBLE OS 3.1
-                <br />
-                <span>A laptop. A life. Something left unsaid.</span>
               </div>
             </div>
             <section className="portal-card">
@@ -393,7 +388,6 @@ export default function App() {
                 <br />
                 Executor.
               </h2>
-              <p>Little things. Lasting care.</p>
               <button
                 className="primary"
                 disabled={!g.started || !!g.completedWith}
@@ -409,7 +403,7 @@ export default function App() {
               {g.started && (
                 <small className="run-status">
                   {g.completedWith
-                    ? "Assignment closed. Start a new one or revisit a chapter."
+                    ? "Assignment closed."
                     : g.run === "select"
                       ? `Chapter Select run · ${chapterNames[g.chapter]}`
                       : `In progress · ${chapterNames[g.chapter]}`}
@@ -469,10 +463,8 @@ export default function App() {
               No graphic violence is shown.
             </p>
             <p>
-              Take your time. Your progress is saved.
-              <br />
-              Motion, flashing effects, text size, and audio can be changed in
-              Settings.
+              Your progress is saved. Motion, flashing, text size and audio are
+              in Settings.
             </p>
             <button
               className="primary"
@@ -523,7 +515,7 @@ export default function App() {
             </button>
             <h1>
               {screen === "gallery"
-                ? "What we leave behind."
+                ? "Endings"
                 : screen === "chapters"
                   ? "Chapter Select"
                   : "Load assignment"}
@@ -563,9 +555,8 @@ export default function App() {
             ) : screen === "chapters" ? (
               <div className="chapter-list">
                 <p>
-                  Each chapter starts a separate run with everything a normal
-                  playthrough would have found by then. Your assignment save is
-                  never changed.
+                  Each chapter starts a separate run. Your assignment save is
+                  not changed.
                 </p>
                 {chapterNames.map((name, i) => (
                   <button key={name} onClick={() => setConfirmChapter(i)}>

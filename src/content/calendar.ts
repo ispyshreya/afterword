@@ -25,6 +25,16 @@ const keptMeetings = new Set([
   "2026-02-03",
   "2026-02-05",
 ]);
+/** Thursday evenings where her plans after the meeting are written down. */
+export const THURSDAY_AFTER = "\nThen Moon Rabbit.";
+export const thursdaysAfter = new Set([
+  "2025-06-12",
+  "2025-07-24",
+  "2025-08-28",
+  "2025-10-02",
+  "2025-10-23",
+  "2026-01-08",
+]);
 let meetingIndex = 0;
 for (const date of dateRange("2025-06-01", "2026-02-06")) {
   if (weekday(date) !== 2 && weekday(date) !== 4) continue;
@@ -39,7 +49,9 @@ for (const date of dateRange("2025-06-01", "2026-02-06")) {
       "meeting_" + date,
       title + " · 7 PM",
       "Calendar",
-      note + "\n7:00-8:00 PM. Weekly recovery group.",
+      note +
+        "\n7:00-8:00 PM. Weekly recovery group." +
+        (thursdaysAfter.has(date) ? THURSDAY_AFTER : ""),
       "Wren",
       date,
       0,

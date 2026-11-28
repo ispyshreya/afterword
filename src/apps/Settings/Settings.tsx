@@ -40,11 +40,9 @@ export function PlaytestLog() {
     <>
       <h3>Playtest log</h3>
       <p className="setting-note">
-        Off unless you turn it on. While it is on, the game notes on this
-        computer how long you actively play each chapter, how many hints and
-        wrong solves each question takes, and how long it has been since you
-        last made progress. Nothing is ever sent anywhere. The report holds only
-        times, counts, chapter numbers and question numbers.
+        Off by default. Records play time per chapter, hints and wrong solves
+        per question, and time since your last progress. It stays on this
+        computer.
       </p>
       <label className="setting-row">
         <span>Record a playtest log</span>
@@ -133,9 +131,8 @@ function CrashLog() {
     <>
       <h3>Error log</h3>
       <p className="setting-note">
-        If something goes wrong, the game writes a short error log on this
-        computer. It is never sent anywhere. Copy it if you want to share it
-        with whoever is helping you.
+        Written on this computer if something goes wrong. Never sent
+        anywhere.
       </p>
       <div className="row">
         <button

@@ -365,7 +365,7 @@ async function replayEnding(
   await page
     .getByRole("button", { name: "Back to the gallery", exact: true })
     .click();
-  await page.getByRole("heading", { name: "What we leave behind." }).waitFor();
+  await page.getByRole("heading", { name: "Endings", exact: true }).waitFor();
   console.log(
     `  ${id}: ${seen.length} shots in order${Number.isFinite(fpsLow) ? `, lowest ${fpsLow.toFixed(1)} fps` : ""}`,
   );

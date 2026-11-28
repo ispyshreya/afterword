@@ -285,10 +285,7 @@ function CardTray() {
         onChange={(e) => setQuery(e.target.value)}
       />
       {groups.all.length === 0 && (
-        <p>
-          Nothing pinned yet. Right-click anything, or focus it and press
-          Shift+F10, to keep it.
-        </p>
+        <p>Nothing pinned yet. Right-click anything (or Shift+F10) to keep it.</p>
       )}
       {active.map(tile)}
       {groups.solved.length > 0 && (
@@ -385,8 +382,8 @@ export function EvidenceTab() {
       <div className="evidence-grid">
         {cards.length === 0 ? (
           <p>
-            Right-click anything (or focus it and press Shift+F10 or the menu
-            key), or drag it onto “Pin here” on the taskbar, to keep it here.
+            Right-click anything (or Shift+F10), or drag it onto “Pin here”, to
+            keep it.
           </p>
         ) : shown.length === 0 ? (
           <p>No pinned cards match.</p>
@@ -703,7 +700,7 @@ function DeductionPage({
         <>
           {!revealed && hasWords && (
             <p className="page-note">
-              The word choices appear once I’ve pinned a card for this page.
+              Words appear once I’ve pinned a card for this page.
             </p>
           )}
           <div className="row">

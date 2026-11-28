@@ -127,7 +127,7 @@ export default function Desktop({ open }: { open: OpenApp }) {
   return (
     <>
       <div className="desktop-brand">
-        <span>bramble</span> OS 3.1 <small>make yourself at home.</small>
+        <span>bramble</span> OS 3.1
       </div>
       <div
         className="desktop-icons"

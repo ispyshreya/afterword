@@ -40,7 +40,6 @@ export default function Reel({ fileId }: { fileId?: string }) {
     return (
       <div className="app-empty reel-empty">
         <h1>This video can’t be played.</h1>
-        <p>The file isn’t available on this device right now.</p>
       </div>
     );
   return (

@@ -78,10 +78,7 @@ export default function HearthHome() {
     <div className="hearth padded">
       <header className="hearth-brand">
         <HouseIcon key={swing} open={!states.door.locked} swing={swing > 0} />
-        <div>
-          <h1>HEARTH Home</h1>
-          <small>Small comforts. Safe at home.</small>
-        </div>
+        <h1>HEARTH Home</h1>
         <span className="offline-badge">OFFLINE RECORDS</span>
       </header>
       <nav className="device-cards">

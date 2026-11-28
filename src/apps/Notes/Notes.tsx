@@ -109,7 +109,6 @@ export default function Notes({ open }: { open: (app: string) => void }) {
         ) : (
           <div className="padded">
             <h1 className="handwriting">Notes to myself.</h1>
-            <p>Not everything needs to be an episode.</p>
           </div>
         )}
       </div>

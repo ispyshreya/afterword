@@ -1330,7 +1330,7 @@ const gameStore = create<Game>()(
               ending: null,
             } as GameData);
             triggers.emit("chatSettle");
-            get().toast("Progress restored. Welcome back.");
+            get().toast("Progress restored.");
             return true;
           } catch (err) {
             get().toast((err as Error).message);

@@ -15,13 +15,11 @@ export default function MedDrop() {
     gone = !medDropOrderShown(view);
   return (
     <div className="meddrop padded">
-      <div className="eyebrow">CARE, DELIVERED.</div>
       <h1>MedDrop</h1>
       <p>Order history · Wren Castellano</p>
       {gone ? (
         <div className="app-empty" data-wiped>
           <h2>No orders on this device.</h2>
-          <p>The order history was removed.</p>
         </div>
       ) : (
         <>

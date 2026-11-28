@@ -47,8 +47,7 @@ export default function SoundTest() {
     <section className="sound-test" aria-label="Sound Test">
       <h3>Sound Test</h3>
       <p className="sound-test-note">
-        Plays one sound at a time in place of the game&rsquo;s own audio. Leave
-        Settings or press it again to stop.
+        Plays one sound at a time. Press it again to stop.
       </p>
       {groups.map((items, g) => (
         <div className="sound-test-row" key={g}>

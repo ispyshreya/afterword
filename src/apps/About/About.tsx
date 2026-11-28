@@ -38,9 +38,6 @@ export default function About({ version }: { version: string }) {
       <h1 id="about-title">
         afterword<span>.</span>
       </h1>
-      <p className="about-tagline">
-        A desktop mystery about what we leave behind.
-      </p>
       <p className="about-version">
         Version {version} · Windows x64 · Offline
       </p>
@@ -71,10 +68,8 @@ export default function About({ version }: { version: string }) {
       <section>
         <h2>Your data</h2>
         <p>
-          Afterword never connects to the internet. Saves and settings stay on
-          this computer. If something goes wrong, a short error log is kept
-          next to your saves; Settings has a button to copy it if you want to
-          share it.
+          Afterword never connects to the internet. Saves, settings and a short
+          error log stay on this computer. Settings can copy the error log.
         </p>
       </section>
       <p className="about-thanks">Thank you for playing.</p>

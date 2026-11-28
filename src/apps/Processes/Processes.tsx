@@ -26,10 +26,7 @@ export default function Processes() {
     return (
       <div className="padded">
         <h1>Permissions unavailable.</h1>
-        <p>
-          Trust & Safety manages access to device diagnostics. Your pinned
-          evidence is still in the Notebook.
-        </p>
+        <p>Your pinned evidence is still in the Notebook.</p>
       </div>
     );
   return (

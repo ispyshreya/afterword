@@ -290,7 +290,6 @@ export default function Waveline({ fileId }: { fileId?: string }) {
           {gone && (
             <div className="app-empty" data-wiped>
               <h2>This recording is no longer here.</h2>
-              <p>Choose another recording from the list.</p>
             </div>
           )}
           {current && (

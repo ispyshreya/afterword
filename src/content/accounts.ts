@@ -68,7 +68,7 @@ export const securityQuestions: readonly SecurityQuestion[] = [
       "karaokeatmoonrabbit",
       "moonrabbitkaraokethursdays",
     ],
-    sources: ["web_karaoke"],
+    sources: ["web_karaoke", "meeting_2026-01-08"],
   },
 ];
 

@@ -44,7 +44,7 @@ export function WipeBanner({ seconds }: { seconds: number }) {
       </span>
       <span className="wipe-label">
         <b>afterword</b> REMOTE WIPE IN PROGRESS
-        <small>Local files are being removed. Drive T: remains mounted.</small>
+        <small>Drive T: remains mounted.</small>
       </span>
       <progress max={WIPE_TOTAL_SECONDS} value={WIPE_TOTAL_SECONDS - seconds} />
       <strong>{countdownLabel(seconds)}</strong>

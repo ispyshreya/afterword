@@ -114,7 +114,7 @@ export default function ExecutorConsole({
                   g.toolAvailable(tool)
                     ? tool
                     : chapter > g.chapter
-                      ? "Unlocks as your case progresses."
+                      ? "Not available yet"
                       : "Permissions unavailable"
                 }
                 key={tool}

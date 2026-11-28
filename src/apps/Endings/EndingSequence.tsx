@@ -502,7 +502,6 @@ export default function EndingSequence({
           >
             <h2>Thank you for listening.</h2>
             <p>AFTERWORD</p>
-            <p>A story about paying attention.</p>
             {!step.short && (
               <>
                 <p>Bramble OS · Low Tide · Aftie</p>
