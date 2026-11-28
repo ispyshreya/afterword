@@ -216,3 +216,5 @@
 - Current step: 16-1 (helper starting). Continuations used: 0 of 2.
 - 16-1: helper commit 0262a03 (29 strings cut, 25 shortened; calendar hook added for one Ch1 security question; checks pass). PASS pending full suite. Continuations used: 0 of 2.
 - 16-2: helper starting.
+- 16-2: helper commit 6ec09bc (episodes cut 40-42%, recordings 300s to 180s, 462 targeted tests pass, build pass). PASS pending full suite.
+- 16-3: helper starting. HANDOFF note: 3 steps reached after 16-3.
