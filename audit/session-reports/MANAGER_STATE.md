@@ -214,3 +214,5 @@
 ## Round 16 (owner playtest feedback)
 - Plan: audit/ROUND16_PLAN.md. Steps 16-1 copy audit, 16-2 episode length cut, 16-3 episode visuals, then full suite and final build.
 - Current step: 16-1 (helper starting). Continuations used: 0 of 2.
+- 16-1: helper commit 0262a03 (29 strings cut, 25 shortened; calendar hook added for one Ch1 security question; checks pass). PASS pending full suite. Continuations used: 0 of 2.
+- 16-2: helper starting.
