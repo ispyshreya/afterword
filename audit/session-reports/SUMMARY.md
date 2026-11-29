@@ -147,3 +147,15 @@ Reports: `audit/v2/`; exact targeted reruns: `audit/v2/AFTERWORD_IMPROVEMENT_ROA
    - Several timing and wording choices are marked for the owner to check on the next play (see the per-session reports).
    - Two check-script timing flakes were root-caused and fixed in the scripts, not the game.
    - Not tested on a clean PC; no code signing.
+
+## Round 16 (owner playtest feedback)
+
+1. **Feedback addressed**
+   - A. Player-facing copy cut: 29 strings removed, 25 shortened; one calendar hook added for a Chapter 1 security question (16-1).
+   - B. Waveline episodes 1-4 shortened by about 40 percent and their recordings cut from 300 s to 180 s (16-2).
+   - C. Episode playback now shows a picture panel with per-episode painted visuals (16-3).
+2. **Tests (HEAD before final docs commit)**: unit 1174/1174 (69 files); build, audio, shell, windows, environment, a11y at all corruption levels, keyboard, probe, deductions, and routes E0/A/B/C/D all pass. The shell check failed once and passed on the single rerun. Spoiler scan of the round's diff: no leaks in commit messages, no tracked files under the spoiler screenshot folder.
+3. **Release (SHA-256, release/SHA256SUMS.txt)**
+   - Afterword Setup 1.0.0.exe: 1148ac85e2cdf044da0cf078d90e14fbb3392168a6303df61ac85ec83f7e8b0b
+   - Afterword-1.0.0-portable.exe: ad94ad00985121df0b5bab1b0e6e0c6ea8165d3c5b957f5238e24f23805f36ef
+4. **Known items**: unsigned; not tested on a clean PC; CI skipped for this push (billing).
